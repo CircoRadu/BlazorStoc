@@ -19,6 +19,7 @@ internal static class BackupOperations
     public const string NasCopyAfterBackup = "nas-copy-after-backup";
     public const string NasList = "nas-list";
     public const string NasFetch = "nas-fetch";
+    public const string NasDelete = "nas-delete";
 }
 
 internal static class BackupLines

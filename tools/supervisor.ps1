@@ -94,9 +94,12 @@ function Write-Log([string]$Message) {
     Write-Output $line
 }
 
-function Test-ProcessAlive([int]$ProcessId) {
+# $Name guards against a recycled process id: a pid left in the state file that Windows gave to an unrelated process is not a live supervisor or application.
+function Test-ProcessAlive([int]$ProcessId, [string]$Name = '') {
     if ($ProcessId -le 0) { return $false }
-    return $null -ne (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue)
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $process) { return $false }
+    return $Name -eq '' -or $process.ProcessName -like $Name
 }
 
 function Read-State {
@@ -158,8 +161,8 @@ switch ($Action) {
     'status' {
         $state = Read-State
         if (-not $state) { Write-Output "No supervisor state for port $Port."; exit 0 }
-        $supervisorAlive = Test-ProcessAlive $state.supervisorPid
-        $childAlive = Test-ProcessAlive $state.childPid
+        $supervisorAlive = Test-ProcessAlive $state.supervisorPid 'powershell*'
+        $childAlive = Test-ProcessAlive $state.childPid 'dotnet*'
         $listen = $Port
         $savedPort = Get-SavedPort
         if ($savedPort -and $savedPort -ne $Port -and (Get-StatusCode "http://127.0.0.1:$savedPort/health/live" 3) -eq 200) { $listen = $savedPort }
@@ -182,10 +185,10 @@ switch ($Action) {
         # The stop window first: the scheduled task's next check must not start the application again while the stop is being used (a build published, a file replaced).
         [DateTime]::UtcNow.ToString('o') | Set-Content -Path $stoppedFlag -Encoding ASCII
         $state = Read-State
-        if (-not $state -or -not (Test-ProcessAlive $state.supervisorPid)) { Write-Output "No supervisor is running for port $Port (the scheduled task will not start one for $StopWindowMinutes minutes; -Action start ends that)."; exit 0 }
+        if (-not $state -or -not (Test-ProcessAlive $state.supervisorPid 'powershell*')) { Write-Output "No supervisor is running for port $Port (the scheduled task will not start one for $StopWindowMinutes minutes; -Action start ends that)."; exit 0 }
         Set-Content -Path $stopFlag -Value 'stop' -Encoding ASCII
-        for ($i = 0; $i -lt 60 -and (Test-ProcessAlive $state.supervisorPid); $i++) { Start-Sleep -Milliseconds 500 }
-        if (Test-ProcessAlive $state.supervisorPid) { Stop-Tree $state.supervisorPid; Write-Output 'The supervisor did not stop in time and was killed.' }
+        for ($i = 0; $i -lt 60 -and (Test-ProcessAlive $state.supervisorPid 'powershell*'); $i++) { Start-Sleep -Milliseconds 500 }
+        if (Test-ProcessAlive $state.supervisorPid 'powershell*') { Stop-Tree $state.supervisorPid; Write-Output 'The supervisor did not stop in time and was killed.' }
         else { Write-Output "Supervisor for port $Port stopped (the scheduled task will not start one for $StopWindowMinutes minutes; -Action start ends that)." }
         exit 0
     }
@@ -235,7 +238,7 @@ if (Test-Path $stoppedFlag) {
 }
 
 $previous = Read-State
-if ($previous -and $previous.status -in @('running', 'stopping') -and (Test-ProcessAlive $previous.supervisorPid) -and $previous.supervisorPid -ne $PID) {
+if ($previous -and $previous.status -in @('running', 'stopping') -and (Test-ProcessAlive $previous.supervisorPid 'powershell*') -and $previous.supervisorPid -ne $PID) {
     Write-Output "A supervisor (pid $($previous.supervisorPid)) is already running for port $Port."
     exit 1
 }

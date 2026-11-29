@@ -99,9 +99,9 @@
 
 @if (deleting is not null)
 {
-    <DeleteConfirmationDialog @key="deleting.FileName" Title="Ștergi pachetul de siguranță de pe server?" Subject="Pachetul" ObjectLabel="@deleting.FileName"
-                              Description="Pachetul nu va mai putea fi folosit de pe server. Dacă există o copie pe NAS, ea rămâne acolo."
-                              ConfirmationNote="Fișierul va fi șters definitiv de pe server (nu poate fi recuperat decât de pe NAS, dacă a fost copiat) și operația va fi înregistrată în jurnal."
+    <DeleteConfirmationDialog @key="deleting.FileName" Title="@(nasEnabled && nasRead && deleting.OnNas ? "Ștergi pachetul de siguranță de pe server și de pe NAS?" : "Ștergi pachetul de siguranță de pe server?")" Subject="Pachetul" ObjectLabel="@deleting.FileName"
+                              Description="@(nasEnabled && nasRead && deleting.OnNas ? "Pachetul nu va mai putea fi folosit: se șterge și de pe server, și de pe NAS." : "Pachetul nu va mai putea fi folosit de pe server.")"
+                              ConfirmationNote="@(nasEnabled && nasRead && deleting.OnNas ? "Fișierul va fi șters definitiv de pe server și de pe NAS (nu mai poate fi recuperat) și operația va fi înregistrată în jurnal." : "Fișierul va fi șters definitiv de pe server și operația va fi înregistrată în jurnal.")"
                               Busy="@deleteBusy" Error="@deleteError" Confirmed="DeleteAsync" Cancelled="CancelDelete" />
 }
 
@@ -236,9 +236,15 @@
             var result = await BackupService.DeletePackageAsync(deleting.FileName, reason, lifetime.Token);
             if (!result.Success) { deleteError = result.ErrorMessage; return; }
             noticeOk = true; notice = "Pachetul a fost șters de pe server.";
+            if (nasEnabled && nasRead && deleting.OnNas)
+            {
+                var nas = await Copier.DeleteFilesAsync([deleting.FileName], lifetime.Token);
+                if (nas.Ok) notice = "Pachetul a fost șters de pe server și de pe NAS.";
+                else { noticeOk = false; notice = $"Pachetul a fost șters de pe server, dar nu și de pe NAS: {nas.Message}"; }
+            }
             deleting = null;
             await LoadAsync();
-            if (nasEnabled && nasRead) Rebuild();
+            if (nasEnabled && nasRead) await LoadNasAsync();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception)

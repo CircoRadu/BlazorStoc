@@ -72,9 +72,13 @@
                     <input id="dashboard-tile-height" type="range" min="@DashboardSizes.MinHeight" max="@DashboardSizes.MaxHeight" step="2" value="@(plan.Sizes.TileHeight > 0 ? plan.Sizes.TileHeight : StandardTileHeight)" @oninput="HeightChanged" />
                     <output>@(plan.Sizes.TileHeight > 0 ? plan.Sizes.TileHeight + " px" : "standard")</output>
                 </label>
-                <label class="dashboard-slider" for="dashboard-row-gap">Înălțime spațiu
+                <label class="dashboard-slider" for="dashboard-row-gap">Spațiu între rânduri
                     <input id="dashboard-row-gap" type="range" min="@DashboardSizes.MinGap" max="@DashboardSizes.MaxGap" step="1" value="@plan.Sizes.GapOrDefault" @oninput="GapChanged" />
                     <output>@(plan.Sizes.GapOrDefault) px</output>
+                </label>
+                <label class="dashboard-slider" for="dashboard-col-gap">Spațiu între coloane
+                    <input id="dashboard-col-gap" type="range" min="2" max="@DashboardSizes.MaxColumnGap" step="1" value="@plan.Sizes.ColumnGapOrDefault" @oninput="ColumnGapChanged" />
+                    <output>@(plan.Sizes.ColumnGapOrDefault) px</output>
                 </label>
                 <label class="dashboard-slider" for="dashboard-zone-width">Lățime zone
                     <input id="dashboard-zone-width" type="range" min="@DashboardZone.MinWidth" max="@ZoneWidthMax" step="10" value="@(plan.Sizes.ZoneWidth > 0 ? Math.Min(plan.Sizes.ZoneWidth, ZoneWidthMax) : ZoneWidthMax)" @oninput="ZoneWidthGlobalChanged" />
@@ -119,14 +123,11 @@
                         <header class="dashboard-zonehead">
                             <span class="row-handle" data-zone-handle="@z" draggable="true" title="Trage zona ca s-o muți" aria-label="@($"Mută zona {z + 1}")">⋮⋮</span>
                             <input type="text" class="@("dashboard-zone-title" + (missingTitle ? " invalid" : ""))" maxlength="@DashboardZone.MaxTitle" value="@zone.Title" placeholder="Titlul zonei (obligatoriu)" required aria-required="true" aria-invalid="@missingTitle" aria-label="@($"Titlul zonei {z + 1}")" @onchange="e => SetZoneTitle(z, e.Value?.ToString())" />
-                            @if (z > 0)
-                            {
-                                <label class="dashboard-zone-placement">Așezare
-                                    <select aria-label="@($"Așezarea zonei {z + 1}")" @onchange="e => PlacementChanged(z, e)">
-                                        @foreach (var choice in DashboardZone.Placements) { <option value="@choice" selected="@(choice == zone.Placement)">@DashboardZone.PlacementLabel(choice)</option> }
-                                    </select>
-                                </label>
-                            }
+                            <label class="dashboard-zone-placement">Așezare
+                                <select aria-label="@($"Așezarea zonei {z + 1}")" @onchange="e => PlacementChanged(z, e)">
+                                    @foreach (var choice in DashboardZone.Placements) { <option value="@choice" selected="@(choice == zone.Placement)">@DashboardZone.PlacementLabel(choice, z == 0)</option> }
+                                </select>
+                            </label>
                             <label class="dashboard-zone-columns">Pe rând
                                 <select value="@zone.Columns" aria-label="@($"Tile-uri pe rând în zona {z + 1}")" @onchange="e => ColumnsChanged(z, e)">
                                     @foreach (var choice in ColumnChoices) { <option value="@choice" selected="@(choice == zone.Columns)">@choice</option> }
@@ -136,7 +137,7 @@
                         </header>
                         <div class="dashboard-zone-widthrow">
                             <label class="dashboard-slider" for="@($"dashboard-zone-width-{z}")">Lățime zonă
-                                <input id="@($"dashboard-zone-width-{z}")" type="range" min="@DashboardZone.MinWidth" max="@ZoneWidthMax" step="10" value="@ZoneSliderValue(zone)" @oninput="e => ZoneWidthChanged(z, e)" />
+                                <input id="@($"dashboard-zone-width-{z}")" type="range" min="@DashboardZone.MinWidth" max="@ZoneWidthMax" step="10" value="@ZoneSliderValue(zone)" oninput="this.nextElementSibling.textContent=this.value+' px'" @onchange="e => ZoneWidthChanged(z, e)" />
                                 <output>@ZoneWidthText(zone)</output>
                             </label>
                             <button type="button" class="refresh act-nav" disabled="@(zone.Width == 0)" title="@(zone.Width == 0 ? "Zona urmează deja lățimea globală" : "Revine la lățimea globală a zonelor")" @onclick="() => ZoneWidthChanged(z, null)">Lățime globală</button>
@@ -249,7 +250,7 @@
     private string EditorStyle()
     {
         var sizes = plan.Sizes;
-        return (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + $"--dash-gap:{sizes.GapOrDefault}px";
+        return (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + (sizes.ColumnGap > 0 ? $"--dash-cgap:{sizes.ColumnGap}px;" : "") + $"--dash-gap:{sizes.GapOrDefault}px";
     }
 
     protected override async Task OnInitializedAsync()
@@ -319,6 +320,7 @@
     private void WidthChanged(ChangeEventArgs e) { notice = null; var width = Parse(e); plan.Sizes = (plan.Sizes with { TileWidth = width >= WidthMax ? 0 : width }).Valid(); }
     private void HeightChanged(ChangeEventArgs e) { notice = null; plan.Sizes = (plan.Sizes with { TileHeight = Parse(e) }).Valid(); }
     private void GapChanged(ChangeEventArgs e) { notice = null; var gap = Parse(e); plan.Sizes = (plan.Sizes with { RowGap = gap == DashboardSizes.DefaultGap ? 0 : gap }).Valid(); }
+    private void ColumnGapChanged(ChangeEventArgs e) { notice = null; var gap = Parse(e); plan.Sizes = (plan.Sizes with { ColumnGap = gap == DashboardSizes.DefaultColumnGap ? 0 : gap }).Valid(); }
     private void ResetSizes() { notice = null; plan.Sizes = DashboardSizes.Standard; }
     private void SetLabelText(DashboardLayout.LayoutRow row, string? text) { notice = null; row.Text = (text ?? "").Trim(); }
     private void SetLabelColor(DashboardLayout.LayoutRow row, string? color) { notice = null; row.Color = MariaUserDashboardRepository.ValidColor(color); }

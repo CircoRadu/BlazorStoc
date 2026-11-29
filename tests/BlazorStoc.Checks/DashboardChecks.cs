@@ -21,7 +21,7 @@ public static class DashboardChecks
         // Zones on several rows: a zone placed on a new row starts a band of its own, aligned centre, left or right; the first zone is always beside.
         var placed = DashboardLayout.From(DashboardState.Empty);
         placed.AddZone("B"); placed.AddZone("C"); placed.AddZone("D");
-        check(placed.SetPlacement(2, DashboardZone.Center) && placed.SetPlacement(0, DashboardZone.Right) && placed.Zones[0].Placement == DashboardZone.Beside && !placed.SetPlacement(9, DashboardZone.Left), "Dashboard zones: the first zone is always beside and a zone that does not exist is refused");
+        check(placed.SetPlacement(2, DashboardZone.Center) && placed.SetPlacement(0, DashboardZone.Right) && placed.Zones[0].Placement == DashboardZone.Right && placed.BandAlign(placed.Bands()[0]) == DashboardZone.Right && placed.SetPlacement(0, DashboardZone.Beside) && !placed.SetPlacement(9, DashboardZone.Left), "Dashboard zones: the first zone can be placed too (beside = full width) and a zone that does not exist is refused");
         var bands = placed.Bands();
         check(bands.Count == 2 && bands[0].SequenceEqual([0, 1]) && bands[1].SequenceEqual([2, 3]) && placed.BandAlign(bands[0]) == DashboardZone.Beside && placed.BandAlign(bands[1]) == DashboardZone.Center, "Dashboard zones: a zone on a new row starts a band that the zones beside it follow");
         placed.SetPlacement(3, DashboardZone.Left); placed.SetPlacement(1, "oriunde");
@@ -39,6 +39,7 @@ public static class DashboardChecks
         widths.SetZoneWidth(0, 640); widths.Sizes = widths.Sizes with { ZoneWidth = 0 };
         var widthsBack = DashboardLayout.From(widths.ToState());
         check(widthsBack.Zones[0].Width == 640 && widthsBack.Zones[1].Width == 0 && widthsBack.EffectiveWidth(widthsBack.Zones[1]) == 0 && new DashboardSizes(0, 0, 0, 800).Text.Contains(";zw=800") && new DashboardSizes(0, 0, 0, 50).Valid().ZoneWidth == DashboardZone.MinWidth, "Dashboard zones: the widths are kept in the state that is saved, the global one in the sizes text");
+        check(new DashboardSizes(0, 0, 0, 0, 30).Text == ";cg=30" && new DashboardSizes(0, 0, 0, 0, 1).Valid().ColumnGap == 2 && new DashboardSizes(0, 0, 0, 0, 999).Valid().ColumnGap == DashboardSizes.MaxColumnGap && DashboardSizes.Standard.ColumnGapOrDefault == DashboardSizes.DefaultColumnGap, "Dashboard sizes: the space between columns is kept in the sizes text, between 2 and 60 px, 14 px when not chosen");
         check(DashboardLayout.From(new DashboardState(4, [], [], true, [new DashboardZone(0, "A", 4), new DashboardZone(1, "B", 4)])).Zones[1].Placement == DashboardZone.Beside, "Dashboard zones: an arrangement saved before the placement has every zone beside");
         check(layout.AddZone("Stoc") && layout.Zones.Count == 2 && layout.Zones[1].Title == "Stoc", "Dashboard zones: a zone is added at the end with its title");
         layout.SetColumns(1, 2);

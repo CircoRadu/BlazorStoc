@@ -109,6 +109,8 @@ public interface INasBackupCopier
     Task<NasShareListing> ListShareAsync(CancellationToken cancellationToken = default);
     /// <summary>Copies a package that is only on the share into the local backup folder (checked by size and checksum, never over an existing file). Administrator only.</summary>
     Task<NasCopyResult> FetchAsync(string fileName, CancellationToken cancellationToken = default);
+    /// <summary>Removes one package (and its checksum file) from the share; used when an administrator deletes a package from the server list. Administrator only.</summary>
+    Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default);
     /// <summary>Remembers why a backup failed (shown in the backup notification). Never throws.</summary>
     Task RecordBackupFailureAsync(string message, CancellationToken cancellationToken = default);
 }

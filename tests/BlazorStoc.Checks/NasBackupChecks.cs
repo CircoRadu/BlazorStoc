@@ -28,6 +28,7 @@ public static class NasBackupChecks
         public Task<NasCopyResult> TestAsync(NasBackupInput input, CancellationToken cancellationToken = default) => Task.FromResult(new NasCopyResult(true, 0, 0, 0, ""));
         public Task<NasCopyResult> CopyMissingAsync(CancellationToken cancellationToken = default) { Manual++; return Task.FromResult(new NasCopyResult(true, 0, 0, 0, "")); }
         public Task<NasShareListing> ListShareAsync(CancellationToken cancellationToken = default) => Task.FromResult(new NasShareListing(true, "", []));
+        public Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default) => Task.FromResult(new NasCopyResult(true, packageNames.Count, 0, 0, ""));
         public Task<NasCopyResult> FetchAsync(string fileName, CancellationToken cancellationToken = default) => Task.FromResult(new NasCopyResult(true, 1, 0, 0, ""));
         public Task RecordBackupFailureAsync(string message, CancellationToken cancellationToken = default) { Failures.Add(message); return Task.CompletedTask; }
         public List<string> Failures = [];

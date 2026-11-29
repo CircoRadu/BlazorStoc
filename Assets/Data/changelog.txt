@@ -1,3 +1,31 @@
+## 0.6.26 | 24.11.2026
+### Diverse
+- Setări: zona cu tile-uri are aceeași umbră și rotunjire ca zonele din dashboard, iar tile-urile au umbra dashboard-ului și se ridică ușor la hover.
+## 0.6.25 | 24.11.2026
+### Funcționalități noi
+- PROP-0049: tile-urile din Setări au aceeași umbră și rotunjire ca cele din dashboard.
+- PROP-0050: în lista de anunțuri, numărul din „Văzut / citit” are lângă el o iconiță proprie pentru lista celor care au citit anunțul, la toate anunțurile (nu doar la cele obligatorii).
+- PROP-0051: ștergerea unui backup din Setări → Backup îl șterge și de pe NAS, dacă există acolo; dialogul spune explicit ce se șterge.
+- PROP-0052: în meniul utilizatorului, sliderul „Vizibilitate anunțuri generale” este aliniat pe mijloc cu textul.
+## 0.6.24 | 21.11.2026
+### Funcționalități noi
+- Personalizare dashboard: slider nou „Spațiu între coloane” (2–60 px, standard 14 px), pentru golul dintre tile-urile aceluiași rând; sliderul „Înălțime spațiu” se numește acum „Spațiu între rânduri”.
+### Bugs
+- Dashboard: banda unui spațiu adăugat are înălțimea aleasă în „Spațiu între rânduri”, cu 5 px liberi sus și jos, și nu mai atinge tile-urile.
+## 0.6.23 | 21.11.2026
+### Bugs
+- Dashboard: banda unui spațiu adăugat nu mai dispare când „Înălțime spațiu” este mică; are cel puțin 5 px înălțime, iar cei 5 px liberi sus și jos se păstrează de la 15 px în sus.
+## 0.6.22 | 21.11.2026
+### Diverse
+- Dashboard: un spațiu adăugat după un rând de tile-uri înlocuiește spațiul dintre rânduri (distanța rămâne cea din „Înălțime spațiu”), iar banda lui colorată stă centrată; are cel puțin 5 px înălțime și 5 px liber sus și jos când spațiul are cel puțin 15 px.
+## 0.6.21 | 21.11.2026
+### Diverse
+- Dashboard: un spațiu adăugat după un rând de tile-uri stă centrat vertical în spațiul dintre rânduri.
+## 0.6.20 | 21.11.2026
+### Funcționalități noi
+- Personalizare dashboard: și prima zonă (sau singura) are acum opțiunea „Așezare”: pe toată lățimea, centrată, la stânga sau la dreapta.
+### Bugs
+- Personalizare dashboard: sliderul „Lățime zonă” al unei zone nu mai sare la minim sau la maxim în timpul tragerii; lățimea se aplică la eliberare, iar valoarea se vede live.
 ## 0.6.19 | 21.11.2026
 ### Funcționalități noi
 - Personalizare dashboard: lățimea zonelor. Un slider „Lățime zone” stabilește lățimea tuturor zonelor (la capăt este automată), iar fiecare zonă are propriul slider „Lățime zonă”, care are prioritate peste cel global; „Lățime globală” o readuce la valoarea globală. Zonele fără lățime proprie urmează lățimea globală. Cu o lățime aleasă, zonele au exact acea lățime și stau centrate pe pagină, inclusiv prima zonă.

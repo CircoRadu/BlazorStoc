@@ -111,17 +111,25 @@ public sealed record DashboardZone(int Index, string Title, int Columns, string 
     public const string Beside = "beside", Center = "center", Left = "left", Right = "right";
     public static readonly IReadOnlyList<string> Placements = [Beside, Center, Left, Right];
     public static string ValidPlacement(string? value) => value is Center or Left or Right ? value : Beside;
-    public static string PlacementLabel(string placement) => placement switch { Center => "Pe rând nou, centrată", Left => "Pe rând nou, la stânga", Right => "Pe rând nou, la dreapta", _ => "Lângă zona dinainte" };
+    public static string PlacementLabel(string placement, bool first = false) => placement switch
+    {
+        Center => first ? "Centrată" : "Pe rând nou, centrată",
+        Left => first ? "La stânga" : "Pe rând nou, la stânga",
+        Right => first ? "La dreapta" : "Pe rând nou, la dreapta",
+        _ => first ? "Pe toată lățimea" : "Lângă zona dinainte"
+    };
 }
 
 /// <summary>The sizes the user chose for every tile and every space of the page (0 = the standard look): the widest a tile may be, its height, and the height of the spaces between rows.</summary>
-public sealed record DashboardSizes(int TileWidth, int TileHeight, int RowGap, int ZoneWidth = 0)
+public sealed record DashboardSizes(int TileWidth, int TileHeight, int RowGap, int ZoneWidth = 0, int ColumnGap = 0)
 {
-    public const int MinWidth = 140, MaxWidth = 600, MinHeight = 56, MaxHeight = 240, MinGap = 5, MaxGap = 60, DefaultGap = 15;
+    public const int MinWidth = 140, MaxWidth = 600, MinHeight = 56, MaxHeight = 240, MinGap = 5, MaxGap = 60, DefaultGap = 15, MinColumnGap = 0, MaxColumnGap = 60, DefaultColumnGap = 14;
     public static DashboardSizes Standard { get; } = new(0, 0, 0);
     public int GapOrDefault => RowGap > 0 ? RowGap : DefaultGap;
-    public DashboardSizes Valid() => new(TileWidth <= 0 ? 0 : Math.Clamp(TileWidth, MinWidth, MaxWidth), TileHeight <= 0 ? 0 : Math.Clamp(TileHeight, MinHeight, MaxHeight), RowGap <= 0 ? 0 : Math.Clamp(RowGap, MinGap, MaxGap), DashboardZone.ValidWidth(ZoneWidth));
-    public string Text => (TileWidth > 0 ? ";tw=" + TileWidth : "") + (TileHeight > 0 ? ";th=" + TileHeight : "") + (RowGap > 0 ? ";gap=" + RowGap : "") + (ZoneWidth > 0 ? ";zw=" + ZoneWidth : "");
+    /// <summary>The empty space between two columns of tiles (0 = the standard 14 px; the slider goes from 2 to 60 px).</summary>
+    public int ColumnGapOrDefault => ColumnGap > 0 ? ColumnGap : DefaultColumnGap;
+    public DashboardSizes Valid() => new(TileWidth <= 0 ? 0 : Math.Clamp(TileWidth, MinWidth, MaxWidth), TileHeight <= 0 ? 0 : Math.Clamp(TileHeight, MinHeight, MaxHeight), RowGap <= 0 ? 0 : Math.Clamp(RowGap, MinGap, MaxGap), DashboardZone.ValidWidth(ZoneWidth), ColumnGap <= 0 ? 0 : Math.Clamp(ColumnGap, 2, MaxColumnGap));
+    public string Text => (TileWidth > 0 ? ";tw=" + TileWidth : "") + (TileHeight > 0 ? ";th=" + TileHeight : "") + (RowGap > 0 ? ";gap=" + RowGap : "") + (ZoneWidth > 0 ? ";zw=" + ZoneWidth : "") + (ColumnGap > 0 ? ";cg=" + ColumnGap : "");
 }
 
 /// <summary>A row of the main page that holds no tiles: a label (text with an optional colour) or a space of fixed height. Index = the place among all the rows.</summary>
@@ -171,7 +179,7 @@ public sealed class MariaUserDashboardRepository(IConfiguration configuration, I
         await using var connection = await OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         var columns = DefaultColumns;
         var custom = false;
-        int tileWidth = 0, tileHeight = 0, rowGap = 0, zoneWidth = 0;
+        int tileWidth = 0, tileHeight = 0, rowGap = 0, zoneWidth = 0, columnGap = 0;
         await using (var command = Command(connection, "SELECT settings FROM user_display_settings WHERE user_id=@user AND scope=@scope", ("@user", userId), ("@scope", SettingsScope)))
         {
             // "columns=N" and, once the user saved an arrangement (even an empty one), ";custom=1".
@@ -184,6 +192,7 @@ public sealed class MariaUserDashboardRepository(IConfiguration configuration, I
                 else if (part.StartsWith("th=", StringComparison.Ordinal) && int.TryParse(part[3..], out var height)) tileHeight = height;
                 else if (part.StartsWith("gap=", StringComparison.Ordinal) && int.TryParse(part[4..], out var gap)) rowGap = gap;
                 else if (part.StartsWith("zw=", StringComparison.Ordinal) && int.TryParse(part[3..], out var zw)) zoneWidth = zw;
+                else if (part.StartsWith("cg=", StringComparison.Ordinal) && int.TryParse(part[3..], out var cg)) columnGap = cg;
             }
         }
         var tiles = new List<DashboardTile>();
@@ -199,16 +208,16 @@ public sealed class MariaUserDashboardRepository(IConfiguration configuration, I
         var zones = new List<DashboardZone>();
         await using (var command = Command(connection, "SELECT zone_index, title, columns_count, placement, width_px FROM user_dashboard_zones WHERE user_id=@user ORDER BY zone_index", ("@user", userId)))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) zones.Add(new DashboardZone(reader.GetInt32(0), reader.GetString(1), ValidColumns(reader.GetInt32(2)), reader.GetInt32(0) == 0 ? DashboardZone.Beside : DashboardZone.ValidPlacement(reader.GetString(3)), DashboardZone.ValidWidth(reader.GetInt32(4))));
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) zones.Add(new DashboardZone(reader.GetInt32(0), reader.GetString(1), ValidColumns(reader.GetInt32(2)), DashboardZone.ValidPlacement(reader.GetString(3)), DashboardZone.ValidWidth(reader.GetInt32(4))));
         // An arrangement saved before the flag existed has tiles or rows: it is the user's own.
-        return new DashboardState(columns, tiles, rows, custom || tiles.Count > 0 || rows.Count > 0, zones, new DashboardSizes(tileWidth, tileHeight, rowGap, zoneWidth).Valid());
+        return new DashboardState(columns, tiles, rows, custom || tiles.Count > 0 || rows.Count > 0, zones, new DashboardSizes(tileWidth, tileHeight, rowGap, zoneWidth, columnGap).Valid());
     }
 
     public async Task SaveAsync(DashboardState state, CancellationToken cancellationToken = default)
     {
         var userId = await UserIdAsync(cancellationToken).ConfigureAwait(false) ?? throw new AccessDeniedException("Dashboard-ul se personalizează numai pentru un utilizator autentificat.");
         var columns = ValidColumns(state.Columns);
-        var zones = state.ZoneList.OrderBy(zone => zone.Index).Select((zone, order) => (Old: zone.Index, Zone: new DashboardZone(order, (zone.Title ?? "").Trim(), ValidColumns(zone.Columns), order == 0 ? DashboardZone.Beside : DashboardZone.ValidPlacement(zone.Placement), DashboardZone.ValidWidth(zone.Width)))).ToList();
+        var zones = state.ZoneList.OrderBy(zone => zone.Index).Select((zone, order) => (Old: zone.Index, Zone: new DashboardZone(order, (zone.Title ?? "").Trim(), ValidColumns(zone.Columns), DashboardZone.ValidPlacement(zone.Placement), DashboardZone.ValidWidth(zone.Width)))).ToList();
         if (zones.Count > DashboardZone.MaxZones) throw new InvalidOperationException("Dashboard-ul poate avea cel mult " + DashboardZone.MaxZones + " zone.");
         if (state.Custom && zones.Any(item => item.Zone.Title.Length == 0 || item.Zone.Title.Length > DashboardZone.MaxTitle)) throw new InvalidOperationException("Fiecare zonă are un titlu obligatoriu (cel mult " + DashboardZone.MaxTitle + " de caractere).");
         var zoneColumns = zones.ToDictionary(item => item.Old, item => item.Zone.Columns);

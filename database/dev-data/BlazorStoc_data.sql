@@ -214,13 +214,13 @@ UNLOCK TABLES;
 
 LOCK TABLES `backup_nas_settings` WRITE;
 /*!40000 ALTER TABLE `backup_nas_settings` DISABLE KEYS */;
-REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-11-20T08:00:41.913Z',1,'Copiate 1, deja pe NAS 5.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
+REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-11-27T08:00:30.389Z',1,'Copiate 1, deja pe NAS 5.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
 /*!40000 ALTER TABLE `backup_nas_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `backup_settings` WRITE;
 /*!40000 ALTER TABLE `backup_settings` DISABLE KEYS */;
-REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`) VALUES (1,1,'10:00','2026-11-20',2,1,7,'2026-10-15T10:06:40.073Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31);
+REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`) VALUES (1,1,'10:00','2026-11-27',2,1,7,'2026-10-15T10:06:40.073Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31);
 /*!40000 ALTER TABLE `backup_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1087,7 +1087,9 @@ REPLACE INTO `schema_migrations` (`version`, `description`, `checksum`, `origin`
 (96,'Dashboard personalizat: etichete si spatii intre randurile de tile-uri','25181d63d582e3d032214746008f1e9680449e115069964f5f153a4500a9a1d3','applied','2026-11-21 07:38:21','0.6.5'),
 (97,'Dashboard personalizat: zone una langa alta, fiecare cu titlu si caroiaj propriu','3ea416ce12408ae6c7fb8667cfd8cf243c87ef0409457ace505708b097054011','applied','2026-11-21 12:23:16','0.6.13'),
 (98,'Modulul Anunturi: anunturi cu text formatat si poze, audienta, stare vazut/citit si preferinta utilizatorului','daad9d749953b011990a9b7ffcf91fdf2cec0981380991c40e69d0c8d8a8cd52','applied','2026-11-21 12:23:16','0.6.13'),
-(99,'Anunturi: cine a publicat anuntul','d382e9fdd2f9752a662cd3bee7484d72796f18dd21d5fbce177fd8c8009bffd0','applied','2026-11-21 12:23:16','0.6.13');
+(99,'Anunturi: cine a publicat anuntul','d382e9fdd2f9752a662cd3bee7484d72796f18dd21d5fbce177fd8c8009bffd0','applied','2026-11-21 12:23:16','0.6.13'),
+(100,'Dashboard personalizat: zonele pot sta si pe rand nou, aliniate centrat, la stanga sau la dreapta','b9258c3974aeeda6003449ab0f655e2148b957988f42385c59cf954f17cd6d45','applied','2026-11-24 06:45:18','0.6.25'),
+(101,'Dashboard personalizat: latimea fiecarei zone','0e72bd9a31907a50edd2d76749a70aee29dfdeaf9ee1e232baab0967e0df3da1','applied','2026-11-24 06:45:18','0.6.25');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1942,7 +1944,8 @@ LOCK TABLES `web_users` WRITE;
 REPLACE INTO `web_users` (`id`, `username`, `normalized_username`, `display_name`, `password_hash`, `role`, `is_active`, `version`, `user_type_id`, `must_change_password`, `is_developer`) VALUES (1,'administrator.demo','ADMINISTRATOR.DEMO','Administrator demonstratie','AQAAAAIAAYagAAAAEIeR3dzbxxPEXnPWJ2h6E1QnJg7VWSxKvvZFsk1/hylP26VxVBIILKj/Fr3b6PgsNA==','Administrator',1,0,1,1,0),
 (2,'utilizator.demo','UTILIZATOR.DEMO','Utilizator demonstratie','AQAAAAIAAYagAAAAEG6GfKQW+dSJCuHG4T16Zl9QvtaQHTwtCCh2KIHJ9kP9C37eKheuYMQLSONzkTzCpg==','Utilizator',1,0,2,1,0),
 (3,'claude.dev','CLAUDE.DEV','Claude dezvoltare','AQAAAAIAAYagAAAAEESqUBAG36THU/WhsRqsC2ZMgMkUTkFdG1AbUShu6Vk2UABSSi96auup9Sf/uUweyg==','Administrator',1,2,1,0,0),
-(7,'claude.verify','CLAUDE.VERIFY','Claude verificare','AQAAAAIAAYagAAAAEIwF4lti6C2RmRKOy2H6rd9S14K3N/+XjdMA/8c3x+7f6U5sqa1tPd0uf6DY5Is+aw==','Administrator',1,1,1,0,0);
+(7,'claude.verify','CLAUDE.VERIFY','Claude verificare','AQAAAAIAAYagAAAAEIwF4lti6C2RmRKOy2H6rd9S14K3N/+XjdMA/8c3x+7f6U5sqa1tPd0uf6DY5Is+aw==','Administrator',1,1,1,0,0),
+(8,'claude.verify2','CLAUDE.VERIFY2','Claude verify','AQAAAAIAAYagAAAAELsktnazecWGOD6Zv8I/nC8zqni1ZGspKs2EfXTscEFtjpqw9yk/O6Re58U6X+6fBg==','Administrator',1,1,1,0,0);
 /*!40000 ALTER TABLE `web_users` ENABLE KEYS */;
 UNLOCK TABLES;
 

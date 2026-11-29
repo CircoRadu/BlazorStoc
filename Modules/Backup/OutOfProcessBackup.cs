@@ -114,6 +114,18 @@ internal sealed class OutOfProcessNasCopier(BackupWorkerRunner runner, ModuleReg
         return await RunAsync(BackupOperations.NasFetch, request => request with { Package = fileName }, message => new NasCopyResult(false, 0, 0, 1, message), cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
+        int removed = 0, failed = 0; string? error = null;
+        foreach (var name in packageNames)
+        {
+            var one = await RunAsync(BackupOperations.NasDelete, request => request with { Package = name }, message => new NasCopyResult(false, 0, 0, 1, message), cancellationToken).ConfigureAwait(false);
+            removed += one.Copied; failed += one.Failed; if (!one.Ok) error ??= one.Message;
+        }
+        return new(failed == 0 && error is null, removed, 0, failed, error ?? "");
+    }
+
     // A small write of the application's own account (the note shown in the backup notification): no reason for a process.
     public async Task RecordBackupFailureAsync(string message, CancellationToken cancellationToken = default)
     {
@@ -165,6 +177,7 @@ internal sealed class UnavailableNasCopier : INasBackupCopier
     public Task<NasCopyResult> TestAsync(NasBackupInput input, CancellationToken cancellationToken = default) => Task.FromResult(Unavailable);
     public Task<NasCopyResult> CopyMissingAsync(CancellationToken cancellationToken = default) => Task.FromResult(Unavailable);
     public Task<NasCopyResult> CopyAfterBackupAsync(string? onlyPackage, CancellationToken cancellationToken = default) => Task.FromResult(Unavailable);
+    public Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default) => Task.FromResult(Unavailable);
     public Task<NasShareListing> ListShareAsync(CancellationToken cancellationToken = default) => Task.FromResult(new NasShareListing(false, BackupWorkerRules.UnavailableMessage, []));
     public Task<NasCopyResult> FetchAsync(string fileName, CancellationToken cancellationToken = default) => Task.FromResult(Unavailable);
     public Task RecordBackupFailureAsync(string message, CancellationToken cancellationToken = default) => Task.CompletedTask;

@@ -153,6 +153,7 @@ public static class BackupWorker
                     BackupOperations.NasCopyAfterBackup => await copier.CopyAfterBackupAsync(request.Package, token).ConfigureAwait(false),
                     BackupOperations.NasList => await copier.ListShareAsync(token).ConfigureAwait(false),
                     BackupOperations.NasFetch => await copier.FetchAsync(request.Package ?? throw new JsonException("no package"), token).ConfigureAwait(false),
+                    BackupOperations.NasDelete => await copier.DeleteFilesAsync([request.Package ?? throw new JsonException("no package")], token).ConfigureAwait(false),
                     _ => throw new JsonException($"unknown operation {request.Operation}")
                 };
                 break;

@@ -75,7 +75,7 @@
             }
             else
             {
-                <div class="dashboard-spacer" aria-hidden="true" style="@(row.Color.Length > 0 ? $"background:{row.Color}" : null)"></div>
+                <div class="dashboard-spacer" aria-hidden="true" style="@(row.Color.Length > 0 ? $"--space-color:{row.Color}" : null)"></div>
             }
         }
         </section>
@@ -132,7 +132,7 @@ else
     private string PageStyle()
     {
         var sizes = layout?.Sizes ?? DashboardSizes.Standard;
-        return (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + $"--dash-gap:{sizes.GapOrDefault}px";
+        return (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + (sizes.ColumnGap > 0 ? $"--dash-cgap:{sizes.ColumnGap}px;" : "") + $"--dash-gap:{sizes.GapOrDefault}px";
     }
 
     // Zones share the width by their number of tiles per row; with a tile width chosen a zone is as wide as its tiles (never wider than the page), so the tiles never leave the zone.

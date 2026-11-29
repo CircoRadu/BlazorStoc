@@ -98,7 +98,7 @@ public sealed class DashboardLayout
         for (var z = 0; z < Zones.Count; z++)
         {
             var zone = Zones[z];
-            zones.Add(new DashboardZone(z, zone.Title.Trim(), zone.Columns, z == 0 ? DashboardZone.Beside : DashboardZone.ValidPlacement(zone.Placement), DashboardZone.ValidWidth(zone.Width)));
+            zones.Add(new DashboardZone(z, zone.Title.Trim(), zone.Columns, DashboardZone.ValidPlacement(zone.Placement), DashboardZone.ValidWidth(zone.Width)));
             var count = zone.Rows.Count;
             while (count > 0 && zone.Rows[count - 1].IsEmpty) count--;
             for (var index = 0; index < count; index++)
@@ -282,7 +282,7 @@ public sealed class DashboardLayout
     public bool SetPlacement(int zone, string? placement)
     {
         if (!InZone(zone)) return false;
-        Zones[zone].Placement = zone == 0 ? DashboardZone.Beside : DashboardZone.ValidPlacement(placement);
+        Zones[zone].Placement = DashboardZone.ValidPlacement(placement);
         return true;
     }
 
@@ -312,7 +312,7 @@ public sealed class DashboardLayout
     /// <summary>The alignment of the zones of a band: the placement of its first zone; the first band fills the page, unless a width is chosen for a zone of it (then its zones are as wide as chosen and centred).</summary>
     public string BandAlign(IReadOnlyList<int> band) =>
         band.Count == 0 ? DashboardZone.Beside
-        : band[0] == 0 ? (band.Any(z => EffectiveWidth(Zones[z]) > 0) ? DashboardZone.Center : DashboardZone.Beside)
+        : band[0] == 0 && DashboardZone.ValidPlacement(Zones[0].Placement) == DashboardZone.Beside ? (band.Any(z => EffectiveWidth(Zones[z]) > 0) ? DashboardZone.Center : DashboardZone.Beside)
         : DashboardZone.ValidPlacement(Zones[band[0]].Placement);
 
     public bool SetZoneTitle(int zone, string? title)

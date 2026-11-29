@@ -35,6 +35,7 @@ public static class BackupDownloadTableChecks
         public Task<NasCopyResult> CopyAfterBackupAsync(string? onlyPackage, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<NasShareListing> ListShareAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new NasShareListing(true, "", [.. onNas.Select(name => new NasShareFile(name, 100, DateTime.UtcNow))]));
+        public Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default) => Task.FromResult(new NasCopyResult(true, packageNames.Count, 0, 0, ""));
         public Task<NasCopyResult> FetchAsync(string fileName, CancellationToken cancellationToken = default)
         {
             Fetched.Add(fileName);
