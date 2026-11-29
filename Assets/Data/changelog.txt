@@ -1,3 +1,10 @@
+## 0.6.31 | 29.11.2026
+### Funcționalități noi
+- Modulul Pontaj (angajați, tipuri de zile, zile pontate, recuperări, ore în plus, foi de pontaj PDF) și comutatorul „test view” al modulelor, vizibil doar conturilor de dezvoltator.
+- Server de pachete: setări în Dezvoltare, urcarea propunerilor și bug-urilor, verificare manuală a versiunilor noi în Actualizare.
+### Diverse
+- Linia Pontaj este refăcută peste serverul de pachete; migrările Pontajului rămân 102–103, iar cea a serverului de pachete este 104. Se instalează peste 0.6.28/0.6.29.
+
 ## 0.6.30 | 29.11.2026
 ### Funcționalități noi
 - Server de pachete: Setări → Dezvoltare → „Server de pachete” (adresă, port, token, nume instalare, test conexiune, trimitere automată). Pachetele propunerilor și bug-urilor se trimit pe server la creare și la fiecare modificare, se scot când sunt implementate / rezolvate sau șterse, cu coadă de reîncercare când serverul nu răspunde; fiecare propunere și bug are iconiță de urcare pe server, iar în Erori și Propuneri tabelele „Pachete pe server” permit descărcarea și preluarea în baza de date.

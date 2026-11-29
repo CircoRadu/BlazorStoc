@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.9.0",
-                                    "hash":  "7a845d6e254896ccc1f5438fd4ade976b3b2fb7be865db7c15daa770de6f407f",
+                                    "version":  "1.9.1",
+                                    "hash":  "519a04448e9dec3d6c6f57a8707adf563b17af76bfc31460945a9cd58a58466e",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -563,6 +563,11 @@
                                                         "version":  "1.9.0",
                                                         "date":  "29.11.2026",
                                                         "note":  "Actiuni de jurnal si entitate pentru serverul de pachete"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.1",
+                                                        "date":  "29.11.2026",
+                                                        "note":  "Filtrele jurnalului includ si entitatea/actiunile Pontaj si test view, impreuna cu cele ale serverului de pachete"
                                                     }
                                                 ]
                                 },
