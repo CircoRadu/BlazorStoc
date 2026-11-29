@@ -1,0 +1,30 @@
+# Setări · Dezvoltare · Server de pachete
+Ruta: /setari
+Tab: Server de pachete
+Cautare: server de pachete bsu actualizare propuneri bug erori trimitere urcare token adresa port instalare sincronizare coada preia pachete
+
+Conexiunea la serverul de pachete: un server care ține pachetele de actualizare (.bsu) și pachetele propunerilor și bug-urilor create în aplicații. Pachetul unei propuneri sau al unui bug se trimite pe server la creare și la fiecare modificare și se scoate de acolo când elementul este implementat / rezolvat sau șters. Doar conturile marcate „Dezvoltator” văd această secțiune.
+
+## Elemente
+### Conexiunea
+- Adresa serverului | câmp | Numele sau adresa IP a serverului de pachete, fără „http://” și fără port.
+- Port | câmp | Portul serverului (implicit 8099).
+- Token | câmp | Tokenul dat de scriptul de instalare al serverului. Se păstrează protejat și nu se mai afișează; lăsat gol, rămâne tokenul salvat.
+- Numele acestei instalări | câmp | Prefixul pachetelor de pe server, de exemplu ESP-2-RADU_PROP-0034.zip; cu el se deosebesc pachetele instalărilor diferite.
+- Trimitere automată | comutator | Pornit: fiecare propunere sau bug creat ori modificat își înnoiește pachetul pe server.
+- Salvează | buton | Salvează setările (jurnalizat, fără token).
+- Testează conexiunea | buton | Verifică dacă serverul răspunde, dacă tokenul este acceptat și câte pachete de actualizare are.
+### Trimitere și sincronizare
+- Coada | text | Câte pachete așteaptă să fie trimise; cele care au eșuat (server oprit, VPN căzut) se reîncearcă singure.
+- Sincronizează acum | buton | Trimite ce așteaptă în coadă și scoate de pe server pachetele elementelor implementate, rezolvate sau șterse.
+- Urcă toate propunerile / Urcă toate bug-urile | butoane | Trimit pachetul fiecărui element care nu este implementat / rezolvat.
+### Pachete pe server (în Erori și Propuneri)
+- Actualizează lista | buton | Citește pachetele din „bugs” sau „proposals”.
+- Descarcă pachetul | iconita:download | Descarcă pachetul ca ZIP.
+- Preia pachetul în baza de date | iconita:add | Face din pachet o propunere sau un bug nou în această bază, cu textul și imaginile lui; un pachet deja preluat este refuzat.
+- Urcă pe server | iconita:upload | Pe fiecare propunere și bug din tabel: trimite pachetul lui acum.
+
+## Flux: Cum conectez aplicația la server
+1. Completează adresa, portul și tokenul serverului și, dacă vrei, numele instalării.
+2. Apasă „Salvează”, apoi „Testează conexiunea”.
+3. Pornește „Trimitere automată” ca pachetele să se trimită singure, sau folosește „Urcă toate” pentru ce există deja.

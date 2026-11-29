@@ -1,3 +1,10 @@
+## 0.6.30 | 29.11.2026
+### Funcționalități noi
+- Server de pachete: Setări → Dezvoltare → „Server de pachete” (adresă, port, token, nume instalare, test conexiune, trimitere automată). Pachetele propunerilor și bug-urilor se trimit pe server la creare și la fiecare modificare, se scot când sunt implementate / rezolvate sau șterse, cu coadă de reîncercare când serverul nu răspunde; fiecare propunere și bug are iconiță de urcare pe server, iar în Erori și Propuneri tabelele „Pachete pe server” permit descărcarea și preluarea în baza de date.
+- Setări → Actualizare: verificare manuală a versiunilor noi de pe serverul de pachete; versiunea aleasă este descărcată (cu SHA-256 verificat) și trece prin procedura existentă, cu anunț sau imediat.
+### Diverse
+- Serverul de pachete este un program separat, care pornește odată cu calculatorul (tools\install-package-server.ps1); pachetele de actualizare se descarcă de la adresa http://<server>:8099/update/.
+
 ## 0.6.26 | 24.11.2026
 ### Diverse
 - Setări: zona cu tile-uri are aceeași umbră și rotunjire ca zonele din dashboard, iar tile-urile au umbra dashboard-ului și se ridică ușor la hover.

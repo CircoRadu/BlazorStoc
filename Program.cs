@@ -215,6 +215,15 @@ app.MapGet("/api/bonuri/total.pdf", async (string ids, bool? descarca, HttpConte
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("stoc.view"));
+// A package of proposals or bug reports of the package server, downloaded through the application (the token of the server stays on the server of the application).
+app.MapGet("/api/server-pachete/{folder}/{name}", async (string folder, string name, HttpContext context, CancellationToken cancellationToken) =>
+{
+    var client = context.RequestServices.GetService<BlazorStoc.Modules.PackageServer.PackageServerClient>();
+    if (client is null || folder is not ("proposals" or "bugs")) return Results.NotFound();
+    if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.zip$")) return Results.BadRequest();
+    try { return Results.Stream(await client.OpenReadAsync(folder, name, cancellationToken), "application/zip", name); }
+    catch (PackageServerOperationException exception) { return Results.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway); }
+}).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

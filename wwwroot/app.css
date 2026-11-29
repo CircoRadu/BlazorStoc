@@ -2315,3 +2315,7 @@ th.announcement-seen-head button, th.announcement-seen-head > * { justify-conten
 .dash-band-right, .dashboard-band-right { justify-content:flex-end; }
 .dashboard-zone-placement { display:flex; align-items:center; gap:6px; font-size:12px; }
 .dashboard-zone-widthrow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:6px 0 10px; }
+
+/* Package server: upload of a proposal / bug report to the server and download of a package from it (row icons). */
+.row-icon.upload { color:var(--green); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='M7 9l5-5 5 5'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"); }
+.row-icon.upload:hover:not(:disabled) { background:var(--c-edf5f0); border-color:var(--c-b9ddd2); }

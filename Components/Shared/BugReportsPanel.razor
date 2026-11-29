@@ -3,6 +3,7 @@
 @using BlazorStoc.Modules.BugReports
 @using Microsoft.AspNetCore.Components.Forms
 @inject IBugReportService Reports
+@inject IServiceProvider Services
 @inject IAccessControl Access
 @inject IChangeFeed ChangeFeed
 @inject IJSRuntime JS
@@ -73,6 +74,7 @@
                                     @if (canEdit && item.State != BugReportRules.StateResolved) { <button type="button" class="row-icon check" disabled="@busy" aria-label="Marchează raportul @item.Number ca rezolvat" title="Marchează raportul @item.Number ca rezolvat" @onclick="() => ResolveRowAsync(item)"></button> }
                                     @if (canEdit) { <button type="button" class="row-icon edit" aria-label="Editează raportul @item.Number" title="Editează raportul @item.Number" @onclick="() => OpenAsync(item, true)"></button> }
                                     @if (canExport) { <button type="button" class="row-icon export" aria-label="Exportă raportul @item.Number" title="Exportă raportul @item.Number (ZIP)" disabled="@busy" @onclick="() => ExportRowAsync(item)"></button> }
+                                    @if (sync is not null) { <button type="button" class="row-icon upload" aria-label="Urcă raportul @item.Number pe server" title="@(item.State == BugReportRules.StateResolved ? $"Raportul {item.Number} este rezolvat: nu se ține pe server" : $"Urcă raportul {item.Number} pe server")" disabled="@(busy || item.State == BugReportRules.StateResolved)" @onclick="() => UploadAsync(item)"></button> }
                                     @if (canEdit) { <button type="button" class="row-icon delete" aria-label="Șterge raportul @item.Number" title="Șterge raportul @item.Number" @onclick="() => AskDelete(item)"></button> }
                                 </td>
                             </tr>
@@ -187,9 +189,21 @@
     private string state = "", severity = "", user = "", newState = BugReportRules.StateNew, note = "";
     private DateTime? from, to;
     private int page = 1, pageSize = 25, total;
-    private bool loading = true, busy, canEdit, canExport, showClosed;
+    private bool loading = true, busy, canEdit, canExport, canRun, showClosed;
+    private IPackageUpload? sync;
     private string? error, notice;
     private IJSObjectReference? downloads;
+
+    // Sends the package of one proposal to the package server now (the upload icon of the row).
+    private async Task UploadAsync(BugReport item)
+    {
+        if (sync is null) return;
+        busy = true; error = notice = null;
+        try { notice = await sync.UploadAsync("bug", item.Id, lifetime.Token); }
+        catch (Exception exception) when (exception is AccessDeniedException or ModuleUnavailableException or PackageServerOperationException) { error = exception.Message; }
+        catch (Exception exception) when (exception is not OperationCanceledException) { Logger.LogWarning(exception, "Raportul nu a putut fi urcat pe server."); error = "Raportul nu a putut fi urcat pe server. Încearcă din nou."; }
+        busy = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -198,6 +212,8 @@
         {
             canEdit = await Access.HasAsync("setari-bug-raport.edit", lifetime.Token);
             canExport = await Access.HasAsync("setari-bug-raport.export", lifetime.Token);
+            canRun = await Access.HasAsync("setari-server-pachete.run", lifetime.Token);
+            sync = canRun ? Services.GetService<IPackageUpload>() : null;
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         await LoadAsync();

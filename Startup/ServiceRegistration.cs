@@ -155,6 +155,7 @@ internal static class ServiceRegistration
         registry.Add(new BlazorStoc.Modules.BugReports.BugReportsModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.Proposals.ProposalsModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.Tasks.TasksModule(), services, configuration);
+        registry.Add(new BlazorStoc.Modules.PackageServer.PackageServerModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.Announcements.AnnouncementsModule(), services, configuration);
         return services;
     }

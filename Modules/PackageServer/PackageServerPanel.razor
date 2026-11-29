@@ -1,0 +1,132 @@
+@inject PackageServerSettingsService Settings
+@inject PackageServerClient Client
+@inject PackageSyncService Sync
+@inject IAccessControl Access
+@inject ILogger<PackageServerPanel> Logger
+@using BlazorStoc.Services.Update
+
+@* Setari -> Dezvoltare -> Server de pachete: the connection to the package server (address, port, token, the name of this installation), the test of the connection, the state of the queue of
+   the packages that wait to be sent, and the buttons that send everything by hand. The packages of proposals and bug reports are sent when an item is saved (automatic sending) and the update
+   packages are read from Setari -> Actualizare. *@
+<section class="catalog" aria-labelledby="pkgsrv-title">
+    <div class="catalog-heading"><h2 id="pkgsrv-title">Server de pachete</h2><small>Conexiunea la serverul care ține pachetele de actualizare, de propuneri și de bug-uri</small></div>
+    <div class="catalog-body">
+        @if (error is not null) { <div class="error-banner" role="alert" id="pkgsrv-error">@error</div> }
+        @if (notice is not null) { <div class="success-banner" role="status" id="pkgsrv-notice">@notice</div> }
+        @if (loading) { <p class="muted" role="status">Se încarcă setările…</p> }
+        else if (!canView) { <p class="muted" id="pkgsrv-denied">Nu ai dreptul să vezi setările serverului de pachete.</p> }
+        else
+        {
+            <div class="editor-grid">
+                <label>Adresa serverului<input id="pkgsrv-address" maxlength="253" @bind="address" @bind:event="oninput" disabled="@(!canEdit || busy)" placeholder="ex.: 192.168.100.20" /></label>
+                <label>Port<input id="pkgsrv-port" type="number" min="1" max="65535" @bind="port" disabled="@(!canEdit || busy)" /></label>
+                <label>Token<input id="pkgsrv-token" type="password" autocomplete="new-password" maxlength="200" @bind="token" @bind:event="oninput" disabled="@(!canEdit || busy)"
+                                   placeholder="@(hasToken ? "Salvat: lasă gol ca să-l păstrezi" : "Tokenul dat de scriptul serverului")" />
+                    <small>@(hasToken ? "Un token este salvat (protejat); nu se afișează niciodată." : "Nu este salvat niciun token.")</small></label>
+                <label>Numele acestei instalări<input id="pkgsrv-instance" maxlength="40" @bind="instance" @bind:event="oninput" disabled="@(!canEdit || busy)" />
+                    <small>Prefixul pachetelor de pe server, de exemplu <code>@(string.IsNullOrWhiteSpace(instance) ? "INSTALARE" : instance)_PROP-0001.zip</code>.</small></label>
+            </div>
+            <div class="row-toggle"><ToggleSwitch Id="pkgsrv-auto" Value="autoSync" ValueChanged="value => autoSync = value" Disabled="@(!canEdit || busy)" OnText="Trimitere automată pornită" OffText="Trimitere automată oprită"
+                                                  AriaLabel="Trimitere automată a pachetelor de propuneri și bug-uri" /></div>
+            <p class="muted">Cu trimiterea automată, fiecare propunere sau bug creat sau modificat își innoiește pachetul pe server; la „Implementată” / „Rezolvat” și la ștergere pachetul se scoate de pe server.</p>
+            <div class="editor-actions">
+                @if (canEdit) { <button type="button" class="primary" id="pkgsrv-save" disabled="@busy" @onclick="SaveAsync">@(busy ? "Se lucrează…" : "Salvează")</button> }
+                <button type="button" class="refresh act-reload" id="pkgsrv-test" disabled="@busy" @onclick="TestAsync">Testează conexiunea</button>
+            </div>
+            @if (updatedUtc is { } at) { <p class="muted" id="pkgsrv-updated">Ultima modificare: @UpdateJournal.Local(at)@(updatedBy.Length > 0 ? $" · {updatedBy}" : "").</p> }
+        }
+    </div>
+</section>
+
+@if (canView && !loading)
+{
+    <section class="catalog" aria-labelledby="pkgsrv-sync-title">
+        <div class="catalog-heading"><h2 id="pkgsrv-sync-title">Trimitere și sincronizare</h2><small>Coada pachetelor care așteaptă să fie trimise</small></div>
+        <div class="catalog-body">
+            <p id="pkgsrv-queue">@QueueText</p>
+            @if (status is { LastError.Length: > 0 }) { <p class="muted" id="pkgsrv-queue-error">Ultima eroare: @status.LastError</p> }
+            @if (canRun)
+            {
+                <div class="editor-actions">
+                    <button type="button" class="refresh act-reload" id="pkgsrv-sync" disabled="@busy" @onclick="SyncAsync">Sincronizează acum</button>
+                    <button type="button" class="refresh act-export" id="pkgsrv-upload-proposals" disabled="@busy" @onclick='() => UploadAllAsync("propunere")'>Urcă toate propunerile</button>
+                    <button type="button" class="refresh act-export" id="pkgsrv-upload-bugs" disabled="@busy" @onclick='() => UploadAllAsync("bug")'>Urcă toate bug-urile</button>
+                </div>
+                <p class="muted">„Sincronizează acum” trimite ce așteaptă în coadă și scoate de pe server pachetele elementelor implementate, rezolvate sau șterse. „Urcă toate” trimite pachetul fiecărei propuneri sau fiecărui bug care nu este implementat / rezolvat; un singur element se urcă cu iconița lui din tabel.</p>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private string address = "", token = "", instance = "", updatedBy = "";
+    private int port = 8099;
+    private bool autoSync, hasToken, loading = true, busy, canView, canEdit, canRun;
+    private DateTime? updatedUtc;
+    private string? error, notice;
+    private PackageQueueStatus? status;
+
+    private string QueueText => status is null ? "" : status.Pending == 0 ? "Coada este goală: nu așteaptă niciun pachet." : $"În coadă: {status.Pending} operații" + (status.Failed > 0 ? $", dintre care {status.Failed} au eșuat și se reîncearcă singure." : ".");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            canView = await Access.HasAsync(PackageServerSettingsService.ViewPermission);
+            canEdit = await Access.HasAsync(PackageServerSettingsService.EditPermission);
+            canRun = await Access.HasAsync(PackageServerSettingsService.RunPermission);
+            if (canView) await LoadAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        var view = await Settings.GetAsync();
+        address = view.Address; port = view.Port; hasToken = view.HasToken; instance = view.InstanceName; autoSync = view.AutoSync; updatedBy = view.UpdatedBy; updatedUtc = view.UpdatedUtc;
+        token = "";
+        status = await Sync.StatusAsync();
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        busy = true; error = notice = null;
+        try { await action(); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        busy = false;
+    }
+
+    private Task SaveAsync() => Run(async () =>
+    {
+        await Settings.SaveAsync(address, port, token, instance, autoSync);
+        await LoadAsync();
+        notice = "Setările serverului de pachete au fost salvate.";
+    });
+
+    private Task TestAsync() => Run(async () =>
+    {
+        // The test uses what is saved: a changed field must be saved first.
+        notice = await Client.TestAsync();
+        status = await Sync.StatusAsync();
+    });
+
+    private Task SyncAsync() => Run(async () =>
+    {
+        notice = (await Sync.SyncNowAsync()).Message;
+        status = await Sync.StatusAsync();
+    });
+
+    private Task UploadAllAsync(string kind) => Run(async () =>
+    {
+        notice = (await Sync.UploadAllAsync(kind)).Message;
+        status = await Sync.StatusAsync();
+    });
+
+    private string Say(Exception exception)
+    {
+        if (exception is PackageServerOperationException or BlazorStoc.Services.AccessDeniedException) return exception.Message;
+        Logger.LogWarning("Serverul de pachete: operația a eșuat ({ErrorType}).", exception.GetType().Name);
+        return "Operația nu a reușit. Încearcă din nou.";
+    }
+}
