@@ -1,0 +1,107 @@
+@inject PackageServerClient Client
+@inject PackageServerSettingsService Settings
+@inject IPackageServerSettingsStore Store
+@inject IAccessControl Access
+@inject IServiceProvider Services
+@inject ILogger<ServerPackagesTable> Logger
+@using BlazorStoc.Services.Update
+
+@* Setari -> Dezvoltare -> Erori / Propuneri: the packages that the package server holds in "bugs" or "proposals" (the ones sent by the applications). A package can be downloaded as a ZIP and a
+   developer can take it into this database ("Preia"). The list is read when the section opens and again on "Actualizează lista". *@
+@if (canView)
+{
+    <section class="catalog" aria-labelledby="@TitleId">
+        <div class="catalog-heading"><h2 id="@TitleId">Pachete pe server @(Folder == PackageServerClient.BugsFolder ? "· bug-uri" : "· propuneri") <span class="count-badge">@(items?.Count ?? 0)</span></h2>
+            <small>Pachetele trimise de aplicații pe serverul de pachete</small></div>
+        <div class="catalog-body">
+            @if (error is not null) { <div class="error-banner" role="alert" id="@($"pkgs-{Folder}-error")">@error</div> }
+            @if (notice is not null) { <div class="success-banner" role="status" id="@($"pkgs-{Folder}-notice")">@notice</div> }
+            <div class="editor-actions"><button type="button" class="refresh act-reload" id="@($"pkgs-{Folder}-refresh")" disabled="@busy" @onclick="LoadAsync">@(busy && items is null ? "Se citește…" : "Actualizează lista")</button></div>
+        </div>
+        @if (items is not null && items.Count == 0) { <div class="catalog-body"><p class="muted" id="@($"pkgs-{Folder}-empty")">Serverul nu are pachete în „@Folder”.</p></div> }
+        else if (items is not null)
+        {
+            <Paged Items="items" Id="@($"pkgs-{Folder}-size")" Context="pageRows" Sorts="Sorts" DefaultSortKey="date" DefaultDescending="true">
+                <div class="table-scroll">
+                    <table class="catalog-table" id="@($"pkgs-{Folder}-table")">
+                        <thead><tr><SortTh Key="instance">Instalare</SortTh><SortTh Key="number">Pachet</SortTh><SortTh Key="size">Mărime</SortTh><SortTh Key="date">Data</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+                        <tbody>
+                        @foreach (var item in pageRows)
+                        {
+                            var parsed = PackageServerRules.ParseName(item.Name);
+                            <tr @key="item.Name">
+                                <td>@(parsed?.Instance ?? "–")@if (parsed is { } own && string.Equals(own.Instance, instance, StringComparison.OrdinalIgnoreCase)) { <span class="role-badge limited">aceasta</span> }</td>
+                                <td><strong>@(parsed?.Number ?? item.Name)</strong> <small class="muted">@item.Name</small></td>
+                                <td>@FormatSize(item.Size)</td>
+                                <td>@UpdateJournal.Local(item.ModifiedUtc)</td>
+                                <td>
+                                    <a class="row-icon download" href="@($"/api/server-pachete/{Folder}/{Uri.EscapeDataString(item.Name)}")" download="@item.Name" aria-label="@($"Descarcă pachetul {item.Name}")" title="@($"Descarcă pachetul {item.Name}")"></a>
+                                    @if (canRun && import is not null)
+                                    {
+                                        <button type="button" class="row-icon add" disabled="@busy" aria-label="@($"Preia pachetul {item.Name} în baza de date")" title="@($"Preia pachetul {item.Name} în baza de date (se face un element nou)")" @onclick="() => ImportAsync(item)"></button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </Paged>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>"proposals" or "bugs": the folder of the server shown.</summary>
+    [Parameter, EditorRequired] public string Folder { get; set; } = PackageServerClient.ProposalsFolder;
+
+    private IReadOnlyList<ServerPackage>? items;
+    private string? error, notice, instance;
+    private bool busy, canView, canRun;
+    private PackageImportService? import;
+
+    private string TitleId => $"pkgs-{Folder}-title";
+
+    private IReadOnlyDictionary<string, Func<ServerPackage, IComparable?>> Sorts => new Dictionary<string, Func<ServerPackage, IComparable?>>
+    {
+        ["instance"] = item => PackageServerRules.ParseName(item.Name)?.Instance ?? "", ["number"] = item => PackageServerRules.ParseName(item.Name)?.Number ?? item.Name,
+        ["size"] = item => item.Size, ["date"] = item => item.ModifiedUtc
+    };
+
+    private static string FormatSize(long bytes) => bytes < 1024 ? $"{bytes} B" : bytes < 1024 * 1024 ? $"{bytes / 1024.0:0.#} KB" : $"{bytes / 1024.0 / 1024.0:0.#} MB";
+
+    protected override async Task OnInitializedAsync()
+    {
+        canView = await Access.HasAsync(PackageServerSettingsService.ViewPermission);
+        if (!canView) return;
+        canRun = await Access.HasAsync(PackageServerSettingsService.RunPermission);
+        import = canRun ? Services.GetService<PackageImportService>() : null;
+        instance = (await Store.GetAsync()).InstanceName;
+        if ((await Settings.GetAsync()).Address.Length > 0) await LoadAsync();
+        else notice = "Serverul de pachete nu este configurat: completează-l în fila „Server de pachete”.";
+    }
+
+    private async Task LoadAsync()
+    {
+        busy = true; error = notice = null;
+        try { items = await Client.ListAsync(Folder); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); items = null; }
+        busy = false;
+    }
+
+    private async Task ImportAsync(ServerPackage item)
+    {
+        if (import is null) return;
+        busy = true; error = notice = null;
+        try { notice = await import.ImportAsync(Folder, item.Name); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        busy = false;
+    }
+
+    private string Say(Exception exception)
+    {
+        if (exception is PackageServerOperationException or BlazorStoc.Services.AccessDeniedException or ModuleUnavailableException) return exception.Message;
+        Logger.LogWarning("Pachetele de pe server nu au putut fi citite sau preluate ({ErrorType}).", exception.GetType().Name);
+        return "Operația cu serverul de pachete nu a reușit. Încearcă din nou.";
+    }
+}

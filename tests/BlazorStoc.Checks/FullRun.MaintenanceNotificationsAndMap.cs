@@ -124,6 +124,8 @@ public static partial class FullRun
         await UpdateEngineChecks.RunAsync(Check);
         await HelpChecks.RunAsync(Check);
         await ModuleChecks.RunAsync(Check);
+        await PackageServerChecks.RunAsync(Check);
+        await PackageSyncChecks.RunAsync(Check);
         await OcrWorkerChecks.RunAsync(Check);
         await BackupWorkerChecks.RunAsync(Check);
         await RunTrackingChecks.RunAsync(Check);

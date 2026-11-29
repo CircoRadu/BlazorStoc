@@ -506,14 +506,14 @@ public sealed class MariaProposalService(IConfiguration configuration, IAccessCo
         return new ProposalExportResult(fileName, buffer.ToArray(), items.Count);
     }
 
-    private static void Add(ZipArchive zip, string path, byte[] content)
+    internal static void Add(ZipArchive zip, string path, byte[] content)
     {
         var entry = zip.CreateEntry(path, CompressionLevel.Optimal);
         using var stream = entry.Open();
         stream.Write(content, 0, content.Length);
     }
 
-    private static string Json(Proposal proposal, IReadOnlyList<ProposalNote> notes) => JsonSerializer.Serialize(new
+    internal static string Json(Proposal proposal, IReadOnlyList<ProposalNote> notes) => JsonSerializer.Serialize(new
     {
         proposal.Number, proposal.Kind, proposal.Title, proposal.Description, proposal.Benefit, proposal.WantedImportance, proposal.State, proposal.ImplementedVersion,
         Area = new { proposal.AreaTitle, proposal.AreaRoute }, User = proposal.UserName, Role = proposal.UserRole, proposal.AppVersion, Created = ProposalRules.Display(proposal.CreatedUtc),
@@ -521,7 +521,7 @@ public sealed class MariaProposalService(IConfiguration configuration, IAccessCo
         Notes = notes.Select(note => new { note.Author, note.AuthorRole, Date = ProposalRules.Display(note.CreatedUtc), note.Body })
     }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
-    private static string Text(Proposal proposal, IReadOnlyList<ProposalNote> notes)
+    internal static string Text(Proposal proposal, IReadOnlyList<ProposalNote> notes)
     {
         var text = new StringBuilder();
         text.AppendLine($"{proposal.Number} · {proposal.Title}");

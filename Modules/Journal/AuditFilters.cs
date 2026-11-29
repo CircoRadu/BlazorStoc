@@ -18,7 +18,7 @@ public static class AuditFilterOptions
 {
     public static readonly IReadOnlyList<(string Value, string Label)> Entities =
     [
-        (AuditEntities.Product, "Produse"), (AuditEntities.Beneficiary, "Beneficiari"), (AuditEntities.Vehicle, "Vehicule"),
+        (AuditEntities.Product, "Produse"), (AuditEntities.Beneficiary, "Beneficiari"), (AuditEntities.Vehicle, "Vehicule"), (AuditEntities.PackageServer, "Server de pachete"),
         (AuditEntities.User, "Utilizatori"), (AuditEntities.Inventory, "Inventar"), (AuditEntities.NotificationTemplate, "Șabloane notificări"),
         (AuditEntities.Notification, "Notificări"), (AuditEntities.MaintenanceComponent, "Componente mentenanță"), (AuditEntities.NotificationSettings, "Setări notificări"), (AuditEntities.BugReport, "Rapoarte erori"),
         (AuditEntities.WorkPoint, "Puncte de lucru (ștergeri)"), (AuditEntities.ServicePhoto, "Fotografii puncte de lucru (ștergeri)"), (AuditEntities.AttachedWorkPoint, "Puncte arondate (ștergeri)"),
@@ -40,7 +40,7 @@ public static class AuditFilterOptions
         (AuditActions.ChangeUserType, AuditActions.ChangeUserType), (AuditActions.GrantDeveloper, AuditActions.GrantDeveloper), (AuditActions.RevokeDeveloper, AuditActions.RevokeDeveloper), (AuditActions.AccessDenied, AuditActions.AccessDenied),
         (AuditActions.ModuleDisabled, AuditActions.ModuleDisabled), (AuditActions.ModuleRecovered, AuditActions.ModuleRecovered),
         (AuditActions.ModuleRetry, AuditActions.ModuleRetry), (AuditActions.ModuleManualStop, AuditActions.ModuleManualStop),
-        (AuditActions.ModuleManualStart, AuditActions.ModuleManualStart), (AuditActions.ApplicationUnexpectedStop, AuditActions.ApplicationUnexpectedStop),
+        (AuditActions.ModuleManualStart, AuditActions.ModuleManualStart), (AuditActions.PackageServerSettingsEdited, AuditActions.PackageServerSettingsEdited), (AuditActions.PackageSent, AuditActions.PackageSent), (AuditActions.PackageRemoved, AuditActions.PackageRemoved), (AuditActions.PackageImported, AuditActions.PackageImported), (AuditActions.UpdatePackageDownloaded, AuditActions.UpdatePackageDownloaded), (AuditActions.ApplicationUnexpectedStop, AuditActions.ApplicationUnexpectedStop),
         (AuditActions.ApplicationUpdate, AuditActions.ApplicationUpdate), (AuditActions.ApplicationUpdateCancelled, AuditActions.ApplicationUpdateCancelled), (AuditActions.ApplicationUpdateInterrupted, AuditActions.ApplicationUpdateInterrupted),
         (AuditActions.ApplicationUpdateSucceeded, AuditActions.ApplicationUpdateSucceeded), (AuditActions.ApplicationUpdateInstaller, AuditActions.ApplicationUpdateInstaller),
         (AuditActions.ApplicationUpdateFailed, AuditActions.ApplicationUpdateFailed), (AuditActions.ApplicationUpdateRefused, AuditActions.ApplicationUpdateRefused),

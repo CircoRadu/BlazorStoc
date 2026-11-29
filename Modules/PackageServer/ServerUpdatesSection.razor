@@ -1,0 +1,89 @@
+@using BlazorStoc.Services.Update
+@inject ServerUpdateService Server
+@inject ILogger<ServerUpdatesSection> Logger
+
+@* Setari -> Actualizare -> Pachete de pe server: the manual check of the package server for a newer version. Choosing a package downloads it and hands it to the check of the updater, so
+   it continues in the existing procedure (the report, then the update with notice to the users or at once). Nothing is checked or downloaded until the administrator asks. *@
+<div class="catalog-body" id="update-server">
+    <h3>Pachete de pe server</h3>
+    <p class="muted">Verifică serverul de pachete pentru o versiune nouă. Versiunea aleasă este descărcată și trece prin aceeași verificare și procedură ca un fișier ales de pe disc.</p>
+    @if (error is not null) { <div class="error-banner" role="alert" id="update-server-error">@error</div> }
+    @if (notice is not null) { <div class="notice-banner" role="status" id="update-server-notice">@notice</div> }
+    <div class="editor-actions"><button type="button" class="refresh act-reload" id="update-server-check" disabled="@(busy || Disabled)" @onclick="CheckAsync">@(busy && items is null ? "Se verifică…" : "Verifică pe server")</button></div>
+    @if (items is not null)
+    {
+        @if (items.Count == 0) { <p class="muted" id="update-server-empty">Serverul nu are pachete de actualizare.</p> }
+        else
+        {
+            <div class="table-scroll">
+                <table class="catalog-table" id="update-server-table">
+                    <thead><tr><th>VERSIUNE</th><th>MĂRIME</th><th>DATA</th><th>STARE</th><th>CE ADUCE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+                    <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr @key="item.Name">
+                            <td><strong>@item.Version</strong></td>
+                            <td>@(item.Size / 1024 / 1024) MB</td>
+                            <td>@UpdateJournal.Local(item.ModifiedUtc)</td>
+                            <td><span class="due-chip @(item.State == ServerUpdate.Newer ? "due-ok" : "due-neutral")">@item.State</span></td>
+                            <td class="update-notes">@Shorten(item.Notes)</td>
+                            <td><button type="button" class="row-icon download" disabled="@(busy || Disabled || item.State == ServerUpdate.Older)" aria-label="@($"Descarcă și verifică versiunea {item.Version}")"
+                                        title="@(item.State == ServerUpdate.Older ? "Versiune mai veche decât cea instalată" : $"Descarcă și verifică versiunea {item.Version}")" @onclick="() => DownloadAsync(item)"></button></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    @if (busy && downloading is not null) { <p class="muted" role="status" id="update-server-progress">Se descarcă și se verifică versiunea @downloading…</p> }
+</div>
+
+@code {
+    /// <summary>The page is busy with a package (an upload or a check): nothing is started from here.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>The package was downloaded and checked: the report goes to the page, which continues in the existing procedure.</summary>
+    [Parameter] public EventCallback<PackageCheckDocument> OnChecked { get; set; }
+
+    private IReadOnlyList<ServerUpdate>? items;
+    private string? error, notice, downloading;
+    private bool busy;
+
+    private static string Shorten(string notes)
+    {
+        var line = notes.Replace("\r", "").Split('\n').FirstOrDefault(text => text.Trim().Length > 0 && !text.StartsWith('#'))?.Trim().TrimStart('-', ' ') ?? "";
+        return line.Length > 120 ? line[..117] + "…" : line;
+    }
+
+    private async Task CheckAsync()
+    {
+        busy = true; error = notice = null;
+        try
+        {
+            items = await Server.ListAsync();
+            var newer = items.Count(item => item.State == ServerUpdate.Newer);
+            notice = newer == 0 ? $"Nu există o versiune mai nouă decât {BlazorStoc.Services.AppVersion.Current} pe server." : $"Pe server {(newer == 1 ? "este o versiune mai nouă" : $"sunt {newer} versiuni mai noi")} decât {BlazorStoc.Services.AppVersion.Current}.";
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); items = null; }
+        busy = false;
+    }
+
+    private async Task DownloadAsync(ServerUpdate item)
+    {
+        busy = true; error = notice = null; downloading = item.Version;
+        try
+        {
+            var report = await Server.DownloadAndCheckAsync(item.Name);
+            await OnChecked.InvokeAsync(report);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        busy = false; downloading = null;
+    }
+
+    private string Say(Exception exception)
+    {
+        if (exception is PackageServerOperationException or UpdateOperationException or BlazorStoc.Services.AccessDeniedException) return exception.Message;
+        Logger.LogWarning("Pachetele de pe server nu au putut fi citite sau descărcate ({ErrorType}).", exception.GetType().Name);
+        return "Operația cu serverul de pachete nu a reușit. Încearcă din nou.";
+    }
+}

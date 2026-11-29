@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject IProposalService Proposals
+@inject IServiceProvider Services
 @inject IAccessControl Access
 @inject IChangeFeed ChangeFeed
 @inject IJSRuntime JS
@@ -76,6 +77,7 @@
                                         @if (canEdit && item.State != ProposalRules.StateImplemented) { <button type="button" class="row-icon check" disabled="@busy" aria-label="Marchează propunerea @item.Number ca implementată" title="Marchează propunerea @item.Number ca implementată (în versiunea @AppVersion.Current)" @onclick="() => ImplementRowAsync(item)"></button> }
                                         @if (canEdit) { <button type="button" class="row-icon edit" aria-label="Editează propunerea @item.Number" title="Editează propunerea @item.Number" @onclick="() => OpenAsync(item, true)"></button> }
                                         @if (canExport) { <button type="button" class="row-icon export" aria-label="Exportă propunerea @item.Number" title="Exportă propunerea @item.Number (ZIP)" disabled="@busy" @onclick="() => ExportRowAsync(item)"></button> }
+                                        @if (sync is not null) { <button type="button" class="row-icon upload" aria-label="Urcă propunerea @item.Number pe server" title="@(item.State == ProposalRules.StateImplemented ? $"Propunerea {item.Number} este implementată: nu se ține pe server" : $"Urcă propunerea {item.Number} pe server")" disabled="@(busy || item.State == ProposalRules.StateImplemented)" @onclick="() => UploadAsync(item)"></button> }
                                         @if (canEdit) { <button type="button" class="row-icon delete" aria-label="Șterge propunerea @item.Number" title="Șterge propunerea @item.Number" @onclick="() => AskDelete(item)"></button> }
                                     </td>
                                 </tr>
@@ -202,7 +204,8 @@
     private string state = "", kind = "", importance = "", text = "", user = "", newState = ProposalRules.StateNew, implementedVersion = "", note = "";
     private DateTime? from, to;
     private int page = 1, pageSize = 25, total;
-    private bool loading = true, busy, canEdit, canExport, showClosed;
+    private bool loading = true, busy, canEdit, canExport, canRun, showClosed;
+    private IPackageUpload? sync;
     private string? error, notice;
     private IJSObjectReference? downloads;
 
@@ -213,9 +216,22 @@
         {
             canEdit = await Access.HasAsync("setari-propuneri.edit", lifetime.Token);
             canExport = await Access.HasAsync("setari-propuneri.export", lifetime.Token);
+            canRun = await Access.HasAsync("setari-server-pachete.run", lifetime.Token);
+            sync = canRun ? Services.GetService<IPackageUpload>() : null;
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         await LoadAsync();
+    }
+
+    // Sends the package of one proposal to the package server now (the upload icon of the row).
+    private async Task UploadAsync(Proposal item)
+    {
+        if (sync is null) return;
+        busy = true; error = notice = null;
+        try { notice = await sync.UploadAsync("propunere", item.Id, lifetime.Token); }
+        catch (Exception exception) when (exception is AccessDeniedException or ModuleUnavailableException or PackageServerOperationException) { error = exception.Message; }
+        catch (Exception exception) when (exception is not OperationCanceledException) { Logger.LogWarning(exception, "Propunerea nu a putut fi urcată pe server."); error = "Propunerea nu a putut fi urcată pe server. Încearcă din nou."; }
+        busy = false;
     }
 
     private ProposalQuery Query => new(state.Length == 0 ? null : state, kind.Length == 0 ? null : kind, importance.Length == 0 ? null : importance, user,

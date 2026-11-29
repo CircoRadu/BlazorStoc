@@ -473,14 +473,14 @@ public async Task<IReadOnlyList<BugReportAlert>> GetAlertsAsync(CancellationToke
         return new BugReportExportResult(fileName, buffer.ToArray(), reports.Count);
     }
 
-    private static void Add(ZipArchive zip, string path, byte[] content)
+    internal static void Add(ZipArchive zip, string path, byte[] content)
     {
         var entry = zip.CreateEntry(path, CompressionLevel.Optimal);
         using var stream = entry.Open();
         stream.Write(content, 0, content.Length);
     }
 
-    private static string Json(BugReport report) => JsonSerializer.Serialize(new
+    internal static string Json(BugReport report) => JsonSerializer.Serialize(new
     {
         report.Number, report.Title, report.Description, report.Severity, report.State, report.Route, report.PageTitle, report.AppVersion, User = report.UserName, Role = report.UserRole,
         Created = BugReportRules.Display(report.CreatedUtc), AdminNote = report.AdminNote, Resolved = report.ResolvedUtc is { } resolved ? BugReportRules.Display(resolved) : "",
@@ -494,7 +494,7 @@ public async Task<IReadOnlyList<BugReportAlert>> GetAlertsAsync(CancellationToke
         catch (JsonException) { return json; }
     }
 
-    private static string Text(BugReport report)
+    internal static string Text(BugReport report)
     {
         var text = new StringBuilder();
         text.AppendLine($"{report.Number} · {report.Title}");
@@ -518,20 +518,22 @@ public async Task<IReadOnlyList<BugReportAlert>> GetAlertsAsync(CancellationToke
 }
 
 // The service behind the circuit breaker of the registry; the answers of the module (BugReportException) and the refusals are not faults.
-internal sealed class GuardedBugReportService(IBugReportService inner, ModuleRegistry modules) : IBugReportService
+internal sealed class GuardedBugReportService(IBugReportService inner, ModuleRegistry modules, IServiceProvider? services = null) : IBugReportService
 {
     private const string Id = BugReportsModule.ModuleId;
-    public Task<BugReport> CreateAsync(BugReportInput input, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.CreateAsync(input, cancellationToken));
+    private Task Changed(int id) => services?.GetService<IPackageSyncHook>()?.OnChangedAsync("bug", id) ?? Task.CompletedTask;
+    private Task Removed() => services?.GetService<IPackageSyncHook>()?.OnRemovedAsync("bug") ?? Task.CompletedTask;
+    public Task<BugReport> CreateAsync(BugReportInput input, CancellationToken cancellationToken = default) => modules.RunAsync(Id, async () => { var result = await inner.CreateAsync(input, cancellationToken); await Changed(result.Id); return result; });
     public Task<IReadOnlyList<BugReport>> GetMineAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetMineAsync(cancellationToken));
     public Task<BugReportPage> QueryAsync(BugReportQuery query, int page, int pageSize, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.QueryAsync(query, page, pageSize, cancellationToken));
     public Task<int> CountNewAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.CountNewAsync(cancellationToken));
     public Task<int> CountOpenAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.CountOpenAsync(cancellationToken));
     public Task<IReadOnlyList<BugReportFile>> GetFilesAsync(int reportId, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetFilesAsync(reportId, cancellationToken));
     public Task<BugReportFileContent?> GetFileContentAsync(int fileId, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetFileContentAsync(fileId, cancellationToken));
-    public Task<BugReport> ChangeStateAsync(int reportId, string state, string note, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.ChangeStateAsync(reportId, state, note, cancellationToken));
-    public Task<BugReport> UpdateContentAsync(int reportId, string title, string description, IReadOnlyList<BugReportImage> addedImages, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.UpdateContentAsync(reportId, title, description, addedImages, cancellationToken));
-    public Task DeleteAsync(int reportId, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DeleteAsync(reportId, cancellationToken));
-    public Task<int> DeleteClosedAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DeleteClosedAsync(cancellationToken));
+    public Task<BugReport> ChangeStateAsync(int reportId, string state, string note, CancellationToken cancellationToken = default) => modules.RunAsync(Id, async () => { var result = await inner.ChangeStateAsync(reportId, state, note, cancellationToken); await Changed(reportId); return result; });
+    public Task<BugReport> UpdateContentAsync(int reportId, string title, string description, IReadOnlyList<BugReportImage> addedImages, CancellationToken cancellationToken = default) => modules.RunAsync(Id, async () => { var result = await inner.UpdateContentAsync(reportId, title, description, addedImages, cancellationToken); await Changed(reportId); return result; });
+    public Task DeleteAsync(int reportId, CancellationToken cancellationToken = default) => modules.RunAsync(Id, async () => { await inner.DeleteAsync(reportId, cancellationToken); await Removed(); });
+    public Task<int> DeleteClosedAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, async () => { var result = await inner.DeleteClosedAsync(cancellationToken); await Removed(); return result; });
     public Task<IReadOnlyList<BugReportAlert>> GetAlertsAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetAlertsAsync(cancellationToken));
     public Task<BugReportExportResult> ExportAsync(IReadOnlyList<int> reportIds, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.ExportAsync(reportIds, cancellationToken));
 }

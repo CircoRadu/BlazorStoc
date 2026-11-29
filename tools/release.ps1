@@ -29,7 +29,8 @@ param(
     [switch]$NewKey,
     [switch]$SkipChecks,
     [switch]$PackageOnly,                 # only the update package (.bsu) for servers that already run BlazorStoc: no installer, no prerequisites
-    [switch]$SkipPrerequisites            # an installer without the .NET and Visual C++ runtime installers (smaller; the server must have them)
+    [switch]$SkipPrerequisites,           # an installer without the .NET and Visual C++ runtime installers (smaller; the server must have them)
+    [string]$ServerRoot                   # the folder BlazorStoc of the package server (tools\install-package-server.ps1): the package and its description go to <root>\update (default: $env:BLAZORSTOC_PACKAGE_ROOT, else C:\ProgramData\BlazorStocPackages\BlazorStoc when it exists)
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -114,6 +115,30 @@ Run-Native 'pack' { dotnet $tool @pack @keyArguments }
 Step 'Verification of the package from the file'
 $fingerprint = ((& dotnet $tool fingerprint @keyArguments) -join '').Replace(' ', '').ToLowerInvariant()
 Run-Native 'verify' { dotnet $tool verify $package --trusted $fingerprint }
+
+# The package server (docs/PROPUNERE_SERVER_PACHETE.md): the package goes to <root>\update with its description BlazorStoc-<version>.json (version, size, SHA-256, schema, notes), and the
+# older packages and descriptions are taken away, so the server holds the newest update only. Without a server folder nothing is copied.
+if (-not $ServerRoot) { $ServerRoot = $env:BLAZORSTOC_PACKAGE_ROOT }
+if (-not $ServerRoot) { $default = 'C:\ProgramData\BlazorStocPackages\BlazorStoc'; if (Test-Path $default) { $ServerRoot = $default } }
+if ($ServerRoot) {
+    Step "Package server ($ServerRoot\update)"
+    $serverUpdate = Join-Path $ServerRoot 'update'
+    New-Item -ItemType Directory -Force $serverUpdate | Out-Null
+    $packageSha = (Get-FileHash $package -Algorithm SHA256).Hash.ToLowerInvariant()
+    $description = [ordered]@{
+        version = $Version
+        size = (Get-Item $package).Length
+        sha256 = $packageSha
+        schema = $(if ($described.PSObject.Properties['schemaVersion']) { $described.schemaVersion } else { $null })
+        builtUtc = (Get-Date).ToUniversalTime().ToString('o')
+        notes = $(if ($NotesFile -and (Test-Path $NotesFile)) { [IO.File]::ReadAllText((Resolve-Path $NotesFile).Path) } else { '' })
+    }
+    $name = "BlazorStoc-$Version"
+    Copy-Item $package (Join-Path $serverUpdate "$name.bsu") -Force
+    [IO.File]::WriteAllText((Join-Path $serverUpdate "$name.json"), ($description | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
+    Get-ChildItem $serverUpdate -File | Where-Object { $_.BaseName -ne $name -and $_.Extension -in '.bsu', '.json' } | Remove-Item -Force
+    Write-Output "Server:      $serverUpdate\$name.bsu (SHA-256 $packageSha)"
+}
 
 $prerequisites = $null
 if (-not $SkipPrerequisites -and -not $PackageOnly) {

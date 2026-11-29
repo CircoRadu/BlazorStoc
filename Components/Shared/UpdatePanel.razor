@@ -4,6 +4,7 @@
 @inject ApplicationUpdateService Updates
 @inject IAccessControl Access
 @inject IJSRuntime Js
+@inject IServiceProvider Services
 @* Setari -> Actualizare (administrator only): the version that runs, an update package taken from this computer, its verification by the updater (signature, signer, version,
    schema), the confirmation with a reason, the notice to the users and the follow-up of the update, then the history. The application does not install anything itself: it hands
    the package to the updater (a separate program with the rights of an administrator), which also puts the old version back by itself when the new one does not answer. *@
@@ -68,6 +69,10 @@
                 <FileDropZone Id="update-package" Accept=".bsu" Disabled="@(busy || report is not null)" OnChange="PackageChosenAsync" Text="Alege pachetul de actualizare (.bsu)" />
                 @if (uploading) { <p class="muted" role="status" id="update-checking">@(uploadPercent < 100 ? $"Se încarcă pachetul: {uploadPercent}%…" : "Pachetul este încărcat; Updater-ul îl verifică (semnătură, semnatar, versiune, schema bazei de date)…")</p> }
             </div>
+            @if (report is null && Services.GetService<BlazorStoc.Modules.PackageServer.ServerUpdateService>() is not null)
+            {
+                <BlazorStoc.Modules.PackageServer.ServerUpdatesSection Disabled="@(busy || uploading)" OnChecked="ServerPackageCheckedAsync" />
+            }
             @if (report is not null)
             {
                 <div class="table-scroll">
@@ -210,6 +215,18 @@
         error = notice = null;
         overview = Updates.Overview();
     }
+
+    // A package taken from the package server was downloaded and checked: the report is shown like for a file chosen by hand, and the update continues in the existing procedure.
+    private Task ServerPackageCheckedAsync(PackageCheckDocument checkedPackage) => InvokeAsync(() =>
+    {
+        error = notice = null;
+        report = checkedPackage;
+        originalName = checkedPackage.Package;
+        reason = "";
+        reasonError = null;
+        overview = Updates.Overview();
+        StateHasChanged();
+    });
 
     private async Task PackageChosenAsync(InputFileChangeEventArgs args)
     {

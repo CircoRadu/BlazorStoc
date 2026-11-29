@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.8.3",
-                                    "hash":  "25dcebd9e5f6b7265fffc0ce350855a21732adfe4c99bb6cc1a2e080d4e65c9d",
+                                    "version":  "1.9.0",
+                                    "hash":  "7a845d6e254896ccc1f5438fd4ade976b3b2fb7be865db7c15daa770de6f407f",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -558,6 +558,11 @@
                                                         "version":  "1.8.3",
                                                         "date":  "21.11.2026",
                                                         "note":  "Actiunile jurnalului pentru modulul Anunturi in filtrul paginii Audit"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.0",
+                                                        "date":  "29.11.2026",
+                                                        "note":  "Actiuni de jurnal si entitate pentru serverul de pachete"
                                                     }
                                                 ]
                                 },
@@ -1127,8 +1132,8 @@
                                                  ]
                                  },
                     "BugReports":  {
-                                       "version":  "1.4.5",
-                                       "hash":  "09939aedf2d2ab57c32dc2664c8adc2c50986f00e393aeadd916190ec937ebc0",
+                                       "version":  "1.5.0",
+                                       "hash":  "3b4407209838f176d57b88dcc80798d92417477babdc431a798f2a429353cde8",
                                        "history":  [
                                                        {
                                                            "version":  "1.0.0",
@@ -1204,6 +1209,11 @@
                                                            "version":  "1.4.5",
                                                            "date":  "13.11.2026",
                                                            "note":  "Tabul Bugs arata numarul si cand este 0"
+                                                       },
+                                                       {
+                                                           "version":  "1.5.0",
+                                                           "date":  "29.11.2026",
+                                                           "note":  "Hook IPackageSyncHook: raportul trimite pachetul pe serverul de pachete la creare, modificare si stergere"
                                                        }
                                                    ]
                                    },
@@ -1289,8 +1299,8 @@
                                               ]
                               },
                     "Proposals":  {
-                                      "version":  "1.5.3",
-                                      "hash":  "fabfe59a93b569df7da9244b532e4aec76565d9ea662cdd15b9038c4b535bb89",
+                                      "version":  "1.6.0",
+                                      "hash":  "53803ccec3dc860f8fe1b5f332b6088abfea0d91e38d9b3f7c836384e8d5c967",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1366,6 +1376,11 @@
                                                           "version":  "1.5.3",
                                                           "date":  "13.11.2026",
                                                           "note":  "Zona propunerii urmeaza pagina curenta, si cu o ciorna pastrata, daca nu a fost scrisa de mana"
+                                                      },
+                                                      {
+                                                          "version":  "1.6.0",
+                                                          "date":  "29.11.2026",
+                                                          "note":  "Hook IPackageSyncHook: propunerea trimite pachetul pe serverul de pachete la creare, modificare si stergere"
                                                       }
                                                   ]
                                   },
@@ -1443,6 +1458,17 @@
                                                               "version":  "1.3.3",
                                                               "date":  "24.11.2026",
                                                               "note":  "Iconita \u0027vezi cine a citit\u0027 apare si la anunturile generale, cu iconita proprie (nu cea de vizualizare)"
+                                                          }
+                                                      ]
+                                      },
+                    "PackageServer":  {
+                                          "version":  "1.0.0",
+                                          "hash":  "2b42a01a70466788e4fdcb7af9dee98b40fa1672680d40cc6eccdd7b4a6d196f",
+                                          "history":  [
+                                                          {
+                                                              "version":  "1.0.0",
+                                                              "date":  "29.11.2026",
+                                                              "note":  "Versiune de pornire (inceputul versionarii modulelor)"
                                                           }
                                                       ]
                                       }

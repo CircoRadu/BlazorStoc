@@ -16,6 +16,7 @@ public static class AuditEntities
     public const string UserTask = "Task";
     public const string StockMovement = "MiscareStoc";
     public const string Vehicle = "Vehicul";
+    public const string PackageServer = "ServerPachete";
     public const string Inventory = "Inventar";
     public const string DatabaseBackup = "CopieSiguranta";
     public const string ActivityImport = "PreluareActivityApp";
@@ -454,6 +455,12 @@ public static class AuditActions
     // The administrator stops / starts a module by hand (Setari -> Module); recorded under his name, the stop with the reason he gave.
     public const string ModuleManualStop = "Oprire manuală modul";
     public const string ModuleManualStart = "Pornire manuală modul";
+    // Package server (Setari -> Dezvoltare, Setari -> Actualizare): each operation names exactly what happened.
+    public const string PackageServerSettingsEdited = "Setări server de pachete modificate";
+    public const string PackageSent = "Pachet trimis pe server";
+    public const string PackageRemoved = "Pachet șters de pe server";
+    public const string PackageImported = "Pachet preluat de pe server";
+    public const string UpdatePackageDownloaded = "Pachet de actualizare descărcat de pe server";
     // Found at the next start: the previous run of the application did not end normally (killed, crashed, the machine went down).
     public const string ApplicationUnexpectedStop = "Oprire neașteptată aplicație";
     // Updating the application (Setari -> Actualizare, docs/PROPUNERE_ACTUALIZARE.md): the administrator's confirmation and his giving up, then what the updater did (written by the system from

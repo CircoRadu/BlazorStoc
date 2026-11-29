@@ -60,6 +60,8 @@ data = await new DemoProductRepository().GetProductsAsync();
             ["package"] = async () => { await PackageChecks.RunAsync(Check); await UpdateEngineChecks.RunAsync(Check); },
             ["help"] = () => HelpChecks.RunAsync(Check),
             ["modules"] = () => ModuleChecks.RunAsync(Check),
+            ["packageserver"] = () => PackageServerChecks.RunAsync(Check),
+            ["packagesync"] = () => PackageSyncChecks.RunAsync(Check),
             ["parameters"] = () => ParameterChecks.RunAsync(Check),
             ["moduleversions"] = () => ModuleVersionChecks.RunAsync(Check),
             ["activityimport"] = () => ActivityImportChecks.RunAsync(Check),

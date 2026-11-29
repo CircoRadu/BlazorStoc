@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The package server (docs/PROPUNERE_SERVER_PACHETE.md, stage 1): serves the update packages (.bsu) and receives the packages of proposals and bug reports of the applications.
+       A separate small executable, run at the start of the computer by a scheduled task (tools\install-package-server.ps1). It is not part of the application. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Configurations>Release</Configurations>
+    <Configuration Condition="'$(Configuration)' == '' Or '$(Configuration)' == 'Debug'">Release</Configuration>
+    <RootNamespace>BlazorStoc.PackageServer</RootNamespace>
+    <AssemblyName>BlazorStoc.PackageServer</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+</Project>
