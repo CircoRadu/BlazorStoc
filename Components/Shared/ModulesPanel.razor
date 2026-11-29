@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject ModuleRegistry Registry
 @inject ModuleControl Control
+@inject ModuleTestViewControl TestViewControl
 @inject IAccessControl Access
 @inject IAuditTrail Audit
 @inject TimeProvider Clock
@@ -40,12 +41,12 @@
         <Paged Items="modules" Id="modules-page-size" Context="pageRows" Sorts="Sorts">
         <div class="table-scroll">
         <table class="catalog-table">
-            <thead><tr><SortTh Key="name">Modul</SortTh><SortTh Key="version">Versiune</SortTh><SortTh Key="state">Stare</SortTh><SortTh Key="since">De când</SortTh><th>Cauză</th><th>Erori la rând</th><th>Pornit</th><th><span class="sr-only">Operații</span></th></tr></thead>
+            <thead><tr><SortTh Key="name">Modul</SortTh><SortTh Key="version">Versiune</SortTh><SortTh Key="state">Stare</SortTh><SortTh Key="since">De când</SortTh><th>Cauză</th><th>Erori la rând</th><th>Pornit</th><th title="Modul în test view: vizibil doar dezvoltatorilor">Test view</th><th><span class="sr-only">Operații</span></th></tr></thead>
             <tbody>
             @foreach (var module in pageRows)
             {
                 <tr>
-                    <td><strong>@module.Name</strong> <span class="muted">(@module.Id)</span></td>
+                    <td><strong>@module.Name</strong> <span class="muted">(@module.Id)</span>@if (Registry.IsTestView(module.Id)) { <span class="test-badge" title="Modul în test view: vizibil doar dezvoltatorilor">TEST</span> }</td>
                     <td>@module.Version</td>
                     <td><span class="due-chip @StateClass(module.Status)">@StateText(module.Status)</span></td>
                     <td>@(module.SinceUtc == default ? "-" : Local(module.SinceUtc))</td>
@@ -54,6 +55,10 @@
                     <td>
                         <ToggleSwitch Compact="true" Id="@($"module-switch-{module.Id}")" Value="@IsOn(module)" ValueChanged="@(on => ToggleAsync(module, on))"
                                       Disabled="@(!canToggle || !Registry.CanToggle(module.Id) || busy)" AriaLabel="@($"Modulul {module.Name} pornit")" Title="@SwitchTitle(module)" />
+                    </td>
+                    <td>
+                        <ToggleSwitch Compact="true" Id="@($"module-testview-{module.Id}")" Value="@Registry.IsTestView(module.Id)" ValueChanged="@(on => TestViewAsync(module, on))"
+                                      Disabled="@(!canToggle || busy || ModuleRegistry.Protected.Contains(module.Id))" AriaLabel="@($"Modulul {module.Name} în test view")" Title="@(ModuleRegistry.Protected.Contains(module.Id) ? "Modulul nu poate fi trecut în test view." : "Test view: modulul este vizibil doar dezvoltatorilor.")" />
                     </td>
                     <td>
                         @if (canRetry && module.Status == ModuleStatus.Disabled && module.Origin == ModuleOrigins.RepeatedFailures)
@@ -160,6 +165,21 @@
         if (ModuleRegistry.Protected.Contains(module.Id)) return "Jurnalul de activitate nu poate fi oprit: acolo rămâne ce ai făcut.";
         if (!Registry.CanToggle(module.Id)) return "Modulul nu a pornit sau este oprit din configurare: cere repornirea aplicației.";
         return module.Origin == ModuleOrigins.Manual ? $"Pornește modulul {module.Name}" : $"Oprește modulul {module.Name}";
+    }
+
+    private async Task TestViewAsync(ModuleInfo module, bool on)
+    {
+        error = notice = null;
+        busy = true;
+        try
+        {
+            var changed = await TestViewControl.SetAsync(module.Id, on);
+            notice = !changed ? $"Modulul «{module.Name}» era deja în această stare."
+                : on ? $"Modulul «{module.Name}» a trecut în test view: îl văd doar dezvoltatorii." : $"Modulul «{module.Name}» a ieșit din test view: îl văd toți utilizatorii care au permisiunea modulului.";
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = ErrorText(exception); }
+        busy = false;
+        modules = Registry.Snapshot();
     }
 
     private async Task ToggleAsync(ModuleInfo module, bool on)

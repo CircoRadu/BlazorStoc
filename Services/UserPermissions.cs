@@ -24,6 +24,7 @@ public sealed class MariaUserPermissions(IConfiguration configuration, TimeProvi
     private Dictionary<int, IReadOnlySet<string>> byUser = [];
     private readonly Dictionary<int, IReadOnlySet<string>> lastKnown = [];   // survives Lifetime; used only while a backup/restore keeps the database closed
     private DateTimeOffset loadedAt = DateTimeOffset.MinValue;
+    private int loadedTestViewVersion;   // the cache is read again when a module enters or leaves test view (Services/TestView.cs)
 
     public void Invalidate() { lock (gate) { byUser = []; lastKnown.Clear(); loadedAt = DateTimeOffset.MinValue; } }
 
@@ -35,7 +36,7 @@ public sealed class MariaUserPermissions(IConfiguration configuration, TimeProvi
             return user.IsInRole(AccessRoles.Administrator) ? Everything : FromRole(user);
         lock (gate)
         {
-            if (time.GetUtcNow() - loadedAt < Lifetime && byUser.TryGetValue(userId, out var cached)) return ForRole(user, cached);
+            if (time.GetUtcNow() - loadedAt < Lifetime && loadedTestViewVersion == TestView.Version && byUser.TryGetValue(userId, out var cached)) return ForRole(user, cached);
         }
         IReadOnlySet<string> keys;
         try { keys = await LoadAsync(userId, cancellationToken).ConfigureAwait(false) ?? FromRole(user); }
@@ -49,7 +50,7 @@ public sealed class MariaUserPermissions(IConfiguration configuration, TimeProvi
         }
         lock (gate)
         {
-            if (time.GetUtcNow() - loadedAt >= Lifetime) { byUser = []; loadedAt = time.GetUtcNow(); }
+            if (time.GetUtcNow() - loadedAt >= Lifetime || loadedTestViewVersion != TestView.Version) { byUser = []; loadedAt = time.GetUtcNow(); loadedTestViewVersion = TestView.Version; }
             // What the type grants is cached as it is; the role of the session decides what of it is honoured (below), so an older session of the same user, still carrying the
             // role it was opened with, never takes keys away from (or gives them to) a session opened after the user was moved to another type.
             byUser[userId] = keys;
@@ -82,14 +83,15 @@ public sealed class MariaUserPermissions(IConfiguration configuration, TimeProvi
             developer = reader.GetBoolean(3);
         }
         // The tile Dezvoltare of Setari and the tabs Bugs and Propuneri of Notificari (the keys of the reports and proposals) belong to the accounts marked as developers, administrators too.
-        if (administrator) return developer ? Everything : Everything.Where(key => !Permissions.IsDeveloperOnly(key)).ToHashSet(StringComparer.Ordinal);
+        // The modules in test view belong to the developers as well (TestView.Apply), whatever the type of the account.
+        if (administrator) return TestView.Apply(developer ? Everything : Everything.Where(key => !Permissions.IsDeveloperOnly(key)).ToHashSet(StringComparer.Ordinal), developer);
         await using var keys = MariaDb.Command(connection, null, "SELECT permission_key FROM user_type_permissions WHERE user_type_id=@id", ("@id", typeId));
         var set = new HashSet<string>(StringComparer.Ordinal);
         await using var keyReader = await keys.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await keyReader.ReadAsync(cancellationToken).ConfigureAwait(false)) { var key = keyReader.GetString(0); if (developer || !Permissions.IsDeveloperOnly(key)) set.Add(key); }
         // A developer sees the reports and the proposals whatever the type of the account (a user of a limited type too).
         if (developer) foreach (var key in Everything.Where(Permissions.IsDeveloperOnly)) set.Add(key);
-        return set;
+        return TestView.Apply(set, developer);
     }
 }
 

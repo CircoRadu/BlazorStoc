@@ -1,0 +1,18 @@
+# Foi de pontaj
+Ruta: /pontaj/foi
+Cautare: pontaj foi foaie imprimare pdf export angajat luna
+
+Foile lunare de pontaj ale angajaților, pentru imprimare sau export PDF (o pagină pe angajat).
+
+## Elemente
+### Pagina
+- Luna / Anul | câmpuri | Luna foilor.
+- Angajați | comutatoare | Alege unul, mai mulți sau toți angajații; fără selecție se generează pentru toți cei activi în lună.
+- Generează foile | buton | Afișează foile pe pagină.
+- Imprimă | buton | Tipărește foile afișate.
+- Export PDF | link | Descarcă foile în PDF.
+
+## Flux: Cum scot foile unei luni
+1. Alege luna și angajații.
+2. Apasă „Generează foile”.
+3. Apasă „Imprimă” sau „Export PDF”.

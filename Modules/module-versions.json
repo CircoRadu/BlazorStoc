@@ -1471,6 +1471,22 @@
                                                               "note":  "Versiune de pornire (inceputul versionarii modulelor)"
                                                           }
                                                       ]
-                                      }
+                                      },
+                    "Pontaj":  {
+                                   "version":  "1.0.1",
+                                   "hash":  "2d7c469aca709ca2acd585ebce6b37459c6e5877c10d7c5f849e8964f12a6897",
+                                   "history":  [
+                                                   {
+                                                       "version":  "1.0.0",
+                                                       "date":  "29.11.2026",
+                                                       "note":  "Versiune de pornire (inceputul versionarii modulelor)"
+                                                   },
+                                                   {
+                                                       "version":  "1.0.1",
+                                                       "date":  "29.11.2026",
+                                                       "note":  "Introdus in test view (comutator in Setari -\u003e Module)"
+                                                   }
+                                               ]
+                               }
                 }
 }

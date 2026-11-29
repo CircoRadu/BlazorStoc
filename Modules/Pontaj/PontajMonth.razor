@@ -1,0 +1,157 @@
+@page "/pontaj"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+<PageBoundary>
+
+<PageTitle>Pontaj lunar · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ</p><h1>Pontaj lunar</h1><p class="muted">Completează pontajul după foile primite de la angajați: alege angajații, perioada și tipul zilei, apoi apasă „Pontează”. Un clic pe o zi din grilă o pregătește pentru pontare.</p></div>
+    <div class="heading-actions">
+        <button class="refresh act-nav" disabled="@Busy" @onclick="() => MoveMonthAsync(-1)" aria-label="Luna anterioară" title="Luna anterioară">‹</button>
+        <strong>@PontajRules.MonthName(month) @year</strong>
+        <button class="refresh act-nav" disabled="@Busy" @onclick="() => MoveMonthAsync(1)" aria-label="Luna următoare" title="Luna următoare">›</button>
+    </div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (CanEdit && Loaded)
+{
+    <section class="catalog" id="pontaj-form">
+        <div class="catalog-heading"><h2>Pontează zile</h2><small>Zilele existente din perioadă se înlocuiesc</small></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>De la<input type="date" @bind="fromDate" aria-label="De la data" /></label>
+                <label>Până la<input type="date" @bind="toDate" aria-label="Până la data" /></label>
+                <label>Tip de zi<select @bind="typeId" aria-label="Tip de zi">@foreach (var type in types.Where(item => item.Active)) { <option value="@type.Id">@type.Name (@type.Code)</option> }</select></label>
+                <label>Ore (gol = norma angajatului)<input type="number" step="0.25" min="0" max="24" @bind="hours" aria-label="Ore" disabled="@(SelectedType?.HoursMode != PontajHoursModes.Worked)" /></label>
+                <label class="wide">Observații<input @bind="notes" maxlength="500" aria-label="Observații" /></label>
+            </div>
+            <div class="editor-actions"><ToggleSwitch Value="skipOff" ValueChanged="value => skipOff = value" OnText="Sare sâmbetele, duminicile și zilele nelucrătoare" OffText="Pontează toate zilele din perioadă" AriaLabel="Sare zilele nelucrătoare" /></div>
+            <p><strong>Angajați</strong> <button class="refresh act-nav" type="button" @onclick="ToggleAll">@(selected.Count == employees.Count ? "Deselectează toți" : "Selectează toți")</button></p>
+            <div class="pontaj-employees">
+                @foreach (var employee in employees)
+                {
+                    <label @key="employee.Id"><ToggleSwitch Compact="true" Value="selected.Contains(employee.Id)" AriaLabel="@($"Selectează {employee.FullName}")" ValueChanged="value => Select(employee.Id, value)" /> @employee.FullName</label>
+                }
+            </div>
+            <div class="editor-actions">
+                <button class="primary" disabled="@(Busy || selected.Count == 0)" @onclick="TimeAsync">Pontează</button>
+                @if (CanDelete) { <button class="danger" disabled="@(Busy || selected.Count == 0)" @onclick="ClearAsync">Șterge pontajul din perioadă</button> }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>Pontaj @PontajRules.MonthName(month) @year <span class="count-badge">@employees.Count</span></h2>
+        <small>@foreach (var type in types.Where(item => item.Active)) { <span class="pontaj-chip pontaj-color-@type.Color" title="@type.Name">@type.Code</span> <span> </span> }</small></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă pontajul</h3></div> }
+    else if (employees.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există angajați activi în această lună</h3><p>Adaugă angajați în Nomenclator · Angajați.</p></div> }
+    else
+    {
+        <div class="table-scroll"><table class="pontaj-grid"><thead><tr><th>ANGAJAT</th>
+            @foreach (var day in monthDays) { <th class="@(IsOff(day) ? "pontaj-off" : "")" title="@PontajRules.WeekdayName(day)">@day.Day</th> }
+            <th class="pontaj-total">ORE</th></tr></thead><tbody>
+        @foreach (var employee in employees)
+        {
+            <tr @key="employee.Id">
+                <td>@employee.FullName</td>
+                @foreach (var day in monthDays)
+                {
+                    lookup.TryGetValue((employee.Id, day), out var entry);
+                    var type = entry is null ? null : typeById.GetValueOrDefault(entry.DayTypeId);
+                    <td class="@(IsOff(day) ? "pontaj-off" : "")">
+                        <button type="button" class="pontaj-cell @(type is null ? "" : $"pontaj-color-{type.Color}")" disabled="@(!CanEdit || Busy)" aria-label="@($"{employee.FullName}, {Date(day)}: {type?.Name ?? "nepontat"}")" title="@($"{Date(day)} · {type?.Name ?? "nepontat"}")" @onclick="() => PickCell(employee.Id, day)">@(type?.Code ?? "·")@if (entry is not null && type?.HoursMode == PontajHoursModes.Worked && entry.Hours != employee.NormHours) { <small>@Hours(entry.Hours)</small> }</button>
+                    </td>
+                }
+                <td class="pontaj-total">@Hours(totals[employee.Id].WorkedHours)</td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+
+</PageBoundary>
+
+@code {
+    private IReadOnlyList<PontajEmployee> employees = [];
+    private IReadOnlyList<PontajDayType> types = [];
+    private Dictionary<int, PontajDayType> typeById = [];
+    private Dictionary<(int Employee, DateOnly Day), PontajDay> lookup = [];
+    private Dictionary<int, PontajMonthTotals> totals = [];
+    private HashSet<DateOnly> offDays = [];
+    private List<DateOnly> monthDays = [];
+    private readonly HashSet<int> selected = [];
+    private int year = DateTime.Today.Year, month = DateTime.Today.Month, typeId;
+    private DateTime? fromDate = DateTime.Today, toDate = DateTime.Today;
+    private decimal? hours;
+    private string notes = "";
+    private bool skipOff = true;
+
+    private PontajDayType? SelectedType => typeById.GetValueOrDefault(typeId);
+    private bool IsOff(DateOnly day) => PontajRules.IsWeekend(day) || offDays.Contains(day);
+
+    protected override async Task LoadAsync()
+    {
+        var first = new DateOnly(year, month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+        types = await Repository.GetDayTypesAsync();
+        typeById = types.ToDictionary(type => type.Id);
+        employees = [.. (await Repository.GetEmployeesAsync()).Where(employee => employee.IsListedIn(year, month))];
+        var days = await Repository.GetDaysAsync(first, last);
+        lookup = days.ToDictionary(day => (day.EmployeeId, day.Date));
+        totals = employees.ToDictionary(employee => employee.Id, employee => PontajRules.Totals(days.Where(day => day.EmployeeId == employee.Id), typeById));
+        offDays = [.. (await Repository.GetCalendarAsync(year)).Where(day => day.Date.Month == month).Select(day => day.Date)];
+        monthDays = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day => new DateOnly(year, month, day)).ToList();
+        selected.RemoveWhere(id => employees.All(employee => employee.Id != id));
+        if (typeId == 0 || !typeById.ContainsKey(typeId)) typeId = (types.FirstOrDefault(type => type.Code == "L" && type.Active) ?? types.FirstOrDefault(type => type.Active))?.Id ?? 0;
+        if (fromDate is null || fromDate.Value.Year != year || fromDate.Value.Month != month)
+        {
+            fromDate = first.ToDateTime(TimeOnly.MinValue);
+            toDate = first.ToDateTime(TimeOnly.MinValue);
+        }
+    }
+
+    private Task MoveMonthAsync(int delta)
+    {
+        var next = new DateOnly(year, month, 1).AddMonths(delta);
+        year = next.Year; month = next.Month;
+        fromDate = toDate = null;
+        return RunAsync(() => Task.CompletedTask, reload: true);
+    }
+
+    private void Select(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); }
+
+    private void ToggleAll()
+    {
+        if (selected.Count == employees.Count) selected.Clear();
+        else foreach (var employee in employees) selected.Add(employee.Id);
+    }
+
+    private void PickCell(int employeeId, DateOnly day)
+    {
+        selected.Clear();
+        selected.Add(employeeId);
+        fromDate = toDate = day.ToDateTime(TimeOnly.MinValue);
+        Notice = null; Problem = null;
+    }
+
+    private async Task TimeAsync()
+    {
+        if (fromDate is not { } from || toDate is not { } to) { Problem = "Alege perioada."; return; }
+        var written = 0;
+        await RunAsync(async () => written = await Repository.TimeDaysAsync([.. selected], DateOnly.FromDateTime(from), DateOnly.FromDateTime(to), typeId, hours ?? 0m, notes, skipOff), reload: true);
+        if (Problem is null) Notice = written == 0 ? "Nicio zi nu a fost pontată (perioada conține doar zile sărite sau în afara angajării)." : $"Au fost pontate {written} zile.";
+    }
+
+    private async Task ClearAsync()
+    {
+        if (fromDate is not { } from || toDate is not { } to) { Problem = "Alege perioada."; return; }
+        await RunAsync(() => Repository.ClearDaysAsync([.. selected], DateOnly.FromDateTime(from), DateOnly.FromDateTime(to)), "Pontajul din perioadă a fost șters.", reload: true);
+    }
+}

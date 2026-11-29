@@ -4,6 +4,21 @@
 - Setări → Actualizare: verificare manuală a versiunilor noi de pe serverul de pachete; versiunea aleasă este descărcată (cu SHA-256 verificat) și trece prin procedura existentă, cu anunț sau imediat.
 ### Diverse
 - Serverul de pachete este un program separat, care pornește odată cu calculatorul (tools\install-package-server.ps1); pachetele de actualizare se descarcă de la adresa http://<server>:8099/update/.
+## 0.6.29 | 29.11.2026
+### Bugs
+- Test view: un modul în test view este vizibil acum conturilor marcate ca dezvoltator (Setări → Utilizatori → Dezvoltatori), indiferent de tipul contului, deci și unui administrator care este dezvoltator. Înainte depindea de un tip de utilizator „dev”, pe care un administrator nu-l putea avea.
+
+## 0.6.28 | 29.11.2026
+### Funcționalități noi
+- Setări → Module: comutator „Test view” pe fiecare modul. Un modul în test view este vizibil doar conturilor marcate ca dezvoltator (Setări → Utilizatori → Dezvoltatori), indiferent de tipul contului; starea se păstrează după repornire și are acțiuni proprii în jurnal („Modul trecut în test view” / „Modul scos din test view”). Modulul Pontaj este introdus în test view.
+### Bugs
+- Meniul „Pontaj” arăta text în loc de titlu (insigna „TEST” era scrisă greșit); titlul și insigna apar acum corect.
+
+## 0.6.27 | 29.11.2026
+### Funcționalități noi
+- Modul nou „Pontaj”: pontaj lunar pe perioade și pe mai mulți angajați, tipuri de zile editabile (16 tipuri uzuale precompletate), zile de recuperat și zile lucrate în plus cu sold global pe angajat, calendar cu sărbători legale generate pe an, foi de pontaj pentru un angajat sau pentru toți, cu imprimare și export PDF. Angajații pontați au nomenclator propriu, separat de utilizatorii aplicației; permisiunea „Pontaj” se acordă din Tipuri de utilizatori.
+### Diverse
+- „Test view” pentru module: un modul introdus în test view este vizibil doar conturilor marcate ca dezvoltator (Setări → Utilizatori → Dezvoltatori), indiferent de tipul contului (insignă „TEST” în meniu și în Setări → Module).
 
 ## 0.6.26 | 24.11.2026
 ### Diverse

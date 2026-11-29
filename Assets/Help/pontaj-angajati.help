@@ -1,0 +1,18 @@
+# Angajați pontaj
+Ruta: /pontaj/angajati
+Cautare: pontaj angajati nomenclator functie norma angajare incetare
+
+Nomenclatorul angajaților pontați. Nu sunt utilizatori ai aplicației.
+
+## Elemente
+### Pagina
+- + Adaugă angajat | buton | Deschide formularul de angajat nou.
+- Caută | câmp | Caută după nume sau funcție.
+- Activ | comutator | Un angajat inactiv dispare din grila lunilor următoare; istoricul rămâne.
+- Modifică angajatul | iconita:edit | Modifică datele angajatului.
+- Șterge angajatul | iconita:delete | Șterge angajatul; nu se poate dacă are zile pontate sau solduri.
+
+## Flux: Cum adaug un angajat
+1. Apasă „+ Adaugă angajat”.
+2. Completează numele, funcția, norma pe zi și datele de angajare și încetare.
+3. Apasă „Salvează”.

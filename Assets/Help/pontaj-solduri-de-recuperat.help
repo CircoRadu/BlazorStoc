@@ -1,0 +1,20 @@
+# Zile de recuperat
+Ruta: /pontaj/solduri/de-recuperat
+Cautare: pontaj zile de recuperat recuperare recuperat angajat
+
+Zilele în care un angajat nu a lucrat și care sunt propuse pentru recuperare. Fiecare zi este o înregistrare separată.
+
+## Elemente
+### Antet
+- + Adaugă zile de recuperat | buton | Adaugă o zi sau o perioadă de zile pentru un angajat.
+### Lista
+- Filtre | câmpuri | Filtrează după angajat și după stare (deschis, recuperat).
+- Marchează ca recuperat | iconita:check | Trece ziua ca recuperată, cu data sau datele recuperării și o descriere opțională.
+- Redeschide înregistrarea | iconita:undo | Readuce o zi recuperată în starea deschis.
+- Modifică înregistrarea | iconita:edit | Modifică data, orele sau descrierea unei zile deschise.
+- Șterge înregistrarea | iconita:delete | Șterge ziua.
+
+## Flux: Cum marchez o zi ca recuperată
+1. Apasă bifa de pe rândul zilei.
+2. Adaugă data (sau datele) recuperării și orele.
+3. Apasă „Salvează”.

@@ -54,6 +54,8 @@ public static class Permissions
         new("analize-risc", "Analize de risc", "Analize de risc", Crud()),
         // Tasks given to users on a beneficiary (Modules/Tasks): the administrator has them all; a user of any type sees and works on the tasks addressed to them without a key.
         new("taskuri", "Taskuri utilizatori", "Administrare", Crud(admin: true, noun: "task")),
+        // Timesheet (Modules/Pontaj): the operator who fills in the timesheets from the sheets of the employees; the administrator has every key, a user type is given them explicitly.
+        new("pontaj", "Pontaj (operator pontaj)", "Pontaj", Crud(export: true, admin: true, noun: "pontaj")),
         new("elcomtur", "Balante Elcomtur", "Administrare", [new(View, "Vizualizare balante", false), new("import", "Preluare date Elcomtur", false)]),
         new("notificari", "Notificari", "Notificari", [new(View, "Vizualizare"), new(Edit, "Marcare / rezolvare")]),
         new("setari-facturi", "Setari: Facturi (sabloane)", "Setari", [new(View, "Vizualizare"), new(Add, "Creare sablon"), new(Edit, "Modificare sablon"), new(Delete, "Stergere sablon", false)]),

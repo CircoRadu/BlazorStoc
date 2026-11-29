@@ -231,6 +231,8 @@ public static class HelpChecks
         "inventar-invatare-ocr",
         // New 16.11.2026: the view window of a stock movement; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "produse-miscare-vizualizare",
+        // New 29.11.2026 (modulul Pontaj): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
+        "pontaj-lunar", "pontaj-solduri-de-recuperat", "pontaj-solduri-lucrat-in-plus", "pontaj-sold", "pontaj-foi", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
         // New 07.11.2026: the popup of the menu entry "Raporteaza o eroare"; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "raportare-eroare",
         // New 07.11.2026: the tab "Componente mentenanta" of the Nomenclator; the picture is made on request (docs/HELP_DE_REGENERAT.md).

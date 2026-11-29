@@ -55,6 +55,17 @@ public static partial class Breadcrumbs
             case "iesiri": return Chain(new("Produse"), new("Ieșire multiplă"));
             case "consum": return parts.Length > 1 && parts[1] == "bon" ? Chain(new("Produse"), new("Generează bon de consum")) : Chain(new("Produse"), new("Export consum"));
             case "inventar": return Chain(new("Inventar"), parts.Length > 1 ? (parts[1] == "invatare-ocr" ? new("Învățare OCR") : new("Preluare inventar")) : new("Generare situație"));
+            case "pontaj":
+                if (parts.Length == 1) return Chain(new("Pontaj"), new("Pontaj lunar"));
+                return parts[1] switch
+                {
+                    "solduri" => Chain(new("Pontaj"), new("Solduri"), new(parts.Length > 2 ? parts[2] switch { "de-recuperat" => "De recuperat", "lucrat-in-plus" => "Lucrat în plus", _ => "Sold pe angajat" } : "Sold pe angajat")),
+                    "foi" => Chain(new("Pontaj"), new("Foi de pontaj")),
+                    "angajati" => Chain(new("Pontaj"), new("Nomenclator"), new("Angajați")),
+                    "tipuri-zile" => Chain(new("Pontaj"), new("Nomenclator"), new("Tipuri de zile")),
+                    "zile-nelucratoare" => Chain(new("Pontaj"), new("Nomenclator"), new("Zile nelucrătoare")),
+                    _ => Chain(new("Pontaj"))
+                };
             case "categorii": return Chain(new("Administrare"), new("Categorii"));
             case "beneficiari": return parts.Length == 1 ? Chain(new("Administrare"), new("Beneficiari")) : Chain(new("Administrare"), new("Beneficiari", "/beneficiari"), new("Fișa beneficiarului"));
             case "proiecte":

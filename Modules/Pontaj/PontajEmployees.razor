@@ -1,0 +1,131 @@
+@page "/pontaj/angajati"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+<PageBoundary>
+
+<PageTitle>Angajați pontaj · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ · NOMENCLATOR</p><h1>Angajați</h1><p class="muted">Angajații pontați. Nu sunt utilizatori ai aplicației și nu au cont; îi folosește doar operatorul de pontaj.</p></div>
+    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || editing)" @onclick="() => Open(null)">+ Adaugă angajat</button> }</div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (editing)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Angajat nou" : "Modifică angajatul")</h2></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>Nume<input @bind="form.LastName" maxlength="100" aria-label="Nume" /></label>
+                <label>Prenume<input @bind="form.FirstName" maxlength="100" aria-label="Prenume" /></label>
+                <label>Funcție<input @bind="form.JobTitle" maxlength="150" aria-label="Funcție" /></label>
+                <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="form.Norm" aria-label="Norma pe zi" /></label>
+                <label>Data angajării<input type="date" @bind="form.Hire" aria-label="Data angajării" /></label>
+                <label>Data încetării<input type="date" @bind="form.End" aria-label="Data încetării" /></label>
+                <label class="wide">Observații<input @bind="form.Notes" maxlength="1000" aria-label="Observații" /></label>
+            </div>
+            <div class="editor-actions">
+                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>Registru angajați <span class="count-badge">@employees.Count</span></h2></div>
+    <div class="filters"><label class="search-box"><span>⌕</span><input aria-label="Caută angajați" placeholder="Caută după nume sau funcție…" @bind="query" @bind:event="oninput" /></label></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă angajații</h3></div> }
+    else if (Filtered.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există angajați</h3><p>Adaugă primul angajat cu butonul „Adaugă angajat”.</p></div> }
+    else
+    {
+        <Paged Items="Filtered" Id="pontaj-employees-size" Context="rows">
+            <div class="table-scroll"><table><thead><tr><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            @foreach (var employee in rows)
+            {
+                <tr @key="employee.Id">
+                    <td>@employee.FullName</td><td>@employee.JobTitle</td><td class="number">@Hours(employee.NormHours) h</td>
+                    <td>@(employee.HireDate is null ? "–" : Date(employee.HireDate.Value))</td><td>@(employee.EndDate is null ? "–" : Date(employee.EndDate.Value))</td>
+                    <td><ToggleSwitch Compact="true" Value="employee.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {employee.FullName}")" ValueChanged="value => ToggleAsync(employee, value)" /></td>
+                    <td>
+                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică angajatul {employee.FullName}")" title="Modifică angajatul" @onclick="() => Open(employee)"></button> }
+                        @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge angajatul {employee.FullName}")" title="Șterge angajatul" @onclick="() => deleting = employee"></button> }
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+    }
+</section>
+
+@if (deleting is not null)
+{
+    <DeleteConfirmationDialog @key="deleting.Id" Title="Ștergi angajatul?" Subject="Angajatul" ObjectLabel="@deleting.FullName"
+                              Description="Un angajat cu zile pontate sau solduri nu poate fi șters; dezactivează-l în acest caz."
+                              ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem"
+                              Confirmed="DeleteAsync" Cancelled="CancelDelete" />
+}
+
+</PageBoundary>
+
+@code {
+    private sealed class EmployeeForm
+    {
+        public int Id { get; set; }
+        public int Version { get; set; }
+        public bool Active { get; set; } = true;
+        public string LastName { get; set; } = "";
+        public string FirstName { get; set; } = "";
+        public string JobTitle { get; set; } = "";
+        public decimal Norm { get; set; } = 8m;
+        public DateTime? Hire { get; set; }
+        public DateTime? End { get; set; }
+        public string Notes { get; set; } = "";
+    }
+
+    private IReadOnlyList<PontajEmployee> employees = [];
+    private EmployeeForm form = new();
+    private PontajEmployee? deleting;
+    private bool editing;
+    private string query = "";
+
+    private IReadOnlyList<PontajEmployee> Filtered => string.IsNullOrWhiteSpace(query) ? employees
+        : [.. employees.Where(employee => employee.FullName.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) || employee.JobTitle.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    protected override async Task LoadAsync() => employees = await Repository.GetEmployeesAsync();
+
+    private void Open(PontajEmployee? employee)
+    {
+        Problem = null; Notice = null;
+        form = employee is null ? new() : new()
+        {
+            Id = employee.Id, Version = employee.Version, Active = employee.Active, LastName = employee.LastName, FirstName = employee.FirstName, JobTitle = employee.JobTitle,
+            Norm = employee.NormHours, Hire = employee.HireDate?.ToDateTime(TimeOnly.MinValue), End = employee.EndDate?.ToDateTime(TimeOnly.MinValue), Notes = employee.Notes
+        };
+        editing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        var wasNew = form.Id == 0;
+        var employee = new PontajEmployee(form.Id, form.LastName, form.FirstName, form.JobTitle, form.Norm,
+            form.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, form.End is { } end ? DateOnly.FromDateTime(end) : null, form.Notes, form.Active, form.Version);
+        if (await RunAsync(() => Repository.SaveEmployeeAsync(employee), wasNew ? "Angajatul a fost adăugat." : "Angajatul a fost salvat.", reload: true)) editing = false;
+    }
+
+    private Task ToggleAsync(PontajEmployee employee, bool active) =>
+        RunAsync(() => Repository.SetEmployeeActiveAsync(employee, active), active ? "Angajatul a fost reactivat." : "Angajatul a fost dezactivat.", reload: true);
+
+    private async Task DeleteAsync(string reason)
+    {
+        if (deleting is null) return;
+        if (await RunAsync(() => Repository.DeleteEmployeeAsync(deleting), "Angajatul a fost șters.", reload: true)) deleting = null;
+    }
+
+    private void CancelDelete() { deleting = null; Problem = null; }
+}

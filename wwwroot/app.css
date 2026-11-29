@@ -2319,3 +2319,41 @@ th.announcement-seen-head button, th.announcement-seen-head > * { justify-conten
 /* Package server: upload of a proposal / bug report to the server and download of a package from it (row icons). */
 .row-icon.upload { color:var(--green); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='M7 9l5-5 5 5'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"); }
 .row-icon.upload:hover:not(:disabled) { background:var(--c-edf5f0); border-color:var(--c-b9ddd2); }
+/* Pontaj module: colours of the day types (tokens of the palette, redefined by the dark theme) and the monthly grid. */
+.pontaj-color-verde { background:var(--c-eaf5ee); color:var(--c-3a8964); }
+.pontaj-color-albastru { background:var(--c-eaf1fb); color:var(--c-1c4a82); }
+.pontaj-color-rosu { background:var(--c-fbeeea); color:var(--c-a63a32); }
+.pontaj-color-galben { background:var(--c-fbf4e6); color:var(--c-a78135); }
+.pontaj-color-portocaliu { background:var(--c-fff4ec); color:var(--c-e8590c); }
+.pontaj-color-violet { background:var(--c-f3ecfa); color:var(--c-4a2a82); }
+.pontaj-color-gri { background:var(--c-eef3ef); color:var(--c-5a6d68); }
+.pontaj-chip { display:inline-block; min-width:32px; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:650; text-align:center; }
+.pontaj-grid th, .pontaj-grid td { padding:6px 4px; text-align:center; min-width:34px; }
+.pontaj-grid th:first-child, .pontaj-grid td:first-child { text-align:left; min-width:190px; padding-left:24px; position:sticky; left:0; background:var(--c-ffffff); }
+.pontaj-grid .pontaj-off { background:var(--c-f4f6f5); }
+.pontaj-grid .pontaj-cell { width:100%; min-height:30px; border:1px solid transparent; border-radius:5px; background:transparent; font-size:11px; font-weight:650; padding:2px; }
+.pontaj-grid .pontaj-cell:hover:not(:disabled) { border-color:var(--c-b9cfc7); }
+.pontaj-grid .pontaj-cell small { display:block; font-size:9px; font-weight:400; }
+.pontaj-grid .pontaj-total { min-width:64px; font-weight:650; }
+.pontaj-form { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px 18px; align-items:end; }
+.pontaj-form label { display:grid; gap:6px; font-size:12px; font-weight:600; }
+.pontaj-form label.wide { grid-column:1 / -1; }
+.pontaj-employees { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px 18px; margin:6px 0 14px; }
+.pontaj-employees label { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:400; }
+.pontaj-balance-pos { color:var(--c-3a8964); font-weight:650; }
+.pontaj-balance-neg { color:var(--c-a63a32); font-weight:650; }
+.pontaj-sheet { background:var(--c-ffffff); border:1px solid var(--line); border-radius:8px; padding:22px 26px; margin-bottom:24px; break-after:page; }
+.pontaj-sheet h2 { margin-bottom:4px; }
+.pontaj-sheet table { margin:14px 0; }
+.pontaj-sheet .pontaj-signatures { display:flex; justify-content:space-between; margin-top:34px; font-size:12px; }
+@media print {
+    .sidebar, .topbar, .page-heading, .pontaj-noprint, .help-icon, .theme-toggle { display:none !important; }
+    .main-shell { margin-left:0; width:100%; }
+    .workspace { padding:0; max-width:none; }
+    .pontaj-sheet { border:0; padding:0; border-radius:0; }
+    .pontaj-sheet:last-child { break-after:auto; }
+    .app-shell { min-width:0; }
+}
+
+/* Test view: badge of a module visible only to the user type "dev". */
+.test-badge { display:inline-block; margin-left:8px; padding:2px 7px; border-radius:5px; background:var(--c-fff4ec); color:var(--c-e8590c); font-size:10px; font-weight:700; letter-spacing:.6px; }

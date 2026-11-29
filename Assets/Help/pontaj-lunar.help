@@ -1,0 +1,26 @@
+# Pontaj lunar
+Ruta: /pontaj
+Cautare: pontaj lunar grila angajati zile ore concediu medical absenta ponteaza
+
+Grila lunară de pontaj: angajații pe rânduri, zilele lunii pe coloane. Operatorul de pontaj o completează după foile primite de la angajați.
+
+## Elemente
+### Antet
+- ‹ › | butoane | Trec la luna anterioară sau următoare.
+### Pontează zile
+- De la / Până la | câmpuri | Perioada pontată (o zi sau mai multe).
+- Tip de zi | listă | Tipul zilei din nomenclator (zi lucrată, concediu, medical etc.).
+- Ore | câmp | Numărul de ore pentru tipurile cu ore lucrate; gol = norma angajatului.
+- Observații | câmp | Notă opțională pentru zilele pontate.
+- Sare zilele nelucrătoare | comutator | Când este pornit, sâmbetele, duminicile și zilele din calendar nu se pontează.
+- Angajați | comutatoare | Alege angajații pentru care se pontează; „Selectează toți” îi alege pe toți.
+- Pontează | buton | Pontează zilele din perioadă; zilele existente se înlocuiesc.
+- Șterge pontajul din perioadă | buton | Șterge pontajul angajaților aleși în perioadă.
+### Grila
+- Celulă de zi | buton | Arată codul tipului de zi; un clic pregătește ziua pentru pontare.
+- Ore | coloană | Totalul orelor lucrate în lună.
+
+## Flux: Cum pontez o perioadă
+1. Alege luna cu ‹ ›.
+2. Alege perioada, tipul de zi și angajații.
+3. Apasă „Pontează”.

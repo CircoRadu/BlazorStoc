@@ -1,0 +1,17 @@
+# Sold pe angajat
+Ruta: /pontaj/solduri/sold
+Cautare: pontaj sold angajat net ore lucrate in plus de recuperat
+
+Soldul global al fiecărui angajat, din toate lunile: orele lucrate în plus minus orele de recuperat.
+
+## Elemente
+### Pagina
+- Caută | câmp | Caută după numele angajatului.
+- Afișează | listă | Doar angajații cu sold sau toți angajații activi.
+- De recuperat | coloană | Orele din zilele de recuperat deschise.
+- Lucrat în plus | coloană | Orele din zilele lucrate în plus deschise.
+- Sold net | coloană | Lucrat în plus minus de recuperat; plus înseamnă timp liber datorat angajatului.
+
+## Flux: Cum văd soldul unui angajat
+1. Caută angajatul după nume.
+2. Citește soldul net; deschide „De recuperat” sau „Lucrat în plus” ca să vezi zilele din spatele lui.

@@ -76,6 +76,8 @@ public static class ModuleChecks
         await InvoiceModuleChecks.RunAsync(check);
         await NotificationModuleChecks.RunAsync(check);
         await SupplierModuleChecks.RunAsync(check);
+        await PontajModuleChecks.RunAsync(check);
+        await TestViewChecks.RunAsync(check);
     }
 
     private static void Registration(Action<bool, string> check)

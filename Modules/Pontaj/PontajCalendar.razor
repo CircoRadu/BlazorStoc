@@ -1,0 +1,139 @@
+@page "/pontaj/zile-nelucratoare"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+<PageBoundary>
+
+<PageTitle>Zile nelucrătoare · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ · NOMENCLATOR</p><h1>Zile nelucrătoare</h1><p class="muted">Sărbătorile legale (generate pe an, din reguli) și zilele libere ale firmei. La pontare, aceste zile se sar când ceri acest lucru.</p></div>
+    <div class="heading-actions">
+        @if (CanAdd)
+        {
+            <button class="refresh act-reload" disabled="@Busy" @onclick="GenerateAsync" title="Adaugă sărbătorile legale ale anului, fără să le modifice pe cele existente">Generează sărbătorile @year</button>
+            <button class="primary" disabled="@(Busy || editing)" @onclick="() => Open(null)">+ Adaugă zi nelucrătoare</button>
+        }
+    </div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (editing)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Zi nelucrătoare nouă" : "Modifică ziua nelucrătoare")</h2></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>Data<input type="date" @bind="form.Date" aria-label="Data" /></label>
+                <label>Denumire<input @bind="form.Name" maxlength="150" aria-label="Denumire" /></label>
+                <label>Tip de zi<select @bind="form.TypeId" aria-label="Tip de zi">@foreach (var type in types.Where(item => item.Active || item.Id == form.TypeId)) { <option value="@type.Id">@type.Name (@type.Code)</option> }</select></label>
+            </div>
+            <div class="editor-actions">
+                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>Calendar @year <span class="count-badge">@days.Count</span></h2></div>
+    <div class="filters"><label>An<select aria-label="An" value="@year" @onchange="YearChangedAsync">@foreach (var item in Years) { <option value="@item">@item</option> }</select></label></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă calendarul</h3></div> }
+    else if (days.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Calendarul anului @year este gol</h3><p>Folosește „Generează sărbătorile @year” pentru sărbătorile legale ale anului.</p></div> }
+    else
+    {
+        <Paged Items="days" Id="pontaj-calendar-size" Context="rows">
+            <div class="table-scroll"><table><thead><tr><th>DATA</th><th>ZIUA</th><th>DENUMIRE</th><th>TIP DE ZI</th><th>ORIGINE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            @foreach (var day in rows)
+            {
+                var type = types.FirstOrDefault(item => item.Id == day.DayTypeId);
+                <tr @key="day.Id">
+                    <td>@Date(day.Date)</td><td>@PontajRules.WeekdayName(day.Date)</td><td>@day.Name</td>
+                    <td>@if (type is not null) { <span class="pontaj-chip pontaj-color-@type.Color">@type.Code</span> <span> @type.Name</span> }</td>
+                    <td>@(day.Generated ? "Generată" : "Adăugată manual")</td>
+                    <td>
+                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică ziua {Date(day.Date)}")" title="Modifică ziua" @onclick="() => Open(day)"></button> }
+                        @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge ziua {Date(day.Date)}")" title="Șterge ziua" @onclick="() => deleting = day"></button> }
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+    }
+</section>
+
+@if (deleting is not null)
+{
+    <DeleteConfirmationDialog @key="deleting.Id" Title="Ștergi ziua nelucrătoare?" Subject="Ziua" ObjectLabel="@($"{Date(deleting.Date)} · {deleting.Name}")"
+                              ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem" Confirmed="DeleteAsync" Cancelled="CancelDelete" />
+}
+
+</PageBoundary>
+
+@code {
+    private sealed class DayForm
+    {
+        public int Id { get; set; }
+        public bool Generated { get; set; }
+        public DateTime? Date { get; set; } = DateTime.Today;
+        public string Name { get; set; } = "";
+        public int TypeId { get; set; }
+    }
+
+    private IReadOnlyList<PontajCalendarDay> days = [];
+    private IReadOnlyList<PontajDayType> types = [];
+    private DayForm form = new();
+    private PontajCalendarDay? deleting;
+    private bool editing;
+    private int year = DateTime.Today.Year;
+
+    private IEnumerable<int> Years => Enumerable.Range(DateTime.Today.Year - 2, 6);
+
+    protected override async Task LoadAsync()
+    {
+        types = await Repository.GetDayTypesAsync();
+        days = await Repository.GetCalendarAsync(year);
+    }
+
+    private Task YearChangedAsync(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var value)) year = value;
+        return RunAsync(() => Task.CompletedTask, reload: true);
+    }
+
+    private void Open(PontajCalendarDay? day)
+    {
+        Problem = null; Notice = null;
+        var holiday = types.FirstOrDefault(type => type.Code == "SL" && type.Active) ?? types.FirstOrDefault(type => type.Active);
+        form = day is null ? new() { TypeId = holiday?.Id ?? 0, Date = new DateTime(year, DateTime.Today.Month, 1) }
+            : new() { Id = day.Id, Generated = day.Generated, Date = day.Date.ToDateTime(TimeOnly.MinValue), Name = day.Name, TypeId = day.DayTypeId };
+        editing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (form.Date is not { } date) { Problem = "Alege data."; return; }
+        var wasNew = form.Id == 0;
+        var day = new PontajCalendarDay(form.Id, DateOnly.FromDateTime(date), form.Name, form.TypeId, form.Generated);
+        if (await RunAsync(() => Repository.SaveCalendarDayAsync(day), wasNew ? "Ziua a fost adăugată." : "Ziua a fost salvată.", reload: true)) editing = false;
+    }
+
+    private async Task GenerateAsync()
+    {
+        var added = 0;
+        await RunAsync(async () => added = await Repository.GenerateHolidaysAsync(year), reload: true);
+        if (Problem is null) Notice = added == 0 ? $"Sărbătorile legale ale anului {year} erau deja în calendar." : $"Au fost adăugate {added} sărbători legale în {year}. Verifică-le: lista este un punct de pornire.";
+    }
+
+    private async Task DeleteAsync(string reason)
+    {
+        if (deleting is null) return;
+        if (await RunAsync(() => Repository.DeleteCalendarDayAsync(deleting), "Ziua a fost ștearsă.", reload: true)) deleting = null;
+    }
+
+    private void CancelDelete() { deleting = null; Problem = null; }
+}

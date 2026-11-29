@@ -1,0 +1,100 @@
+@page "/pontaj/foi"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@using BlazorStoc.Services
+@inherits PontajPageBase
+@inject IJSRuntime JS
+<PageBoundary>
+
+<PageTitle>Foi de pontaj · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ</p><h1>Foi de pontaj</h1><p class="muted">Generează foile lunare pentru un angajat, mai mulți sau toți, apoi imprimă-le sau exportă-le în PDF (o pagină pe angajat).</p></div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+<section class="catalog pontaj-noprint">
+    <div class="catalog-heading"><h2>Alege luna și angajații</h2></div>
+    <div class="catalog-body">
+        <div class="pontaj-form">
+            <label>Luna<select @bind="month" aria-label="Luna">@for (var item = 1; item <= 12; item++) { <option value="@item">@PontajRules.MonthName(item)</option> }</select></label>
+            <label>Anul<input type="number" min="2000" max="2099" @bind="year" aria-label="Anul" /></label>
+        </div>
+        <p><strong>Angajați</strong> <button class="refresh act-nav" type="button" @onclick="ToggleAll">@(selected.Count == employees.Count ? "Deselectează toți" : "Selectează toți")</button> <span class="muted">Fără nicio selecție se generează foile tuturor angajaților activi în lună.</span></p>
+        <div class="pontaj-employees">
+            @foreach (var employee in employees)
+            {
+                <label @key="employee.Id"><ToggleSwitch Compact="true" Value="selected.Contains(employee.Id)" AriaLabel="@($"Selectează {employee.FullName}")" ValueChanged="value => Select(employee.Id, value)" /> @employee.FullName</label>
+            }
+        </div>
+        <div class="editor-actions">
+            @if (CanExport)
+            {
+                <button class="primary" disabled="@Busy" @onclick="GenerateAsync">Generează foile</button>
+                @if (sheets.Count > 0)
+                {
+                    <button class="refresh act-nav" disabled="@Busy" @onclick="PrintAsync">Imprimă</button>
+                    <a class="refresh act-export" href="@PdfUrl" target="_blank" rel="noopener">Export PDF</a>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+@foreach (var sheet in sheets)
+{
+    <article class="pontaj-sheet" @key="sheet.Employee.Id">
+        <h2>@sheet.Title</h2>
+        <p><strong>Angajat:</strong> @sheet.Employee.FullName · <strong>Funcție:</strong> @(sheet.Employee.JobTitle.Length == 0 ? "–" : sheet.Employee.JobTitle) · <strong>Norma:</strong> @Hours(sheet.Employee.NormHours) ore/zi</p>
+        <div class="table-scroll"><table><thead><tr><th>DATA</th><th>ZIUA</th><th>TIP DE ZI</th><th class="number">ORE</th><th>OBSERVAȚII</th></tr></thead><tbody>
+        @foreach (var day in sheet.Days)
+        {
+            <tr class="@(day.IsOff ? "pontaj-off" : "")"><td>@Date(day.Date)</td><td>@PontajRules.WeekdayName(day.Date)</td><td>@(day.TypeCode.Length == 0 ? day.TypeName : $"{day.TypeName} ({day.TypeCode})")</td><td class="number">@day.HoursText</td><td>@day.Notes</td></tr>
+        }
+        </tbody></table></div>
+        <p><strong>Total ore lucrate: @Hours(sheet.WorkedHours)</strong></p>
+        @foreach (var total in sheet.Totals) { <div>@total.Label: @total.Days @(total.Days == 1 ? "zi" : "zile")@(total.Hours > 0 ? $", {Hours(total.Hours)} ore" : "")</div> }
+        <p>Sold global la @Date(DateOnly.FromDateTime(DateTime.Today)): <strong class="@(sheet.Net >= 0 ? "pontaj-balance-pos" : "pontaj-balance-neg")">@PontajRules.HoursText(sheet.Net, sheet.Employee.NormHours)</strong>
+            (lucrat în plus @PontajRules.HoursText(sheet.OpenExtra, sheet.Employee.NormHours), de recuperat @PontajRules.HoursText(sheet.OpenToRecover, sheet.Employee.NormHours))</p>
+        <div class="pontaj-signatures"><span>Angajat (semnătura): ____________________</span><span>Operator pontaj (semnătura): ____________________</span></div>
+    </article>
+}
+
+</PageBoundary>
+
+@code {
+    private IReadOnlyList<PontajEmployee> employees = [];
+    private IReadOnlyList<PontajSheet> sheets = [];
+    private readonly HashSet<int> selected = [];
+    private int year = DateTime.Today.Year, month = DateTime.Today.Month;
+
+    private string PdfUrl => $"/api/pontaj/foi.pdf?an={year}&luna={month}&angajati={string.Join(',', selected)}";
+
+    protected override async Task LoadAsync() => employees = [.. (await Repository.GetEmployeesAsync()).Where(employee => employee.Active)];
+
+    private void Select(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); sheets = []; }
+
+    private void ToggleAll()
+    {
+        if (selected.Count == employees.Count) selected.Clear();
+        else foreach (var employee in employees) selected.Add(employee.Id);
+        sheets = [];
+    }
+
+    private async Task GenerateAsync()
+    {
+        if (year is < 2000 or > 2099) { Problem = "Anul trebuie să fie între 2000 și 2099."; return; }
+        await RunAsync(async () =>
+        {
+            sheets = await PontajSheets.LoadAsync(Repository, year, month, [.. selected]);
+            if (sheets.Count == 0) throw new PontajOperationException("Niciun angajat activ în luna aleasă.");
+            await Repository.RecordSheetAsync(AuditActions.PontajSheetGenerated, $"{PontajRules.MonthName(month)} {year}: {string.Join(", ", sheets.Select(sheet => sheet.Employee.FullName))}");
+        }, null);
+        if (Problem is not null) sheets = [];
+    }
+
+    private Task PrintAsync() => RunAsync(async () => await JS.InvokeVoidAsync("print"));
+}

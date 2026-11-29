@@ -1,0 +1,145 @@
+@page "/pontaj/tipuri-zile"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+<PageBoundary>
+
+<PageTitle>Tipuri de zile · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ · NOMENCLATOR</p><h1>Tipuri de zile</h1><p class="muted">Tipurile de zile din pontaj. Lista pornește cu tipurile uzuale din legislația muncii; poți adăuga tipuri proprii, le poți edita și șterge.</p></div>
+    <div class="heading-actions">
+        @if (CanAdd)
+        {
+            <button class="refresh act-reload" disabled="@Busy" @onclick="RestoreAsync" title="Readuce tipurile uzuale șterse, fără să le modifice pe cele existente">Adaugă tipurile uzuale lipsă</button>
+            <button class="primary" disabled="@(Busy || editing)" @onclick="() => Open(null)">+ Adaugă tip de zi</button>
+        }
+    </div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (editing)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Tip de zi nou" : "Modifică tipul de zi")</h2></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>Denumire<input @bind="form.Name" maxlength="100" aria-label="Denumire" /></label>
+                <label>Cod scurt<input @bind="form.Code" maxlength="10" aria-label="Cod scurt" /></label>
+                <label>Culoare<select @bind="form.Color" aria-label="Culoare">@foreach (var color in PontajColors.All) { <option value="@color.Value">@color.Label</option> }</select></label>
+                <label>Comportament pentru ore<select @bind="form.Mode" aria-label="Comportament pentru ore">@foreach (var mode in PontajHoursModes.All) { <option value="@mode.Value">@mode.Label</option> }</select></label>
+            </div>
+            @if (form.Id != 0 && usedDays > 0 && form.Mode != originalMode)
+            {
+                <p class="muted">Tipul are @usedDays zile pontate sau din calendar: schimbarea comportamentului pentru ore modifică totalurile lunilor deja pontate.</p>
+            }
+            <div class="editor-actions">
+                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>Tipuri de zile <span class="count-badge">@types.Count</span></h2></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă tipurile</h3></div> }
+    else if (types.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există tipuri de zile</h3><p>Folosește „Adaugă tipurile uzuale lipsă” pentru lista din legislația muncii.</p></div> }
+    else
+    {
+        <div class="table-scroll"><table><thead><tr><th>COD</th><th>DENUMIRE</th><th>COMPORTAMENT PENTRU ORE</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        @foreach (var type in types)
+        {
+            <tr @key="type.Id">
+                <td><span class="pontaj-chip pontaj-color-@type.Color">@type.Code</span></td><td>@type.Name</td><td>@PontajHoursModes.Label(type.HoursMode)</td>
+                <td><ToggleSwitch Compact="true" Value="type.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {type.Name}")" ValueChanged="value => ToggleAsync(type, value)" /></td>
+                <td>
+                    @if (CanEdit)
+                    {
+                        <button type="button" class="row-icon up" disabled="@(Busy || type == types[0])" aria-label="@($"Mută {type.Name} mai sus")" title="Mută mai sus" @onclick="() => MoveAsync(type, true)"></button>
+                        <button type="button" class="row-icon down" disabled="@(Busy || type == types[^1])" aria-label="@($"Mută {type.Name} mai jos")" title="Mută mai jos" @onclick="() => MoveAsync(type, false)"></button>
+                        <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică tipul {type.Name}")" title="Modifică tipul de zi" @onclick="() => OpenAsync(type)"></button>
+                    }
+                    @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge tipul {type.Name}")" title="Șterge tipul de zi" @onclick="() => deleting = type"></button> }
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+
+@if (deleting is not null)
+{
+    <DeleteConfirmationDialog @key="deleting.Id" Title="Ștergi tipul de zi?" Subject="Tipul de zi" ObjectLabel="@($"{deleting.Name} ({deleting.Code})")"
+                              Description="Un tip cu zile pontate sau zile din calendar nu poate fi șters; dezactivează-l în acest caz."
+                              ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem"
+                              Confirmed="DeleteAsync" Cancelled="CancelDelete" />
+}
+
+</PageBoundary>
+
+@code {
+    private sealed class TypeForm
+    {
+        public int Id { get; set; }
+        public bool Active { get; set; } = true;
+        public string Name { get; set; } = "";
+        public string Code { get; set; } = "";
+        public string Color { get; set; } = "gri";
+        public string Mode { get; set; } = PontajHoursModes.WholeDay;
+    }
+
+    private IReadOnlyList<PontajDayType> types = [];
+    private TypeForm form = new();
+    private PontajDayType? deleting;
+    private bool editing;
+    private int usedDays;
+    private string originalMode = "";
+
+    protected override async Task LoadAsync() => types = await Repository.GetDayTypesAsync();
+
+    private void Open(PontajDayType? type)
+    {
+        Problem = null; Notice = null;
+        form = type is null ? new() : new() { Id = type.Id, Active = type.Active, Name = type.Name, Code = type.Code, Color = type.Color, Mode = type.HoursMode };
+        originalMode = type?.HoursMode ?? "";
+        usedDays = 0;
+        editing = true;
+    }
+
+    private async Task OpenAsync(PontajDayType type)
+    {
+        Open(type);
+        await RunAsync(async () => usedDays = await Repository.CountDaysOfTypeAsync(type.Id));
+    }
+
+    private async Task SaveAsync()
+    {
+        var wasNew = form.Id == 0;
+        var type = new PontajDayType(form.Id, form.Name, form.Code, form.Color, form.Mode, 0, false, form.Active);
+        if (await RunAsync(() => Repository.SaveDayTypeAsync(type), wasNew ? "Tipul de zi a fost adăugat." : "Tipul de zi a fost salvat.", reload: true)) editing = false;
+    }
+
+    private Task ToggleAsync(PontajDayType type, bool active) =>
+        RunAsync(() => Repository.SetDayTypeActiveAsync(type, active), active ? "Tipul de zi a fost reactivat." : "Tipul de zi a fost dezactivat.", reload: true);
+
+    private Task MoveAsync(PontajDayType type, bool up) => RunAsync(() => Repository.MoveDayTypeAsync(type.Id, up), reload: true);
+
+    private async Task RestoreAsync()
+    {
+        var added = 0;
+        await RunAsync(async () => added = await Repository.RestoreCommonDayTypesAsync(), reload: true);
+        if (Problem is null) Notice = added == 0 ? "Toate tipurile uzuale există deja." : $"Au fost adăugate {added} tipuri uzuale.";
+    }
+
+    private async Task DeleteAsync(string reason)
+    {
+        if (deleting is null) return;
+        if (await RunAsync(() => Repository.DeleteDayTypeAsync(deleting), "Tipul de zi a fost șters.", reload: true)) deleting = null;
+    }
+
+    private void CancelDelete() { deleting = null; Problem = null; }
+}

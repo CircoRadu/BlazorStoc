@@ -1,0 +1,21 @@
+# Zile lucrate în plus
+Ruta: /pontaj/solduri/lucrat-in-plus
+Cautare: pontaj lucrat in plus overtime ore suplimentare compensare zile libere
+
+Zilele lucrate peste normă (fără plată). Se compensează numai prin zile libere.
+
+## Elemente
+### Antet
+- + Adaugă zile lucrate în plus | buton | Adaugă o zi sau o perioadă de zile pentru un angajat.
+### Lista
+- Filtre | câmpuri | Filtrează după angajat și după stare (deschis, compensat).
+- Marchează ca compensat | iconita:check | Trece ziua ca compensată, cu data sau datele zilelor libere acordate.
+- Leagă de o zi de recuperat | iconita:link | Leagă ziua de o zi de recuperat a aceluiași angajat; ambele se închid.
+- Redeschide înregistrarea | iconita:undo | Readuce ziua în starea deschis.
+- Modifică înregistrarea | iconita:edit | Modifică data, orele sau descrierea unei zile deschise.
+- Șterge înregistrarea | iconita:delete | Șterge ziua.
+
+## Flux: Cum compensez o zi lucrată în plus
+1. Apasă bifa de pe rândul zilei.
+2. Adaugă datele zilelor libere acordate și orele.
+3. Apasă „Salvează”.

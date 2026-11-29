@@ -224,6 +224,23 @@ app.MapGet("/api/server-pachete/{folder}/{name}", async (string folder, string n
     try { return Results.Stream(await client.OpenReadAsync(folder, name, cancellationToken), "application/zip", name); }
     catch (PackageServerOperationException exception) { return Results.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway); }
 }).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.view"));
+// Foi de pontaj (modulul Pontaj): PDF with one page per employee for a month; "angajati" = the employee ids separated by commas, empty = every employee of the month.
+app.MapGet("/api/pontaj/foi.pdf", async (int an, int luna, string? angajati, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    var writer = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajSheetPdfWriter>();
+    if (repository is null || writer is null || luna is < 1 or > 12 || an is < 2000 or > 2099) return Results.NotFound();
+    var ids = (angajati ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item => int.TryParse(item, out var id) ? id : 0).Where(id => id > 0).ToList();
+    try
+    {
+        var sheets = await BlazorStoc.Modules.Pontaj.PontajSheets.LoadAsync(repository, an, luna, ids, token);
+        if (sheets.Count == 0) return Results.NotFound();
+        var bytes = writer.Write(sheets, DateTime.Now);
+        await repository.RecordSheetAsync(AuditActions.PontajSheetExported, $"PDF {BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna)} {an}: {string.Join(", ", sheets.Select(sheet => sheet.Employee.FullName))}", token);
+        return Results.File(bytes, "application/pdf", $"foi-pontaj-{an}-{luna:00}.pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.export"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

@@ -133,6 +133,9 @@ internal static class ServiceRegistration
         // The modules the administrator stopped by hand (module_state) stay stopped after a restart; the switch itself is ModuleControl (Setari -> Module).
         services.AddSingleton<IModuleStateStore, MariaModuleStateStore>();
         services.AddHostedService<ModuleStateRestorer>();
+        services.AddSingleton<IModuleTestViewStore, MariaModuleTestViewStore>();
+        services.AddHostedService<ModuleTestViewRestorer>();
+        services.AddScoped<ModuleTestViewControl>();
         services.AddScoped<ModuleControl>();
         registry.Add(new OcrModule(), services, configuration);
         registry.Add(new BackupModule(), services, configuration);
@@ -157,6 +160,7 @@ internal static class ServiceRegistration
         registry.Add(new BlazorStoc.Modules.Tasks.TasksModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.PackageServer.PackageServerModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.Announcements.AnnouncementsModule(), services, configuration);
+        registry.Add(new BlazorStoc.Modules.Pontaj.PontajModule(), services, configuration);
         return services;
     }
 

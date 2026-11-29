@@ -17,6 +17,7 @@ public static class AuditEntities
     public const string StockMovement = "MiscareStoc";
     public const string Vehicle = "Vehicul";
     public const string PackageServer = "ServerPachete";
+    public const string Timesheet = "Pontaj";
     public const string Inventory = "Inventar";
     public const string DatabaseBackup = "CopieSiguranta";
     public const string ActivityImport = "PreluareActivityApp";
@@ -99,6 +100,38 @@ public static class AuditActions
     public const string ExpiryRovinieta = "Modificare expirare rovinietă";
     public const string MoveEquipment = "Mutare echipament";
     public const string ReturnEquipment = "Returnare echipament în depozit";
+    // Pontaj module: each operation names exactly what happened.
+    public const string PontajEmployeeAdded = "Angajat pontaj adăugat";
+    public const string PontajEmployeeEdited = "Angajat pontaj modificat";
+    public const string PontajEmployeeDeactivated = "Angajat pontaj dezactivat";
+    public const string PontajEmployeeReactivated = "Angajat pontaj reactivat";
+    public const string PontajEmployeeDeleted = "Angajat pontaj șters";
+    public const string PontajDayTypeAdded = "Tip de zi pontaj adăugat";
+    public const string PontajDayTypeEdited = "Tip de zi pontaj modificat";
+    public const string PontajDayTypeDeactivated = "Tip de zi pontaj dezactivat";
+    public const string PontajDayTypeReactivated = "Tip de zi pontaj reactivat";
+    public const string PontajDayTypeMoved = "Tip de zi pontaj reordonat";
+    public const string PontajDayTypeDeleted = "Tip de zi pontaj șters";
+    public const string PontajCommonTypesRestored = "Tipuri uzuale de zile pontaj restabilite";
+    public const string PontajDaysTimed = "Zile pontate";
+    public const string PontajDaysCleared = "Zile pontaj șterse";
+    public const string PontajToRecoverAdded = "Zile de recuperat adăugate";
+    public const string PontajToRecoverEdited = "Zi de recuperat modificată";
+    public const string PontajToRecoverDeleted = "Zi de recuperat ștearsă";
+    public const string PontajRecovered = "Recuperare marcată";
+    public const string PontajRecoveryReopened = "Recuperare redeschisă";
+    public const string PontajExtraAdded = "Zile lucrate în plus adăugate";
+    public const string PontajExtraEdited = "Zi lucrată în plus modificată";
+    public const string PontajExtraDeleted = "Zi lucrată în plus ștearsă";
+    public const string PontajCompensated = "Compensare marcată";
+    public const string PontajCompensationReopened = "Compensare redeschisă";
+    public const string PontajBalancesLinked = "Zi lucrată în plus legată de zi de recuperat";
+    public const string PontajHolidaysGenerated = "Sărbători legale generate";
+    public const string PontajCalendarDayAdded = "Zi nelucrătoare adăugată";
+    public const string PontajCalendarDayEdited = "Zi nelucrătoare modificată";
+    public const string PontajCalendarDayDeleted = "Zi nelucrătoare ștearsă";
+    public const string PontajSheetGenerated = "Foaie de pontaj generată";
+    public const string PontajSheetExported = "Foaie de pontaj exportată PDF";
     // Expiry notifications: each operation names exactly what happened.
     public const string CreateNotificationTemplate = "Adăugare șablon notificare";
     public const string EditNotificationTemplate = "Modificare șablon notificare";
@@ -461,6 +494,8 @@ public static class AuditActions
     public const string PackageRemoved = "Pachet șters de pe server";
     public const string PackageImported = "Pachet preluat de pe server";
     public const string UpdatePackageDownloaded = "Pachet de actualizare descărcat de pe server";
+    public const string ModuleTestViewOn = "Modul trecut în test view";
+    public const string ModuleTestViewOff = "Modul scos din test view";
     // Found at the next start: the previous run of the application did not end normally (killed, crashed, the machine went down).
     public const string ApplicationUnexpectedStop = "Oprire neașteptată aplicație";
     // Updating the application (Setari -> Actualizare, docs/PROPUNERE_ACTUALIZARE.md): the administrator's confirmation and his giving up, then what the updater did (written by the system from
