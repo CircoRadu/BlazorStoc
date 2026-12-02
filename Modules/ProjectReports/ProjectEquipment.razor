@@ -38,15 +38,15 @@ else if (project is not null)
         else
         {
             <Paged Items="equipment" Id="project-equipment-page-size" Context="pageRows" Sorts="EquipmentSorts" DefaultSortKey="product">
-                <div class="table-scroll"><table id="project-equipment-table"><thead><tr>
-                    <th class="number">NR. CRT.</th><SortTh Key="subcategory">SUBCATEGORIE</SortTh><SortTh Key="product">COD PRODUS</SortTh><SortTh Key="quantity" Class="number">CANTITATE</SortTh>
+                <div class="table-scroll"><table id="project-equipment-table" class="table-compact"><thead><tr>
+                    <th class="cell-center">NR. CRT.</th><SortTh Key="subcategory" Class="wrap">SUBCATEGORIE</SortTh><SortTh Key="product" Class="wrap">COD PRODUS</SortTh><SortTh Key="quantity" Class="number">CANTITATE</SortTh>
                 </tr></thead><tbody>
                 @foreach (var item in pageRows)
                 {
                     <tr @key="item.ProductId">
-                        <td class="number">@(equipment.ToList().IndexOf(item) + 1)</td>
-                        <td>@item.Subcategory</td>
-                        <td><a class="category-table-link" href="@StockMovementNavigation.ProductUrl(item.ProductId)"><strong>@item.ProductName</strong></a></td>
+                        <td class="cell-center">@(equipment.ToList().IndexOf(item) + 1)</td>
+                        <td class="wrap">@item.Subcategory</td>
+                        <td class="wrap"><a class="category-table-link" href="@StockMovementNavigation.ProductUrl(item.ProductId)"><strong>@item.ProductName</strong></a></td>
                         <td class="number"><strong>@item.Net</strong></td>
                     </tr>
                 }

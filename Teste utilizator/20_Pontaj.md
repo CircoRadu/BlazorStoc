@@ -23,3 +23,15 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 10. Cu un utilizator simplu (fara permisiunea Pontaj): meniul Pontaj nu apare, iar adresele /pontaj... sunt refuzate.
 
 **Ce trebuie sa vezi:** fiecare operatie confirma cu un mesaj; tabelele au paginare; datele sunt in forma zz.ll.aaaa. Rezultat: ...
+
+### 02.12.2026 - Pontaj lunar cu cursorul, Excel, legenda, foi generate (0.6.34-0.6.36)
+
+**Ce s-a adaugat:** formularul "Pontează zile" a fost scos (pasul 4 de mai sus nu mai exista); pontajul se face cu pensula si radiera din legenda; buton "Export Excel"; buton "Vezi descriere iconite"; foi generate in tabel pe luni; culori libere la tipurile de zile; fereastra de imprimare cu doar culoarea zilelor libere.
+**Ce face acum:**
+1. Pontaj lunar: alege un tip de zi din legenda (cursorul devine tipul, mai mic decat o celula), da clic sau trage peste zilele unui angajat; sambata, duminica si zilele nelucratoare nu se modifica. Esc sau clic dreapta lasa pensula jos.
+2. Prima iconita din legenda (✕, radiera): clic sau tragere sterge pontajul zilelor (cu dreptul de stergere). Pe o sarbatoare legala tooltip-ul zilei arata numele sarbatorii.
+3. "Vezi descriere iconite": fereastra cu tabelul simbolurilor (iconita, denumire, cum se numara).
+4. "Export Excel": se descarca un .xlsx cu tabelul lunii (zilele colorate dupa tip, ore lucrate) si, in dreapta, dupa doua coloane libere, tipurile de zile cu simbol, culoare si explicatie; in Jurnal apare "Pontaj lunar exportat Excel".
+5. Foi de pontaj: genereaza foi, vezi tabelul pe luni (vizualizeaza, imprima, descarca PDF, sterge foaia sau luna); in fereastra de imprimare ramane doar culoarea zilelor libere.
+6. Nomenclator · Tipuri de zile: adaugarea/modificarea se face intr-o fereastra, cu culoare din paleta sau cu selectorul de culori.
+**Rezultat:** ...

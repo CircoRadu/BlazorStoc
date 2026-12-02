@@ -5,141 +5,137 @@ using PdfSharp.Pdf;
 
 namespace BlazorStoc.Modules.Pontaj;
 
-// The timesheet of one employee for one month: the same data feeds the page (print) and the PDF.
-public sealed record PontajSheetDay(DateOnly Date, string TypeCode, string TypeName, string HoursText, bool IsOff, string Notes);
-
-public sealed record PontajSheetTotal(string Label, int Days, decimal Hours);
-
-public sealed record PontajSheet(PontajEmployee Employee, int Year, int Month, IReadOnlyList<PontajSheetDay> Days, decimal WorkedHours,
-    IReadOnlyList<PontajSheetTotal> Totals, decimal OpenToRecover, decimal OpenExtra)
+/// <summary>The properties of a print (and of a download) of generated sheets; every value is normalised, an unknown one falls back to the default.</summary>
+public sealed record PontajPrintOptions(string Orientation, string Paper, string Margins, bool FitPage, string OffDays, int Copies, bool TallRows)
 {
-    public decimal Net => OpenExtra - OpenToRecover;
-    public string Title => $"Foaie de pontaj · {PontajRules.MonthName(Month)} {Year}";
-}
+    public const string Portrait = "portret", Landscape = "peisaj";
+    public const string A4 = "A4", A5 = "A5";
+    public const string MarginsNormal = "normale", MarginsNarrow = "inguste", MarginsWide = "late";
+    public const string OffYellow = "galben", OffGray = "gri", OffNone = "fara";
+    public const int MaximumCopies = 10;
 
-public static class PontajSheets
-{
-    /// <summary>Loads and builds the sheets of a month; ids = the employees wanted (null or empty = every employee listed on the month).</summary>
-    public static async Task<IReadOnlyList<PontajSheet>> LoadAsync(IPontajRepository repository, int year, int month, IReadOnlyCollection<int>? ids, CancellationToken cancellationToken = default)
-    {
-        var first = new DateOnly(year, month, 1);
-        var last = first.AddMonths(1).AddDays(-1);
-        var employees = (await repository.GetEmployeesAsync(cancellationToken)).Where(employee => employee.IsListedIn(year, month) && (ids is null || ids.Count == 0 || ids.Contains(employee.Id))).ToList();
-        var types = await repository.GetDayTypesAsync(cancellationToken);
-        var days = await repository.GetDaysAsync(first, last, null, cancellationToken);
-        var calendar = await repository.GetCalendarAsync(year, cancellationToken);
-        var balances = await repository.GetBalancesAsync(null, cancellationToken);
-        return Build(year, month, employees, days, types, calendar, balances);
-    }
+    public static PontajPrintOptions Default { get; } = new(Portrait, A4, MarginsNormal, true, OffYellow, 1, false);
 
-    public static IReadOnlyList<PontajSheet> Build(int year, int month, IEnumerable<PontajEmployee> employees, IReadOnlyList<PontajDay> days,
-        IReadOnlyList<PontajDayType> types, IReadOnlyList<PontajCalendarDay> calendar, IReadOnlyList<PontajBalance> balances)
-    {
-        var typeById = types.ToDictionary(type => type.Id);
-        var offDays = calendar.Where(day => day.Date.Year == year && day.Date.Month == month).Select(day => day.Date).ToHashSet();
-        var monthDays = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day => new DateOnly(year, month, day)).ToList();
-        var result = new List<PontajSheet>();
-        foreach (var employee in employees)
-        {
-            var own = days.Where(day => day.EmployeeId == employee.Id).ToDictionary(day => day.Date);
-            var rows = monthDays.Select(day =>
-            {
-                var off = PontajRules.IsWeekend(day) || offDays.Contains(day);
-                if (!own.TryGetValue(day, out var entry) || !typeById.TryGetValue(entry.DayTypeId, out var type)) return new PontajSheetDay(day, "", off ? "" : "nepontat", "", off, "");
-                var hoursText = type.HoursMode == PontajHoursModes.Worked ? entry.Hours.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO")) : "";
-                return new PontajSheetDay(day, type.Code, type.Name, hoursText, off, entry.Notes);
-            }).ToList();
-            var totals = PontajRules.Totals(own.Values, typeById);
-            var lines = totals.ByType.OrderBy(pair => typeById[pair.Key].SortOrder)
-                .Select(pair => new PontajSheetTotal($"{typeById[pair.Key].Name} ({typeById[pair.Key].Code})", pair.Value.Days, pair.Value.Hours)).ToList();
-            var open = balances.Where(balance => balance.EmployeeId == employee.Id && balance.IsOpen).ToList();
-            result.Add(new PontajSheet(employee, year, month, rows, totals.WorkedHours, lines,
-                open.Where(balance => balance.Kind == PontajBalanceKinds.ToRecover).Sum(balance => balance.Hours),
-                open.Where(balance => balance.Kind == PontajBalanceKinds.ExtraWorked).Sum(balance => balance.Hours)));
-        }
-        return result;
-    }
+    public static PontajPrintOptions From(string? orientation, string? paper, string? margins, bool? fitPage, string? offDays, int? copies, bool? tallRows) => new(
+        orientation == Landscape ? Landscape : Portrait,
+        paper == A5 ? A5 : A4,
+        margins is MarginsNarrow or MarginsWide ? margins : MarginsNormal,
+        fitPage ?? true,
+        offDays is OffGray or OffNone ? offDays : OffYellow,
+        Math.Clamp(copies ?? 1, 1, MaximumCopies),
+        tallRows ?? false);
+
+    /// <summary>One line for the journal: what the print was asked for.</summary>
+    public string Describe() => $"{Orientation}, {Paper}, margini {Margins}, {(FitPage ? "potrivit pe pagină" : "scală 100%")}, zile libere: {OffDays}, {Copies} exemplar(e){(TallRows ? ", rânduri înalte" : "")}";
 }
 
 public interface IPontajSheetPdfWriter
 {
-    byte[] Write(IReadOnlyList<PontajSheet> sheets, DateTime generatedLocal);
+    /// <summary>One PDF with the sheets in the given order, each repeated Copies times (every sheet keeps the firm it was generated with).</summary>
+    byte[] Write(IReadOnlyList<PontajStoredSheet> sheets, PontajPrintOptions? options = null);
 }
 
-// One A4 page per employee: header, the days of the month, the totals per day type, the global balance at the time of the export and room for the signatures.
+// One page per employee (more when the rows do not fit and the scale is 100%), in the form the firm signs (a model scanned on 02.12.2026): the firm, "<n>. Numele: <employee>", the month,
+// and a table with the day, the arrival time and its signature, the departure time and its signature; the days off are coloured (yellow by default). Times and signatures are written by hand.
 public sealed class PontajSheetPdfWriter : IPontajSheetPdfWriter
 {
-    private const double Margin = 40;
-    private const double Line = 14;
     private static readonly bool FontResolverReady = PdfFonts.EnsureResolver();
-    private static readonly XFont Normal = new(PdfFonts.FamilyName, 9.5, XFontStyleEx.Regular);
-    private static readonly XFont Bold = new(PdfFonts.FamilyName, 9.5, XFontStyleEx.Bold);
-    private static readonly XFont Title = new(PdfFonts.FamilyName, 15, XFontStyleEx.Bold);
     private static readonly XSolidBrush Black = new(XColors.Black);
-    private static readonly XSolidBrush OffBrush = new(XColor.FromArgb(235, 238, 236));
-    private static readonly XPen Rule = new(XColors.Black, 0.5);
+    private static readonly XSolidBrush YellowBrush = new(XColor.FromArgb(255, 255, 0));
+    private static readonly XSolidBrush GrayBrush = new(XColor.FromArgb(225, 228, 227));
+    private static readonly XPen Rule = new(XColors.Black, 0.6);
 
-    public byte[] Write(IReadOnlyList<PontajSheet> sheets, DateTime generatedLocal)
+    public byte[] Write(IReadOnlyList<PontajStoredSheet> sheets, PontajPrintOptions? options = null)
     {
         _ = FontResolverReady;
+        options ??= PontajPrintOptions.Default;
         using var document = new PdfDocument();
-        foreach (var sheet in sheets) DrawSheet(document, sheet, generatedLocal);
+        foreach (var sheet in sheets)
+            for (var copy = 0; copy < options.Copies; copy++) DrawSheet(document, sheet, options);
         if (document.PageCount == 0) document.AddPage();
         using var stream = new MemoryStream();
         document.Save(stream);
         return stream.ToArray();
     }
 
-    private static void DrawSheet(PdfDocument document, PontajSheet sheet, DateTime generatedLocal)
+    private static void DrawSheet(PdfDocument document, PontajStoredSheet sheet, PontajPrintOptions options)
     {
-        var page = document.AddPage();
-        page.Size = PdfSharp.PageSize.A4;
-        using var gfx = XGraphics.FromPdfPage(page);
-        var width = page.Width.Point - 2 * Margin;
-        var y = Margin;
-        void Text(string text, XFont font, double x, double w, XStringFormat? format = null) =>
-            gfx.DrawString(text, font, Black, new XRect(x, y, w, Line), format ?? XStringFormats.TopLeft);
+        var ro = CultureInfo.GetCultureInfo("ro-RO");
+        var k = options.Paper == PontajPrintOptions.A5 ? 0.72 : 1.0;                       // the type scales with the paper
+        var margin = k * options.Margins switch { PontajPrintOptions.MarginsNarrow => 28.0, PontajPrintOptions.MarginsWide => 80.0, _ => 56.0 };
+        var cellSize = 11 * k;
+        var normal = new XFont(PdfFonts.FamilyName, cellSize, XFontStyleEx.Regular);
+        var header = new XFont(PdfFonts.FamilyName, 11.5 * k, XFontStyleEx.Regular);
+        var days = DateTime.DaysInMonth(sheet.Year, sheet.Month);
+        var off = sheet.OffDays.ToHashSet();
+        double[] share = [0.065, 0.18, 0.255, 0.2, 0.3];
+        string[] heads = ["Ziua", "Ora sosire", "Semnatura", "Ora plecare", "Semnatura"];
+        var preferred = (options.TallRows ? 25.0 : 19.0) * k;
+        XGraphics? gfx = null;
+        PdfPage? page = null;
+        double width = 0, y = 0, rowHeight = preferred, bottom = 0;
+        var columns = new double[5];
 
-        Text(sheet.Title, Title, Margin, width);
-        y += 24;
-        Text($"Angajat: {sheet.Employee.FullName}", Bold, Margin, width);
-        y += Line;
-        Text($"Funcție: {(sheet.Employee.JobTitle.Length == 0 ? "–" : sheet.Employee.JobTitle)} · Norma: {sheet.Employee.NormHours.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO"))} ore/zi", Normal, Margin, width);
-        y += Line + 6;
-
-        double[] columns = [70, 70, 220, 60, width - 420];
-        string[] heads = ["Data", "Ziua", "Tip de zi", "Ore", "Observații"];
-        void Row(string[] cells, XFont font, bool shade)
+        void NewPage(bool first)
         {
-            if (shade) gfx.DrawRectangle(OffBrush, Margin, y, width, Line);
-            var x = Margin;
-            for (var index = 0; index < cells.Length; index++)
+            gfx?.Dispose();
+            page = document.AddPage();
+            page.Size = options.Paper == PontajPrintOptions.A5 ? PdfSharp.PageSize.A5 : PdfSharp.PageSize.A4;
+            page.Orientation = options.Orientation == PontajPrintOptions.Landscape ? PdfSharp.PageOrientation.Landscape : PdfSharp.PageOrientation.Portrait;
+            gfx = XGraphics.FromPdfPage(page);
+            width = page.Width.Point - 2 * margin;
+            bottom = page.Height.Point - margin;
+            for (var index = 0; index < 5; index++) columns[index] = width * share[index];
+            y = margin + 18 * k;
+            if (first)
             {
-                Text(cells[index], font, x + 3, columns[index] - 6, index == 3 ? XStringFormats.TopRight : XStringFormats.TopLeft);
+                void Line(string text) { gfx.DrawString(text, header, Black, new XRect(margin, y, width, preferred), XStringFormats.TopLeft); y += preferred + 10 * k; }
+                Line(sheet.CompanyName);
+                Line($"{(sheet.Number > 0 ? sheet.Number + ". " : "")}Numele: {sheet.EmployeeName.ToUpper(ro)}");
+                Line($"{PontajRules.MonthName(sheet.Month).ToUpper(ro)} {sheet.Year}");
+                // At 100% the rows keep their height and the table continues on the next page; fitted, the rows shrink until the whole month is on this page.
+                rowHeight = options.FitPage ? Math.Min(preferred, (bottom - y) / (days + 1)) : preferred;
+                // A fitted (shrunk) row gets a smaller type, so the text keeps clear of the lines.
+                if (rowHeight < cellSize * 1.7) { cellSize = Math.Max(6, rowHeight / 1.7); normal = new XFont(PdfFonts.FamilyName, cellSize, XFontStyleEx.Regular); }
+            }
+        }
+
+        double tableTop = 0;
+        void CloseTable()
+        {
+            var x = margin;
+            foreach (var column in columns) { gfx!.DrawLine(Rule, x, tableTop, x, y); x += column; }
+            gfx!.DrawLine(Rule, x, tableTop, x, y);
+        }
+
+        void Row(string[] cells, bool shade)
+        {
+            if (shade && options.OffDays != PontajPrintOptions.OffNone) gfx!.DrawRectangle(options.OffDays == PontajPrintOptions.OffGray ? GrayBrush : YellowBrush, margin, y, width, rowHeight);
+            var x = margin;
+            for (var index = 0; index < columns.Length; index++)
+            {
+                if (cells[index].Length > 0) gfx!.DrawString(cells[index], normal, Black, new XRect(x + 3 * k, y + Math.Max(0.5, (rowHeight - cellSize * 1.2) / 2), columns[index] - 6 * k, rowHeight), XStringFormats.TopLeft);
                 x += columns[index];
             }
-            gfx.DrawLine(Rule, Margin, y + Line, Margin + width, y + Line);
-            y += Line;
+            gfx!.DrawLine(Rule, margin, y + rowHeight, margin + width, y + rowHeight);
+            y += rowHeight;
         }
-        gfx.DrawLine(Rule, Margin, y, Margin + width, y);
-        Row(heads, Bold, false);
-        foreach (var day in sheet.Days)
-            Row([PontajRules.DisplayDate(day.Date), PontajRules.WeekdayName(day.Date), day.TypeCode.Length == 0 ? day.TypeName : $"{day.TypeName} ({day.TypeCode})", day.HoursText, day.Notes], Normal, day.IsOff);
-        y += 8;
 
-        Text($"Total ore lucrate: {sheet.WorkedHours.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO"))}", Bold, Margin, width);
-        y += Line;
-        foreach (var total in sheet.Totals)
+        void Head()
         {
-            Text($"{total.Label}: {total.Days} {(total.Days == 1 ? "zi" : "zile")}{(total.Hours > 0 ? $", {total.Hours.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO"))} ore" : "")}", Normal, Margin, width);
-            y += Line;
+            tableTop = y;
+            gfx!.DrawLine(Rule, margin, y, margin + width, y);
+            Row(heads, false);
         }
-        y += 4;
-        var norm = sheet.Employee.NormHours;
-        Text($"Sold global la {PontajRules.DisplayDate(DateOnly.FromDateTime(generatedLocal))}: {PontajRules.HoursText(sheet.Net, norm)} " +
-             $"(lucrat în plus {PontajRules.HoursText(sheet.OpenExtra, norm)}, de recuperat {PontajRules.HoursText(sheet.OpenToRecover, norm)})", Normal, Margin, width);
-        y = Math.Max(y + 30, page.Height.Point - Margin - 50);
-        Text("Angajat (semnătura): ____________________", Normal, Margin, width / 2);
-        Text("Operator pontaj (semnătura): ____________________", Normal, Margin + width / 2, width / 2);
+
+        NewPage(true);
+        Head();
+        for (var day = 1; day <= days; day++)
+        {
+            if (y + rowHeight > bottom + 0.5) { CloseTable(); NewPage(false); Head(); }
+            Row([day.ToString("00", CultureInfo.InvariantCulture), "", "", "", ""], off.Contains(day));
+        }
+        CloseTable();
+        gfx?.Dispose();
     }
 }

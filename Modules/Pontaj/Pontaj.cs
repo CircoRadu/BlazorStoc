@@ -31,6 +31,46 @@ public static class PontajColors
     [
         ("verde", "Verde"), ("albastru", "Albastru"), ("rosu", "Roșu"), ("galben", "Galben"), ("portocaliu", "Portocaliu"), ("violet", "Violet"), ("gri", "Gri")
     ];
+
+    // The palette of the window of a type of day: the named colours (with the colour of their text, to show the swatch and to start the colour picker from it) and a few more ready colours.
+    public static readonly IReadOnlyList<(string Value, string Label, string Hex)> Palette =
+    [
+        ("verde", "Verde", "#3a8964"), ("albastru", "Albastru", "#1c4a82"), ("rosu", "Roșu", "#a63a32"), ("galben", "Galben", "#a78135"), ("portocaliu", "Portocaliu", "#e8590c"),
+        ("violet", "Violet", "#4a2a82"), ("gri", "Gri", "#5a6d68"), ("#0e7490", "Turcoaz", "#0e7490"), ("#be185d", "Roz", "#be185d"), ("#7c4a1d", "Maro", "#7c4a1d"),
+        ("#4d7c0f", "Lime", "#4d7c0f"), ("#334155", "Albastru-gri", "#334155")
+    ];
+
+    /// <summary>A named colour of the palette or a free colour written as #rrggbb.</summary>
+    public static bool IsValid(string? color) => !string.IsNullOrEmpty(color) && (All.Any(item => item.Value == color) || IsHex(color));
+
+    public static bool IsHex(string? color) => color is { Length: 7 } && color[0] == '#' && color.Skip(1).All(Uri.IsHexDigit);
+
+    public static string Normalize(string? color) => IsHex(color) ? color!.ToLowerInvariant() : color ?? "";
+
+    /// <summary>The CSS class of a named colour; a free colour has no class (it is painted by <see cref="Style"/>).</summary>
+    public static string Class(string color) => IsHex(color) ? "" : $"pontaj-color-{color}";
+
+    /// <summary>The colours of a type of day as RRGGBB: a tint as background and a darker shade as text (the chip of the legend), for a named colour or a free one (the Excel export paints the cells with them).</summary>
+    public static (string Background, string Text) Tint(string color)
+    {
+        var hex = IsHex(color) ? color : Palette.FirstOrDefault(item => item.Value == color).Hex ?? "#5a6d68";
+        var red = Convert.ToInt32(hex.Substring(1, 2), 16);
+        var green = Convert.ToInt32(hex.Substring(3, 2), 16);
+        var blue = Convert.ToInt32(hex.Substring(5, 2), 16);
+        string Mix(double toward, double weight) => $"{(int)Math.Round(red * (1 - weight) + toward * weight):X2}{(int)Math.Round(green * (1 - weight) + toward * weight):X2}{(int)Math.Round(blue * (1 - weight) + toward * weight):X2}";
+        return (Mix(255, .85), Mix(0, .4));
+    }
+
+    /// <summary>The inline style of a free colour (a tint of it as background and a darker shade as text); null for a named colour.</summary>
+    public static string? Style(string color)
+    {
+        if (!IsHex(color)) return null;
+        var red = Convert.ToInt32(color.Substring(1, 2), 16);
+        var green = Convert.ToInt32(color.Substring(3, 2), 16);
+        var blue = Convert.ToInt32(color.Substring(5, 2), 16);
+        string Mix(int part, double toward, double weight) => Math.Round(part * (1 - weight) + toward * weight).ToString(CultureInfo.InvariantCulture);
+        return $"background:rgb({Mix(red, 255, .85)},{Mix(green, 255, .85)},{Mix(blue, 255, .85)});color:rgb({Mix(red, 0, .4)},{Mix(green, 0, .4)},{Mix(blue, 0, .4)})";
+    }
 }
 
 public static class PontajBalanceKinds
@@ -79,6 +119,15 @@ public sealed record PontajBalance(int Id, int EmployeeId, string Kind, DateOnly
 
 public sealed record PontajCalendarDay(int Id, DateOnly Date, string Name, int DayTypeId, bool Generated);
 
+/// <summary>A generated timesheet: the data it is drawn from (one per employee and month; generating again replaces it). The PDF, the view and the print are drawn from these data.</summary>
+public sealed record PontajStoredSheet(int Id, int EmployeeId, int Year, int Month, string EmployeeName, int Number, string CompanyName, IReadOnlyList<int> OffDays,
+    string GeneratedBy, DateTime GeneratedUtc)
+{
+    public string MonthTitle => $"{PontajRules.MonthName(Month)} {Year}";
+}
+
+public sealed record PontajGenerateResult(int Generated, int Replaced);
+
 /// <summary>One employee's balance: the open hours to recover, the open extra hours and the net (extra minus to recover).</summary>
 public sealed record PontajEmployeeBalance(PontajEmployee Employee, decimal OpenToRecover, decimal OpenExtra)
 {
@@ -126,6 +175,13 @@ public static class PontajRules
 
     public static bool IsWeekend(DateOnly date) => date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
+    /// <summary>The days off of a month (the day numbers): Saturdays, Sundays and the days of the calendar of the firm.</summary>
+    public static IReadOnlyList<int> OffDays(int year, int month, IEnumerable<PontajCalendarDay> calendar)
+    {
+        var holidays = calendar.Where(day => day.Date.Year == year && day.Date.Month == month).Select(day => day.Date.Day).ToHashSet();
+        return [.. Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Where(day => holidays.Contains(day) || IsWeekend(new DateOnly(year, month, day)))];
+    }
+
     /// <summary>"2 zile și 3 ore" for hours measured against the norm of the day; the sign is kept.</summary>
     public static string HoursText(decimal hours, decimal norm)
     {
@@ -141,9 +197,12 @@ public static class PontajRules
 
     public static string DisplayDate(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 
-    public static string WeekdayName(DateOnly date) => CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetDayName(date.DayOfWeek);
+    // The names of the days and of the months start with a capital letter (Luni, Decembrie) wherever the module shows them.
+    public static string WeekdayName(DateOnly date) => Capitalized(CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetDayName(date.DayOfWeek));
 
-    public static string MonthName(int month) => CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetMonthName(month);
+    public static string MonthName(int month) => Capitalized(CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetMonthName(month));
+
+    private static string Capitalized(string text) => text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.GetCultureInfo("ro-RO")) + text[1..];
 
     /// <summary>The hours counted for a day: the typed hours for a worked type, none for the others.</summary>
     public static decimal CountedHours(PontajDayType type, decimal hours) => type.HoursMode == PontajHoursModes.Worked ? hours : 0m;
@@ -242,6 +301,14 @@ public interface IPontajRepository
     Task<PontajCalendarDay> SaveCalendarDayAsync(PontajCalendarDay day, CancellationToken cancellationToken = default);
     Task DeleteCalendarDayAsync(PontajCalendarDay day, CancellationToken cancellationToken = default);
 
-    // Timesheet export
+    // Generated timesheets (one per employee and month; the last generated stays)
+    Task<IReadOnlyList<PontajStoredSheet>> GetSheetsAsync(CancellationToken cancellationToken = default);
+    /// <summary>Generates the sheets of the month for the employees (null or empty = every employee listed on the month), one sheet each; a sheet that already exists is replaced.</summary>
+    Task<PontajGenerateResult> GenerateSheetsAsync(int year, int month, IReadOnlyCollection<int>? employeeIds, string companyName, CancellationToken cancellationToken = default);
+    Task DeleteSheetAsync(PontajStoredSheet sheet, CancellationToken cancellationToken = default);
+    /// <summary>Deletes every generated sheet of the month; returns how many.</summary>
+    Task<int> DeleteSheetsOfMonthAsync(int year, int month, CancellationToken cancellationToken = default);
+
+    // Timesheet export (journal of the downloads and of the prints)
     Task RecordSheetAsync(string action, string details, CancellationToken cancellationToken = default);
 }

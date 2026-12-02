@@ -52,6 +52,7 @@ public static partial class Breadcrumbs
                     : Chain(new("Produse"), new("Stoc", "/produse"), new(category, CatalogUrl(category)), new(subcategory));
             case "produse" when parts.Length >= 2 && parts[1] == "preluare-factura":
                 return parts.Length > 2 ? Chain(new("Produse"), new("Preluare factură", "/produse/preluare-factura"), new("Factură")) : Chain(new("Produse"), new("Preluare factură"));
+            case "sectiune": return SectionPages.Find(id) is { } sectionPage ? Chain(new(sectionPage.Title)) : Chain(new("Secțiune"));
             case "iesiri": return Chain(new("Produse"), new("Ieșire multiplă"));
             case "consum": return parts.Length > 1 && parts[1] == "bon" ? Chain(new("Produse"), new("Generează bon de consum")) : Chain(new("Produse"), new("Export consum"));
             case "inventar": return Chain(new("Inventar"), parts.Length > 1 ? (parts[1] == "invatare-ocr" ? new("Învățare OCR") : new("Preluare inventar")) : new("Generare situație"));

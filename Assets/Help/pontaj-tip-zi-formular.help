@@ -1,0 +1,20 @@
+# Tip de zi (adăugare și modificare)
+Cautare: pontaj tip zi adaugare modificare culoare paleta selector comportament ore cod
+
+Fereastra în care adaugi un tip de zi nou sau modifici unul existent.
+
+## Elemente
+### Fereastra
+- Denumire | câmp | Numele tipului de zi, de exemplu „Concediu de odihnă”.
+- Cod scurt | câmp | Codul de până la 10 caractere, tipărit în grila Pontaj lunar și în legendă; se salvează cu majuscule.
+- Comportament pentru ore | listă | Dacă tipul adună ore lucrate (ca „Zi lucrată”), este o zi întreagă fără ore sau o absență. Schimbarea lui pe un tip folosit modifică totalurile lunilor deja pontate.
+- Paleta de culori | butoane | Culorile gata făcute; apasă una ca s-o alegi.
+- Altă culoare | selector | Deschide selectorul de culori ca să alegi orice culoare.
+- Previzualizare | etichetă | Așa arată codul tipului în grilă, cu culoarea aleasă.
+- Salvează | buton | Păstrează tipul de zi și închide fereastra.
+- Renunță | buton | Închide fereastra fără să salveze.
+
+## Flux: Cum adaug un tip de zi
+1. Apasă „+ Adaugă tip de zi”.
+2. Completează denumirea și codul și alege comportamentul pentru ore.
+3. Alege culoarea din paletă sau cu selectorul și apasă „Salvează”.

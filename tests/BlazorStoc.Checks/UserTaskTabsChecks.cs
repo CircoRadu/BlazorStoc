@@ -120,6 +120,7 @@ public static class UserTaskTabsChecks
         details.Services.AddLogging();
         details.Services.AddSingleton<IUserTaskRepository>(noteTasks);
         details.Services.AddSingleton<IUserTaskFiles>(new NoFiles());
+        details.Services.AddSingleton(new EntityFileChanges());
         details.Services.AddSingleton<IAccessControl>(new TaskTestAccess(null, "admin", true));
         var dialog = details.Render<TaskDetailsDialog>(parameters => parameters.Add(p => p.TaskId, 3));
         dialog.WaitForAssertion(() => { if (dialog.FindAll("#task-note-view").Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));

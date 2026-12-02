@@ -232,7 +232,7 @@ public static class HelpChecks
         // New 16.11.2026: the view window of a stock movement; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "produse-miscare-vizualizare",
         // New 29.11.2026 (modulul Pontaj): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
-        "pontaj-lunar", "pontaj-solduri-de-recuperat", "pontaj-solduri-lucrat-in-plus", "pontaj-sold", "pontaj-foi", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
+        "pontaj-lunar", "pontaj-solduri-de-recuperat", "pontaj-solduri-lucrat-in-plus", "pontaj-sold", "pontaj-foi", "pontaj-foaie-vizualizare", "pontaj-foi-tiparire", "pontaj-tip-zi-formular", "sectiune-dashboard", "pontaj-legenda", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
         // New 07.11.2026: the popup of the menu entry "Raporteaza o eroare"; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "raportare-eroare",
         // New 07.11.2026: the tab "Componente mentenanta" of the Nomenclator; the picture is made on request (docs/HELP_DE_REGENERAT.md).
@@ -242,7 +242,7 @@ public static class HelpChecks
         // New 09.11.2026: tasks of users on beneficiaries (module Taskuri); the pictures are made on request (docs/HELP_DE_REGENERAT.md).
         "taskuri-adauga", "taskurile-mele", "task-formular", "task-detalii", "notificari-taskuri",
         // New 14.11.2026: topics of the settings sections and the Elcomtur page written from the interface; the pictures are made on request (docs/HELP_DE_REGENERAT.md).
-        "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-espstoc", "setari-catalog", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
+        "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-espstoc", "setari-catalog", "setari-firma", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
         // New 16.11.2026: user display settings (PROP-0034); the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "setari-afisare",
         // New 20.11.2026: personalisation of the main page (PROP-0048); the picture is made on request.
@@ -383,7 +383,7 @@ public static class HelpChecks
         // The editors of the beneficiary page open in a window made here around forms that have their own help button; the file panel has a delete confirmation and a plain file preview.
         "EntityFilePreview.razor", "BeneficiaryDetail.razor", "ServiceContractsSection.razor", "ServiceInterventionsSection.razor", "RiskAnalysesSection.razor", "EntityFilesPanel.razor",
         // Module Taskuri: the page wraps the existing beneficiary editor, the tables wrap the task form (own help button), the file panel only confirms a deletion and previews a file.
-        "AnnouncementsPanel.razor" /* delete confirmation; the page has its help topic setari-anunturi */, "AddUserTaskPage.razor", "TaskTables.razor", "UserTaskTabs.razor", "TaskFilesPanel.razor",
+        "AnnouncementsPanel.razor" /* delete confirmation; the page has its help topic setari-anunturi */, "AddUserTaskPage.razor", "PontajSheetsPage.razor" /* delete confirmations; the page has its help topic pontaj-foi and the windows have their own */, "TaskTables.razor", "UserTaskTabs.razor", "TaskFilesPanel.razor",
         // The popups of the validation queue of the tickets (view, edit + take, discard confirmation) and the view of a discarded ticket: their topic is to be written (listed in docs/HELP_DE_REGENERAT.md).
         "ActivityReviewSection.razor", "ActivityDiscardedSection.razor"
     };

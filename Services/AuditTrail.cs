@@ -24,6 +24,7 @@ public static class AuditEntities
     public const string Elcomtur = "PreluareElcomtur";
     public const string EspImport = "PreluareEspStoc";
     public const string JournalSettings = "SetariJurnal";
+    public const string CompanySettings = "SetariFirma";
     public const string BugReport = "RaportareEroare";
     public const string Proposal = "Propunere";
     public const string Announcement = "Anunt";
@@ -132,6 +133,11 @@ public static class AuditActions
     public const string PontajCalendarDayDeleted = "Zi nelucrătoare ștearsă";
     public const string PontajSheetGenerated = "Foaie de pontaj generată";
     public const string PontajSheetExported = "Foaie de pontaj exportată PDF";
+    public const string PontajMonthExported = "Pontaj lunar exportat Excel";
+    public const string PontajSheetReplaced = "Foaie de pontaj înlocuită";
+    public const string PontajSheetDeleted = "Foaie de pontaj ștearsă";
+    public const string PontajSheetMonthDeleted = "Foi de pontaj șterse pe lună";
+    public const string PontajSheetsPrinted = "Foi de pontaj tipărite";
     // Expiry notifications: each operation names exactly what happened.
     public const string CreateNotificationTemplate = "Adăugare șablon notificare";
     public const string EditNotificationTemplate = "Modificare șablon notificare";
@@ -148,6 +154,7 @@ public static class AuditActions
     // The clean-up of old resolved notifications: the change of its setting (switch or period) and each run that removed rows
     // (by the administrator when the setting is switched on or the period shortened, by the system on the daily run).
     public const string EditNotificationSettings = "Modificare setări curățare notificări";
+    public const string EditCompanyName = "Modificare nume firmă";
     public const string PurgeResolvedNotifications = "Curățare notificări rezolvate";
     // Work points: each kind of change is named exactly (an edit that touches only the description or only the coordinates has
     // its own name; a mixed edit is "Modificare punct de lucru"). Deleting a photo or a work point is the archived "Ștergere".
@@ -308,6 +315,7 @@ public static class AuditActions
     public const string SetNasBackup = "Modificare configurare backup NAS";
     public const string SetBackupSettings = "Modificare setări backup";
     public const string RetentionDelete = "Ștergere automată pachet backup vechi";
+    public const string RetentionDeleteNas = "Ștergere automată pachet de pe NAS (retenție)";
     public const string FetchBackupFromNas = "Aducere pachet backup de pe NAS";
     public const string DownloadBackup = "Descărcare pachet backup";
     public const string TestNasBackup = "Testare conexiune NAS";
@@ -523,7 +531,7 @@ public static class AuditActions
         action is CreateAnnouncement or PublishAnnouncement or EditAnnouncement or ArchiveAnnouncement or RepublishAnnouncement or ConfirmAnnouncementRead or
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
-            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings
+            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName
             or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
@@ -600,6 +608,7 @@ public static class AuditNavigation
         [AuditEntities.NotificationTemplate] = SettingsNavigation.TemplateUrl,
         [AuditEntities.Notification] = _ => "/notificari",
         [AuditEntities.NotificationSettings] = _ => SettingsNavigation.NotificationSettingsUrl,
+        [AuditEntities.CompanySettings] = _ => "/setari?tab=firma",
         // Map settings: the engine sub-tab, or the overlay sub-tab with the pin type highlighted.
         [AuditEntities.MapEngine] = _ => SettingsNavigation.MapEngineUrl,
         [AuditEntities.MapPinType] = SettingsNavigation.MapPinTypeUrl,

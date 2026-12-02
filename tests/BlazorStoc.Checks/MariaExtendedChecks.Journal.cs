@@ -53,6 +53,14 @@ public static partial class MariaExtendedChecks
                 "Backup settings: a new schedule time already past waits for tomorrow, a time still ahead runs today (the earlier run of the day does not block it)");
             await backupStore.SaveAsync(new(true, "23:59", 7, true, 14));
             var withAge = await backupStore.GetAsync();
+            // The retention of the NAS: off by default, saved with its own threshold, never lower than the one of the server, and journaled with its own change line.
+            var nasOff = await backupStore.GetAsync();
+            await backupStore.SaveAsync(new(true, "23:59", 7, true, 14, NasRetentionEnabled: true, NasRetentionDays: 45));
+            var nasOn = await backupStore.GetAsync();
+            var nasTooLow = await Rejects<NasBackupException>(() => backupStore.SaveAsync(new(true, "23:59", 7, true, 14, NasRetentionEnabled: true, NasRetentionDays: 13)), "A NAS threshold lower than the server one is refused");
+            Check(!nasOff.NasRetentionEnabled && nasOn.NasRetentionEnabled && nasOn.NasRetentionDays == 45 && nasTooLow is not null && (await backupStore.GetAsync()).NasRetentionDays == 45,
+                "NAS retention: off until switched on, the threshold is saved, a threshold below the one of the server is refused");
+            await backupStore.SaveAsync(new(true, "23:59", 7, true, 14));
             var badAge = await Rejects<NasBackupException>(() => backupStore.SaveAsync(new(true, "23:59", 0, false, 30)), "An age below one day is refused");
             var tooOld = await Rejects<NasBackupException>(() => backupStore.SaveAsync(new(true, "23:59", 31, false, 30)), "An age above thirty days is refused");
             var badRetention = await Rejects<NasBackupException>(() => backupStore.SaveAsync(new(true, "23:59", 2, true, 3)), "A retention below four days is refused");

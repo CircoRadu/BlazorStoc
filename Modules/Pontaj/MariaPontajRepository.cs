@@ -6,7 +6,7 @@ using static BlazorStoc.Services.MariaDb;
 namespace BlazorStoc.Modules.Pontaj;
 
 // MariaDB storage of the Pontaj module (tables of migration 095). Every operation checks the permission of the module and writes its own, exactly named, journal action.
-public sealed class MariaPontajRepository(IConfiguration configuration, IAccessControl? accessControl = null, IAuditTrail? auditTrail = null) : IPontajRepository
+public sealed partial class MariaPontajRepository(IConfiguration configuration, IAccessControl? accessControl = null, IAuditTrail? auditTrail = null) : IPontajRepository
 {
     // The usual day types of the labour law (the same list as the seed of migration 102), matched by code when they are restored.
     internal static readonly IReadOnlyList<(string Name, string Code, string Color, string Mode)> CommonTypes =
@@ -183,7 +183,8 @@ public sealed class MariaPontajRepository(IConfiguration configuration, IAccessC
         await EnsureAsync(isNew ? "add" : "edit", cancellationToken).ConfigureAwait(false);
         var name = PontajRules.Required(type.Name, "Completează denumirea tipului de zi.", 100);
         var code = PontajRules.Required(type.Code, "Completează codul scurt.", 10).ToUpperInvariant();
-        if (!PontajColors.All.Any(color => color.Value == type.Color)) throw new PontajOperationException("Alege o culoare din listă.");
+        type = type with { Color = PontajColors.Normalize(type.Color) };
+        if (!PontajColors.IsValid(type.Color)) throw new PontajOperationException("Alege o culoare din paletă sau cu selectorul de culori.");
         if (!PontajHoursModes.All.Any(mode => mode.Value == type.HoursMode)) throw new PontajOperationException("Alege comportamentul pentru ore.");
         PontajDayType? before = null;
         var saved = await WriteAsync(async (connection, transaction) =>

@@ -105,7 +105,8 @@ public static partial class MariaExtendedChecks
             var asNewFile =await filesA.AddAsync(task.Id, "alt.txt", "text/plain", Text("alt fisier"));
             await adminFilesStore.DeleteAsync(asNewFile.Id);
             Check((await adminFilesStore.GetAsync(task.Id)).Count == 1, "The administrator deletes any file");
-            Check(!(await new MariaEntityFileStore(configuration, admin, audit).GetForBeneficiaryAsync(owner.Id)).Any(), "The files of a task never appear among the files of the beneficiary");
+            var freeCopies = (await new MariaEntityFileStore(configuration, admin, audit).GetForBeneficiaryAsync(owner.Id)).Where(item => item.IsFree).ToList();
+            Check(freeCopies.Count > 0 && freeCopies.Any(item => item.File.OriginalName == "alt.txt"), "PROP-0055: the files attached to a task also appear among the free files of the beneficiary");
 
             // ---- Edit by the administrator: one journal event per kind of change; moving makes the task \"not taken over\" again ----
             var current = (await tasks.GetAsync(task.Id))!;
@@ -199,6 +200,15 @@ public static partial class MariaExtendedChecks
             Check(UserTaskRules.HistoryText(new(DateTime.UtcNow, "ana", AuditActions.AcceptUserTask, "")) == "Preluat de ana" && UserTaskRules.HistoryText(new(DateTime.UtcNow, "ana", AuditActions.CreateUserTask, "")) == "Creat de ana",
                 "The lines of the journal of a task say what happened and who did it");
 
+            // ---- PROP-0055, migration 105: a file attached to a task before the change gets its copy among the files of the beneficiary (sharing the file on disk) ----
+            await using (var oldFile = new MySqlCommand("INSERT INTO entity_files (owner_kind, owner_id, relative_path, original_name, content_type, byte_length, sha256, uploaded_by, uploaded_utc) VALUES ('task', @t, 'mig105-test.bin', 'vechi105.txt', 'text/plain', 3, @h, 'ext', '2026-01-01 00:00:00')", probe))
+            {
+                oldFile.Parameters.AddWithValue("@t", task.Id); oldFile.Parameters.AddWithValue("@h", new string('a', 64));
+                await oldFile.ExecuteNonQueryAsync();
+            }
+            await using (var backfill = new MySqlCommand(TaskFilesBackfill.Sql, probe)) await backfill.ExecuteNonQueryAsync();
+            Check((await new MariaEntityFileStore(configuration, admin, audit).GetForBeneficiaryAsync(owner.Id)).Count(item => item.IsFree && item.File.OriginalName == "vechi105.txt") == 1,
+                "The copy at start (TaskFilesBackfill) copies the files of the existing tasks among the files of the beneficiary");
             // ---- Beneficiary deletion and task deletion ----
             await Rejects<BeneficiaryOperationException>(() => beneficiaries.DeleteAsync(owner, "Ext motiv stergere"), "A beneficiary with tasks cannot be deleted");
             current = (await tasks.GetAsync(task.Id))!;
@@ -210,6 +220,7 @@ public static partial class MariaExtendedChecks
                 count.Parameters.AddWithValue("@id", task.Id);
                 Check(Convert.ToInt32(await count.ExecuteScalarAsync()) == 0 && await tasks.GetAsync(task.Id) is null, "Deleting a task deletes its files too");
             }
+            Check((await new MariaEntityFileStore(configuration, admin, audit).GetForBeneficiaryAsync(owner.Id)).Count(item => item.IsFree && item.File.OriginalName == "alt.txt") == 1, "PROP-0055: the copies in the files of the beneficiary stay after the task is deleted");
             Check(await Events(task.Id, AuditActions.DeleteUserTask) == 1 && AuditActions.IsDeletion(AuditActions.DeleteUserTask) && AuditActions.IsCreateOrEdit(AuditActions.EditUserTask), "The deletion is journaled and its object no longer links to a page");
         }
         finally

@@ -1,3 +1,48 @@
+## 0.6.36 | 02.12.2026
+### Funcționalități noi
+- Pontaj lunar: pontajul se face numai cu cursorul de mouse (tipul de zi din legendă sau radiera); formularul „Pontează zile” cu perioadă, angajați și butoane a fost scos, iar tabelul se completează din Nomenclator · Angajați.
+- Pontaj lunar: butonul „Export Excel” descarcă pontajul lunii în format .xlsx, cu zilele colorate după tipul lor și, în dreapta tabelului (după două coloane libere), tipurile de zile cu simbol, culoare și explicație; exportul intră în Jurnal activitate.
+### Diverse
+- Pontaj → Foi de pontaj: în fereastra de imprimare rămâne doar culoarea zilelor libere; orientarea, hârtia, marginile și exemplarele se aleg în pagina de imprimare a browserului.
+- Pontaj lunar: pe o sărbătoare legală, tooltip-ul zilei arată numele sărbătorii.
+- Pontaj lunar: butonul „Vezi descriere iconițe” deschide o fereastră cu detalierea simbolurilor din legendă.
+
+## 0.6.35 | 02.12.2026
+### Funcționalități noi
+- Setări → Backup: ștergere automată a pachetelor vechi și de pe NAS, cu comutator propriu (oprit implicit) și prag propriu, care nu poate fi mai mic decât cel al serverului; ultimele 4 pachete se păstrează, lista de pe NAS apare în confirmarea de salvare, iar în Jurnal apare „Ștergere automată pachet de pe NAS (retenție)” (migrarea 108).
+- Pontaj lunar: radiera este prima unealtă din legendă; clic sau tragere peste zilele unui angajat le șterge din pontaj (pentru utilizatorii cu dreptul de ștergere).
+### Diverse
+- Pontaj lunar: cursorul pensulei este mai mic decât celula tabelului, iar butoanele din legendă au spațiu între ele, ca inelul tipului ales să nu le atingă pe vecine.
+
+## 0.6.34 | 02.12.2026
+### Funcționalități noi
+- PROP-0056: intrările principale din meniu care au mai multe operațiuni (Produse, Inventar, Pontaj, Administrare) deschid o pagină-dashboard cu câte un tile pentru fiecare operațiune la care ai acces; cu o singură operațiune accesibilă te duce direct la ea.
+- Pontaj → Foi de pontaj: foile se generează și se păstrează într-un tabel cu zone pliabile pe luni; le poți vizualiza, imprima (fereastră cu proprietățile imprimării), descărca în PDF sau șterge, o foaie sau o lună întreagă (migrarea 107); o foaie este „Depășită” dacă zilele nelucrătoare s-au schimbat după generare.
+- Pontaj lunar: pensula (alegi un tip de zi și tragi peste zile, sărind weekendul și sărbătorile), zilele pontate au fundalul tipului de zi, iar weekendurile și sărbătorile legale vin precompletate.
+- Pontaj → Tipuri de zile: adăugarea și modificarea se fac într-o fereastră, cu culoarea aleasă din paletă sau cu selectorul de culori.
+- Numele firmei înlocuiește „BlazorStoc” în meniu, titlurile filelor, pagina de start și paginile de autentificare; în pătratul verde apare inițiala, iar numele (fără SC, SRL etc.) se scrie bold, pe mai multe rânduri.
+- Jurnal activitate: filtrele Tip și Operație sunt câmpuri cu căutare pe măsură ce scrii.
+### Diverse
+- Insigna din dreapta sus arată inițiala utilizatorului; numele zilelor și lunilor încep cu literă mare.
+- Tabelul „Echipamente în proiect” este compact (clasa nouă table-compact: coloane strânse pe conținut, text lung pe mai multe rânduri, cantitate la dreapta).
+- Meniul principal: 2 px de spațiu deasupra și dedesubtul fiecărei intrări principale, ca două intrări consecutive să nu se atingă.
+
+## 0.6.33 | 02.12.2026
+### Funcționalități noi
+- Foaia de prezență din Pontaj (PDF) are forma foii semnate de firmă: numele firmei, „N. Numele: angajat”, luna, apoi tabelul Ziua / Ora sosire / Semnătura / Ora plecare / Semnătura, cu zilele libere (weekend și zilele din calendar) în galben.
+- Setări → Firmă: numele firmei se salvează o dată și apare în meniu (cu „GESTIUNE” dedesubt) și în antetul foilor de pontaj; schimbarea intră în Jurnal activitate (migrarea 106); litera din pătratul verde este prima literă din nume, fără SC, SRL, SA etc.
+### Diverse
+- Migrarea 105 nu mai scrie date (contul de migrare nu are voie): doar adaugă un index; fișierele taskurilor existente se copiază la beneficiar la prima pornire a aplicației.
+- Setări → Actualizare → Pachete de pe server: iconița de descărcare este inactivă pentru versiunea deja instalată.
+
+## 0.6.32 | 02.12.2026
+### Funcționalități noi
+- PROP-0054: tabul „Fișiere beneficiar” din fișa beneficiarului arată numărul de fișiere într-o insignă, actualizată imediat ce se adaugă, se redenumește sau se șterge un fișier.
+- PROP-0055: fișierele atașate unui task apar și în „Fișiere beneficiar” (ca fișiere libere) și rămân acolo chiar dacă taskul este șters; fișierele taskurilor existente sunt copiate la beneficiar la actualizare la prima pornire.
+- Propunerile și bug-urile sunt urcate automat pe serverul de pachete la creare și la fiecare modificare (comutatorul „Trimitere automată” a dispărut; trimiterea merge cât timp serverul este configurat).
+### Bugs
+- BUG-0055: iconița „Adaugă analiză de risc” de pe rândul unui punct de lucru deschide acum formularul (comută pe tabul Analize de risc).
+
 ## 0.6.31 | 29.11.2026
 ### Funcționalități noi
 - Modulul Pontaj (angajați, tipuri de zile, zile pontate, recuperări, ore în plus, foi de pontaj PDF) și comutatorul „test view” al modulelor, vizibil doar conturilor de dezvoltator.

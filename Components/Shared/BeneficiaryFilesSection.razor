@@ -95,6 +95,8 @@
     [Parameter, EditorRequired] public int BeneficiaryId { get; set; }
     // Raised after a file was added, renamed or deleted here.
     [Parameter] public EventCallback Changed { get; set; }
+    // The number of files shown, raised after every (re)load.
+    [Parameter] public EventCallback<int> CountChanged { get; set; }
 
     private IReadOnlyList<BeneficiaryFileItem> items = Array.Empty<BeneficiaryFileItem>();
     private bool loading = true, busy, uploading, adding;
@@ -130,6 +132,8 @@
             Logger.LogWarning("Beneficiary files loading failed ({ErrorType}).", exception.GetType().Name);
             error = "Fișierele nu au putut fi încărcate.";
         }
+        // PROP-0054: the badge of the tab "Fișiere beneficiar" shows the number of files.
+        if (!lifetime.IsCancellationRequested) await CountChanged.InvokeAsync(items.Count);
     }
 
     private void OpenAdd() { popupError = null; notice = null; adding = true; }

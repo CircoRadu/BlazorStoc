@@ -257,7 +257,7 @@ Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`)
 ## Ultimul lucru facut (08.10.2026, a doua parte)
 
 - Setari -> Backup este un tab principal cu sub-taburile „Backup si restaurare” (generare, notificare, stergere pachete vechi, tabel cu pachetele de pe server si NAS), „Backup NAS” si „Verificare ora”. Pagina de restaurare separata a disparut.
-- Backup programat doar in zilele alese (migrarea 35); stergere automata a pachetelor vechi o data pe zi si pe loc la salvarea unui prag nou (cu confirmarea listei); ultimele 4 pachete se pastreaza; pe NAS nu se sterge nimic din aplicatie.
+- Backup programat doar in zilele alese (migrarea 35); stergere automata a pachetelor vechi o data pe zi si pe loc la salvarea unui prag nou (cu confirmarea listei); ultimele 4 pachete se pastreaza; pe NAS se sterge automat doar cu comutatorul „Stergere automata de pe NAS” (migrarea 108, oprit implicit), cu prag propriu (minim 4 zile, niciodata mai mic decat cel al serverului), tot cu ultimele 4 pachete pastrate; fara comutator pe NAS nu se sterge nimic din aplicatie (doar manual din tabel).
 - Ora serverului se compara cu internetul (NTP alese in Setari, apoi antet HTTPS): stergerea asteapta cand ceasul difera cu peste 5 min; backup-ul cu ceas decalat peste 15 min ia ora de pe internet; ora imposibil de verificat marcheaza pachetul „ora neverificata” (exclus din stergerea automata, sters doar manual de administrator). Notificare noua „Ceas server decalat” (migrarea 34).
 - Notificari: un tab pe categorie cu numarul de sabloane, sabloane implicite pentru toate evenimentele (migrarea 32); iconite pe randurile tabelelor (regula in `CLAUDE.md`).
 
@@ -1002,3 +1002,9 @@ Actualizare 04.11.2026 (branch Elcomtur): versiunea 0.5.38, schema 62. Modul nou
 
 ## Modul Pontaj (29.11.2026, branch `pontaj`, necomis)
 Modul nou `Modules/Pontaj` (v1.0.0): angajati proprii, tipuri de zile editabile (16 uzuale), pontaj lunar, solduri de recuperat / lucrat in plus (sold global), calendar cu sarbatori legale calculate, foi de pontaj cu print si PDF; plus optiunea "test view" a modulelor (`IModule.TestView`, vizibil doar tipului de utilizator `dev`, `Services/TestView.cs`). Branch-ul pleaca din `main` la 0.6.26 (PR #11 imbinat 29.11.2026); migrarea Pontaj este 102. Detalii: `docs/PROPUNERE_PONTAJ.md` sectiunea 12; pasi de testare: `Teste utilizator/20_Pontaj.md`. Help: topicuri minime fara captura (`docs/HELP_DE_REGENERAT.md`).
+
+## Pontaj, sectiuni, retentie NAS (02.12.2026, branch `pontaj`, versiuni 0.6.32-0.6.36)
+- Pontaj v1.8.x: pontajul lunar se face doar cu cursorul (pensula pe tipuri, radiera), legenda are fereastra de descriere si butonul Export Excel (`PontajMonthExcel`, xlsx scris direct, tipurile de zile la dreapta); foi generate pe luni (`pontaj_foi`, migrarea 107); culori libere la tipurile de zile; nume firma in Setari (migrarea 106, `ICompanySettings`).
+- Sectiuni de meniu: `Services/SectionPages.cs` + `Components/Pages/SectionDashboard.razor` (/sectiune/{slug}); un grup nou cu mai multi copii trebuie adaugat in `SectionPages` (testul din DashboardChecks cere asta).
+- Backup: stergere automata si de pe NAS, cu prag propriu (migrarea 108, oprit implicit).
+- Neverificat pe sistem real: stergerea efectiva de pe un NAS (nu exista NAS pe baza de test); Excel-ul s-a verificat prin cititorul XLSX si descarcare, nu deschis in Excel.

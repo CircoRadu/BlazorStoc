@@ -110,7 +110,7 @@ else if (beneficiary is not null)
         @foreach (var (tabId, tabTitle) in SectionTabs)
         {
             var current = tabId;
-            <button type="button" role="tab" id="subtab-bf-@tabId" data-tab-target="@tabId" class="settings-subtab @(sectionTab == tabId ? "active" : "") @BalanceTabClass(tabId)" aria-selected="@(sectionTab == tabId ? "true" : "false")" aria-controls="subpanel-bf-@tabId" tabindex="@(sectionTab == tabId ? 0 : -1)" @onclick="() => sectionTab = current">@tabTitle@if (tabId == "balanta" && tabBalance is not null) { <span class="count-badge" id="balance-tab-badge" title="@(tabBalance.IsOwed ? "Plăți restante" : "Fără plăți restante")">@ElcomturFormat.Money(tabBalance.Balance)</span> }@if (tabId == "proiecte") { <span class="count-badge" id="projects-tab-badge" title="Numărul de proiecte">@projects.Count</span> }</button>
+            <button type="button" role="tab" id="subtab-bf-@tabId" data-tab-target="@tabId" class="settings-subtab @(sectionTab == tabId ? "active" : "") @BalanceTabClass(tabId)" aria-selected="@(sectionTab == tabId ? "true" : "false")" aria-controls="subpanel-bf-@tabId" tabindex="@(sectionTab == tabId ? 0 : -1)" @onclick="() => sectionTab = current">@tabTitle@if (tabId == "balanta" && tabBalance is not null) { <span class="count-badge" id="balance-tab-badge" title="@(tabBalance.IsOwed ? "Plăți restante" : "Fără plăți restante")">@ElcomturFormat.Money(tabBalance.Balance)</span> }@if (tabId == "fisiere" && filesCount is { } filesTotal) { <span class="count-badge" id="files-tab-badge" title="Numărul de fișiere">@filesTotal</span> }@if (tabId == "proiecte") { <span class="count-badge" id="projects-tab-badge" title="Numărul de proiecte">@projects.Count</span> }</button>
         }
     </div>
 
@@ -141,7 +141,7 @@ else if (beneficiary is not null)
                             else
                             {
                                 @if (permAdd) { <button class="row-icon project" disabled="@WorkPointRowsLocked" aria-label="Adaugă proiect pentru @beneficiary.Name (din punctul de lucru @workPoint.Name)" title="Adaugă proiect pentru @beneficiary.Name (din punctul de lucru @workPoint.Name)" @onclick="OpenAddProjectAsync"></button> }
-                                @if (canRisk && Modules.IsAvailable(RiskAnalysesModule.ModuleId)) { <button class="row-icon risk" disabled="@WorkPointRowsLocked" aria-label="Adaugă analiză de risc la punctul de lucru @workPoint.Name" title="Adaugă analiză de risc la punctul de lucru @workPoint.Name" @onclick="() => riskSection?.OpenAddFor(workPoint.Id)"></button> }
+                                @if (canRisk && Modules.IsAvailable(RiskAnalysesModule.ModuleId)) { <button class="row-icon risk" disabled="@WorkPointRowsLocked" aria-label="Adaugă analiză de risc la punctul de lucru @workPoint.Name" title="Adaugă analiză de risc la punctul de lucru @workPoint.Name" @onclick="() => OpenRiskFor(workPoint.Id)"></button> }
                                 @if (permEdit) { <button class="row-icon files" disabled="@WorkPointRowsLocked" aria-label="Adaugă fișiere la punctul de lucru @workPoint.Name" title="Adaugă fișiere la punctul de lucru @workPoint.Name" @onclick="() => filesWorkPoint = workPoint"></button> }
                                 @if (permEdit) { <button class="row-icon edit" disabled="@(workPointBusy || addingWorkPoint || editingWorkPoint is not null || editingBeneficiary)" aria-label="Editează punctul de lucru @workPoint.Name" title="Editează punctul de lucru @workPoint.Name" @onclick="() => OpenEditWorkPoint(workPoint)"></button> }
                                 @if (!workPoint.IsPrimary)
@@ -182,7 +182,7 @@ else if (beneficiary is not null)
     </div>
 
     <div class="section-tab-panel" id="subpanel-bf-fisiere" role="tabpanel" aria-labelledby="subtab-bf-fisiere" data-tab="fisiere" hidden="@(sectionTab != "fisiere")">
-    <BeneficiaryFilesSection BeneficiaryId="Id" />
+    <BeneficiaryFilesSection BeneficiaryId="Id" CountChanged="count => filesCount = count" />
     </div>
 
     <div class="section-tab-panel" id="subpanel-bf-proiecte" role="tabpanel" aria-labelledby="subtab-bf-proiecte" data-tab="proiecte" hidden="@(sectionTab != "proiecte")">
@@ -256,6 +256,9 @@ else if (beneficiary is not null)
     // BUG-0038: the sections of the page are tabs (scripts/section-tabs.js keeps their <details> open); the balance of Elcomtur is the last one.
     private static readonly (string Id, string Title)[] SectionTabs = [("puncte", "Puncte de lucru"), ("consum", "Consum rețea"), ("mentenanta", "Mentenanță"), ("analize", "Analize de risc"), ("taskuri", "Taskuri"), ("fisiere", "Fișiere beneficiar"), ("proiecte", "Proiecte"), ("balanta", "Balanță Elcomtur")];
     private string sectionTab = "puncte";
+    private int? filesCount;
+    // BUG-0055: the form of the risk analysis opens in its own tab, so the tab is shown first (the icon sits on a row of the work points tab).
+    private void OpenRiskFor(int workPointId) { sectionTab = "analize"; riskSection?.OpenAddFor(workPointId); }
     // /beneficiari/<id>?adauga-interventie=<work point id>: opened from the maintenance map, with the form of a new intervention on that point.
     [SupplyParameterFromQuery(Name = MaintenanceMapRules.AddInterventionQuery)] public int? AddInterventionPoint { get; set; }
     [SupplyParameterFromQuery(Name = ReturnNavigation.QueryName)] public string? ReturnParameter { get; set; }

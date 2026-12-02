@@ -224,23 +224,44 @@ app.MapGet("/api/server-pachete/{folder}/{name}", async (string folder, string n
     try { return Results.Stream(await client.OpenReadAsync(folder, name, cancellationToken), "application/zip", name); }
     catch (PackageServerOperationException exception) { return Results.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway); }
 }).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.view"));
-// Foi de pontaj (modulul Pontaj): PDF with one page per employee for a month; "angajati" = the employee ids separated by commas, empty = every employee of the month.
-app.MapGet("/api/pontaj/foi.pdf", async (int an, int luna, string? angajati, HttpContext context, CancellationToken token) =>
+// Foi de pontaj generate (modulul Pontaj): PDF of the sheets chosen by id ("ids" = the ids of the sheets separated by commas). "actiune": vezi (view, not journaled), descarca (download),
+// tipareste (print, journaled with the properties). The properties of the print come as query values (orientare, hartie, margini, scala, culoare, exemplare, randuri).
+app.MapGet("/api/pontaj/foi.pdf", async (string? ids, string? actiune, string? orientare, string? hartie, string? margini, string? scala, string? culoare, int? exemplare, string? randuri,
+    HttpContext context, CancellationToken token) =>
 {
     var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
     var writer = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajSheetPdfWriter>();
-    if (repository is null || writer is null || luna is < 1 or > 12 || an is < 2000 or > 2099) return Results.NotFound();
-    var ids = (angajati ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item => int.TryParse(item, out var id) ? id : 0).Where(id => id > 0).ToList();
+    if (repository is null || writer is null) return Results.NotFound();
+    var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item => int.TryParse(item, out var id) ? id : 0).Where(id => id > 0).ToHashSet();
+    if (wanted.Count == 0) return Results.NotFound();
     try
     {
-        var sheets = await BlazorStoc.Modules.Pontaj.PontajSheets.LoadAsync(repository, an, luna, ids, token);
+        var sheets = (await repository.GetSheetsAsync(token)).Where(sheet => wanted.Contains(sheet.Id)).OrderBy(sheet => sheet.Year).ThenBy(sheet => sheet.Month).ThenBy(sheet => sheet.Number).ToList();
         if (sheets.Count == 0) return Results.NotFound();
-        var bytes = writer.Write(sheets, DateTime.Now);
-        await repository.RecordSheetAsync(AuditActions.PontajSheetExported, $"PDF {BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna)} {an}: {string.Join(", ", sheets.Select(sheet => sheet.Employee.FullName))}", token);
-        return Results.File(bytes, "application/pdf", $"foi-pontaj-{an}-{luna:00}.pdf");
+        var options = BlazorStoc.Modules.Pontaj.PontajPrintOptions.From(orientare, hartie, margini, scala != "100", culoare, exemplare, randuri == "inalte");
+        var what = string.Join("; ", sheets.GroupBy(sheet => sheet.MonthTitle).Select(group => $"{group.Key}: {string.Join(", ", group.Select(sheet => sheet.EmployeeName))}"));
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajSheetExported, $"PDF {what}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajSheetsPrinted, $"{what} · {options.Describe()}", token);
+        var bytes = writer.Write(sheets, options);
+        return actiune == "descarca"
+            ? Results.File(bytes, "application/pdf", sheets.Select(sheet => sheet.MonthTitle).Distinct().Count() == 1 ? $"foi-pontaj-{sheets[0].Year}-{sheets[0].Month:00}.pdf" : "foi-pontaj.pdf")
+            : Results.File(bytes, "application/pdf");
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
-}).RequireAuthorization(PermissionPolicy.For("pontaj.export"));
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Pontaj lunar (modulul Pontaj): the monthly grid as an Excel workbook, with the types of day on its right. Journaled (right to export).
+app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajMonthExported, $"{BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthExcel.BuildAsync(repository, an.Value, luna.Value, token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"pontaj-{an}-{luna:00}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

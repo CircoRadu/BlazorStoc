@@ -165,6 +165,12 @@
             <CatalogSettingsPanel />
         </div>
     }
+    else if (activeTab == CompanyTab && allowedTabs.Contains(CompanyTab))
+    {
+        <div role="tabpanel" id="panel-@CompanyTab" aria-labelledby="tab-@CompanyTab" class="settings-body">
+            <CompanySettingsPanel />
+        </div>
+    }
     else if (activeTab == JournalTab && allowedTabs.Contains(JournalTab))
     {
         <div role="tabpanel" id="panel-@JournalTab" aria-labelledby="tab-@JournalTab" class="settings-body">
@@ -257,6 +263,7 @@
     private string devSubtab = DevErrorsSubtab;
     // The Administrator role sees this tab (adancimea maxima a arborelui de subcategorii); like the Database tab it is not a key of the catalog.
     private const string CatalogTab = "catalog";
+    private const string CompanyTab = "firma";
     // The Administrator role (every administrator, also the one configured in the private file) sees this tab; it is not a key of the catalog.
     private const string DatabaseTab = "baza-de-date";
     private const string AuthTab = "autentificare";
@@ -286,7 +293,7 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (EspImportTab, "Preluare stoc ESPStoc"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (EspImportTab, "Preluare stoc ESPStoc"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
@@ -312,6 +319,7 @@
         BugTab => "⚑",
         AnnouncementsTab => "✉",
         CatalogTab => "⊞",
+        CompanyTab => "▣",
         ModulesTab => "▦",
         UpdateTab => "↻",
         UsersTab => "♙",
@@ -335,6 +343,7 @@
         BugTab => "Rapoartele de eroare și propunerile de modificări trimise de utilizatori: stare, răspunsuri și export ZIP.",
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
+        CompanyTab => "Numele firmei tipărit pe foile de pontaj.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",
         DatabaseTab => "Starea serverului bazei de date și conexiunea aplicației la el.",
@@ -361,7 +370,7 @@
         Navigation.LocationChanged += OnLocationChanged;
         // The Database tab depends only on the Administrator role (from the sign-in cookie, no database involved): it must open when the database is down,
         // because it is where the connection is fixed. A key that cannot be read (the database does not answer) only hides its own tab.
-        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(AuthTab); }
+        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(CompanyTab); allowedTabs.Add(AuthTab); }
         foreach (var (tab, key) in TabKeys)
         {
             try { if (await Access.HasAsync(key)) allowedTabs.Add(tab); }

@@ -4,6 +4,7 @@
 @attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using BlazorStoc.Modules.Pontaj
+@using BlazorStoc.Components.Shared
 @inherits PontajPageBase
 <PageBoundary>
 
@@ -23,25 +24,36 @@
 
 @if (editing)
 {
-    <section class="catalog">
-        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Tip de zi nou" : "Modifică tipul de zi")</h2></div>
-        <div class="catalog-body">
-            <div class="pontaj-form">
-                <label>Denumire<input @bind="form.Name" maxlength="100" aria-label="Denumire" /></label>
-                <label>Cod scurt<input @bind="form.Code" maxlength="10" aria-label="Cod scurt" /></label>
-                <label>Culoare<select @bind="form.Color" aria-label="Culoare">@foreach (var color in PontajColors.All) { <option value="@color.Value">@color.Label</option> }</select></label>
-                <label>Comportament pentru ore<select @bind="form.Mode" aria-label="Comportament pentru ore">@foreach (var mode in PontajHoursModes.All) { <option value="@mode.Value">@mode.Label</option> }</select></label>
+    <AppDialog TitleId="pontaj-type-title" HelpTopic="pontaj-tip-zi-formular" HelpAbout="Adăugarea și modificarea unui tip de zi" PanelClass="template-popup pontaj-type-dialog" Size="AppDialogSize.M" OnClose="CloseForm">
+        <TitleContent><span id="pontaj-type-title">@(form.Id == 0 ? "Tip de zi nou" : "Modifică tipul de zi")</span></TitleContent>
+        <ChildContent>
+            @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+            <div class="pontaj-form pontaj-type-form">
+                <label>Denumire<input id="pontaj-type-name" @bind="form.Name" maxlength="100" aria-label="Denumire" /></label>
+                <label>Cod scurt<input id="pontaj-type-code" @bind="form.Code" maxlength="10" aria-label="Cod scurt" /></label>
+                <label class="wide">Comportament pentru ore<select id="pontaj-type-mode" @bind="form.Mode" aria-label="Comportament pentru ore">@foreach (var mode in PontajHoursModes.All) { <option value="@mode.Value">@mode.Label</option> }</select></label>
+            </div>
+            <p class="pontaj-type-label"><strong>Culoare</strong> <span class="muted">Alege din paletă sau cu selectorul de culori.</span></p>
+            <div class="pontaj-palette" role="group" aria-label="Paleta de culori">
+                @foreach (var item in PontajColors.Palette)
+                {
+                    <button type="button" class="pontaj-swatch @(form.Color == item.Value ? "selected" : "")" style="background:@item.Hex" aria-pressed="@(form.Color == item.Value ? "true" : "false")" aria-label="@item.Label" title="@item.Label" @onclick="() => form.Color = item.Value"></button>
+                }
+                <label class="pontaj-picker"><input id="pontaj-type-picker" type="color" value="@PickerValue" @onchange="PickColor" aria-label="Selectorul de culori" /> Altă culoare</label>
+                <span class="pontaj-chip @PontajColors.Class(form.Color)" style="@PontajColors.Style(form.Color)" id="pontaj-type-preview" title="Așa arată tipul de zi">@(string.IsNullOrWhiteSpace(form.Code) ? "COD" : form.Code.Trim().ToUpperInvariant())</span>
             </div>
             @if (form.Id != 0 && usedDays > 0 && form.Mode != originalMode)
             {
                 <p class="muted">Tipul are @usedDays zile pontate sau din calendar: schimbarea comportamentului pentru ore modifică totalurile lunilor deja pontate.</p>
             }
+        </ChildContent>
+        <Footer>
             <div class="editor-actions">
-                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
-                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
+                <button class="primary" id="pontaj-type-save" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="CloseForm">Renunță</button>
             </div>
-        </div>
-    </section>
+        </Footer>
+    </AppDialog>
 }
 
 <section class="catalog">
@@ -54,7 +66,7 @@
         @foreach (var type in types)
         {
             <tr @key="type.Id">
-                <td><span class="pontaj-chip pontaj-color-@type.Color">@type.Code</span></td><td>@type.Name</td><td>@PontajHoursModes.Label(type.HoursMode)</td>
+                <td><span class="pontaj-chip @PontajColors.Class(type.Color)" style="@PontajColors.Style(type.Color)">@type.Code</span></td><td>@type.Name</td><td>@PontajHoursModes.Label(type.HoursMode)</td>
                 <td><ToggleSwitch Compact="true" Value="type.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {type.Name}")" ValueChanged="value => ToggleAsync(type, value)" /></td>
                 <td>
                     @if (CanEdit)
@@ -100,6 +112,13 @@
     private string originalMode = "";
 
     protected override async Task LoadAsync() => types = await Repository.GetDayTypesAsync();
+
+    // The colour picker starts from the colour of the type: a free colour as it is, a named one by the colour of its text.
+    private string PickerValue => PontajColors.IsHex(form.Color) ? form.Color : PontajColors.Palette.FirstOrDefault(item => item.Value == form.Color).Hex ?? "#5a6d68";
+
+    private void PickColor(ChangeEventArgs args) => form.Color = PontajColors.Normalize(args.Value?.ToString());
+
+    private void CloseForm() { editing = false; Problem = null; }
 
     private void Open(PontajDayType? type)
     {

@@ -1,0 +1,132 @@
+@namespace BlazorStoc.Components.Pages
+@using BlazorStoc.Modules.Pontaj
+@using BlazorStoc.Components.Shared
+@using System.Text.Json
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* The print of the generated sheets: the month, the sheets of that month (all chosen, each can be left out) and the properties of the print. The PDF is drawn with these properties and sent to
+   the printer from a hidden frame (the dialog of printing of the browser stays for the printer, the duplex and so on). *@
+<AppDialog TitleId="pontaj-print-title" HelpTopic="pontaj-foi-tiparire" HelpAbout="Imprimarea foilor de pontaj" PanelClass="template-popup pontaj-print-dialog" Size="AppDialogSize.M" OnClose="Closed">
+    <TitleContent><span id="pontaj-print-title">Imprimă foile generate</span></TitleContent>
+    <ChildContent>
+        <div class="pontaj-form pontaj-print-form">
+            <label class="wide">Luna<select id="pontaj-print-month" value="@monthKey" @onchange="MonthChanged" aria-label="Luna foilor de imprimat">
+                @foreach (var group in Months) { <option value="@group.Key">@group.Title (@group.Count @(group.Count == 1 ? "foaie" : "foi"))</option> }
+            </select></label>
+        </div>
+        <p><strong>Foile lunii</strong> <span class="count-badge">@Chosen.Count / @MonthSheets.Count</span>
+            <button type="button" class="refresh act-nav" @onclick="ToggleAll">@(Chosen.Count == MonthSheets.Count ? "Deselectează toate" : "Selectează toate")</button></p>
+        <div class="pontaj-employees" id="pontaj-print-sheets">
+            @foreach (var sheet in MonthSheets)
+            {
+                <label @key="sheet.Id"><ToggleSwitch Compact="true" Value="!left.Contains(sheet.Id)" AriaLabel="@($"Imprimă foaia {sheet.EmployeeName}")" ValueChanged="value => Choose(sheet.Id, value)" /> @sheet.Number. @sheet.EmployeeName</label>
+            }
+        </div>
+        <h3 class="pontaj-print-heading">Proprietățile imprimării</h3>
+        <p class="muted"><small>Orientarea, hârtia, marginile și restul se aleg în pagina de imprimare a browserului.</small></p>
+        <div class="pontaj-form pontaj-print-form">
+            <label>Zile libere<select id="pontaj-print-off" @bind="offDays" aria-label="Evidențierea zilelor libere"><option value="@PontajPrintOptions.OffYellow">Galben</option><option value="@PontajPrintOptions.OffGray">Gri</option><option value="@PontajPrintOptions.OffNone">Fără evidențiere</option></select></label>
+        </div>
+        @if (Chosen.Count > 0) { <p class="muted">Se imprimă @Chosen.Count @(Chosen.Count == 1 ? "foaie" : "foi").</p> }
+    </ChildContent>
+    <Footer>
+        <div class="editor-actions">
+            <button type="button" class="primary" id="pontaj-print-go" disabled="@(Chosen.Count == 0)" @onclick="PrintAsync">Imprimă</button>
+            <button type="button" class="refresh act-export" id="pontaj-print-download" disabled="@(Chosen.Count == 0)" @onclick="DownloadAsync">Descarcă PDF</button>
+            <button type="button" class="refresh act-close" @onclick="Closed">Renunță</button>
+        </div>
+    </Footer>
+</AppDialog>
+
+@code {
+    private sealed record MonthGroup(string Key, string Title, int Count);
+
+    /// <summary>Every generated sheet (the dialog lists the months that have sheets).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<PontajStoredSheet> Sheets { get; set; } = [];
+    /// <summary>The month chosen when the dialog opens (year * 100 + month); 0 = the most recent month that has sheets.</summary>
+    [Parameter] public int InitialMonth { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+    /// <summary>Raised after a print or a download was asked for (the page shows the notice).</summary>
+    [Parameter] public EventCallback<string> Done { get; set; }
+
+    private string monthKey = "";
+    private readonly HashSet<int> left = [];
+    // Only the colour of the days off is chosen here; the orientation, the paper, the margins and the copies are chosen in the print page of the browser, so the PDF is drawn with the standard ones.
+    private string offDays = PontajPrintOptions.OffYellow;
+    private IJSObjectReference? module;
+
+    private IReadOnlyList<MonthGroup> Months => [.. Sheets.GroupBy(sheet => sheet.Year * 100 + sheet.Month).OrderByDescending(group => group.Key)
+        .Select(group => new MonthGroup(group.Key.ToString(), group.First().MonthTitle, group.Count()))];
+    private IReadOnlyList<PontajStoredSheet> MonthSheets => [.. Sheets.Where(sheet => (sheet.Year * 100 + sheet.Month).ToString() == monthKey).OrderBy(sheet => sheet.Number)];
+    private IReadOnlyList<PontajStoredSheet> Chosen => [.. MonthSheets.Where(sheet => !left.Contains(sheet.Id))];
+
+    protected override void OnInitialized()
+    {
+        var months = Months;
+        monthKey = months.FirstOrDefault(group => group.Key == InitialMonth.ToString())?.Key ?? months.FirstOrDefault()?.Key ?? "";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "/pontaj-sheets.js");
+            var json = await module.InvokeAsync<string>("loadOptions");
+            if (string.IsNullOrEmpty(json)) return;
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            string Text(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+            var saved = PontajPrintOptions.From(Text("orientation"), Text("paper"), Text("margins"), root.TryGetProperty("fitPage", out var fit) && fit.ValueKind is JsonValueKind.True or JsonValueKind.False ? fit.GetBoolean() : null,
+                Text("offDays"), root.TryGetProperty("copies", out var count) && count.TryGetInt32(out var number) ? number : null,
+                root.TryGetProperty("tallRows", out var tall) && tall.ValueKind is JsonValueKind.True or JsonValueKind.False ? tall.GetBoolean() : null);
+            offDays = saved.OffDays;
+            StateHasChanged();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or JsonException or OperationCanceledException) { }
+    }
+
+    private void MonthChanged(ChangeEventArgs args) { monthKey = args.Value?.ToString() ?? ""; left.Clear(); }
+    private void Choose(int id, bool on) { if (on) left.Remove(id); else left.Add(id); }
+    private void ToggleAll() { if (Chosen.Count == MonthSheets.Count) foreach (var sheet in MonthSheets) left.Add(sheet.Id); else left.Clear(); }
+
+    private PontajPrintOptions Options => PontajPrintOptions.From(PontajPrintOptions.Portrait, PontajPrintOptions.A4, PontajPrintOptions.MarginsNormal, true, offDays, 1, false);
+
+    private string Url(string action)
+    {
+        var options = Options;
+        return $"/api/pontaj/foi.pdf?ids={string.Join(',', Chosen.Select(sheet => sheet.Id))}&actiune={action}&orientare={options.Orientation}&hartie={options.Paper}&margini={options.Margins}" +
+               $"&scala={(options.FitPage ? "pagina" : "100")}&culoare={options.OffDays}&exemplare={options.Copies}{(options.TallRows ? "&randuri=inalte" : "")}";
+    }
+
+    private async Task RememberAsync()
+    {
+        var options = Options;
+        if (module is not null)
+            try { await module.InvokeVoidAsync("saveOptions", JsonSerializer.Serialize(new { offDays = options.OffDays })); }
+            catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException) { }
+    }
+
+    private async Task PrintAsync()
+    {
+        if (Chosen.Count == 0 || module is null) return;
+        await RememberAsync();
+        await module.InvokeVoidAsync("printPdf", Url("tipareste"));
+        await Done.InvokeAsync($"Se trimit la imprimantă {Chosen.Count} {(Chosen.Count == 1 ? "foaie" : "foi")}.");
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (Chosen.Count == 0 || module is null) return;
+        await RememberAsync();
+        await module.InvokeVoidAsync("downloadPdf", Url("descarca"));
+        await Done.InvokeAsync($"Se descarcă PDF-ul cu {Chosen.Count} {(Chosen.Count == 1 ? "foaie" : "foi")}.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try { await module.DisposeAsync(); }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException) { }
+    }
+}

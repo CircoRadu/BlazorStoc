@@ -141,7 +141,16 @@ public sealed class MariaUserTaskRepository(IConfiguration configuration, IAcces
             return true;
         }, cancellationToken).ConfigureAwait(false);
         var root = MariaAssetPaths.EntityFiles(configuration);
-        foreach (var stored in storedNames)
+        // A file copied to the beneficiary (migration 105) is shared on disk: only the files no row points to any more are deleted.
+        var stillUsed = new HashSet<string>(StringComparer.Ordinal);
+        if (storedNames.Count > 0)
+            await using (var connection = await OpenAsync(configuration, cancellationToken).ConfigureAwait(false))
+                foreach (var stored in storedNames)
+                {
+                    await using var check = Command(connection, "SELECT COUNT(*) FROM entity_files WHERE relative_path=@path", ("@path", stored));
+                    if (Convert.ToInt32(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) > 0) stillUsed.Add(stored);
+                }
+        foreach (var stored in storedNames.Where(name => !stillUsed.Contains(name)))
         {
             try { var path = Path.Combine(root, stored); if (File.Exists(path)) File.Delete(path); }
             catch (IOException) { /* the row is gone; an orphan file is harmless */ }

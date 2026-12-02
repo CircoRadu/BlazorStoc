@@ -73,11 +73,38 @@ public static class PontajModuleChecks
         var totals = PontajRules.Totals(days, types.ToDictionary(type => type.Id));
         check(totals.WorkedHours == 14m && totals.ByType[2] == (2, 0m) && totals.ByType[1] == (2, 14m), "Pontaj: only the types with worked hours add to the hours; every type counts its days");
         var calendar = new[] { new PontajCalendarDay(1, new DateOnly(2026, 3, 9), "Zi liberă a firmei", 2, false) };
-        var sheet = PontajSheets.Build(2026, 3, [employee], days, types, calendar, [])[0];
-        check(sheet.Days.Count == 31 && sheet.WorkedHours == 14m && sheet.Days[0].IsOff && sheet.Days[8].IsOff && !sheet.Days[1].IsOff && sheet.Days[1].TypeCode == "L" && sheet.Days[3].TypeCode == "CO" && sheet.Totals.Count == 2,
-            "Pontaj: the sheet of a month has every day, marks weekends and calendar days, and totals per type");
-        var pdf = new PontajSheetPdfWriter().Write([sheet], new DateTime(2026, 3, 31));
-        check(pdf.Length > 1000 && pdf[0] == (byte)'%' && pdf[1] == (byte)'P', "Pontaj: the PDF of the sheets is produced");
+        var off = PontajRules.OffDays(2026, 3, calendar);
+        check(off.Count == 10 && off.Contains(1) && off.Contains(7) && off.Contains(9) && off.Contains(29) && !off.Contains(2), "Pontaj: the days off of a month are the weekends and the days of the calendar of the firm");
+        var sheet = new PontajStoredSheet(1, employee.Id, 2026, 3, employee.FullName, 5, "SC Test SRL", off, "admin", new DateTime(2026, 3, 1, 8, 0, 0, DateTimeKind.Utc));
+        var writer = new PontajSheetPdfWriter();
+        var pdf = writer.Write([sheet]);
+        check(pdf.Length > 1000 && pdf[0] == (byte)'%' && pdf[1] == (byte)'P', "Pontaj: the PDF of a generated sheet is produced from its data");
+        int Pages(byte[] bytes) { using var document = PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(bytes), PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import); return document.PageCount; }
+        var landscape = PontajPrintOptions.From("peisaj", "A5", "late", false, "gri", 3, true);
+        check(Pages(pdf) == 1 && Pages(writer.Write([sheet], PontajPrintOptions.From(null, null, null, null, null, 3, null))) == 3, "Pontaj: each sheet is repeated for the number of copies and a fitted sheet stays on one page");
+        check(Pages(writer.Write([sheet, sheet with { Id = 2, Number = 6 }], PontajPrintOptions.Default)) == 2 && Pages(writer.Write([sheet], landscape)) >= 3 * 2, "Pontaj: a sheet that does not fit at 100% continues on the next page (landscape A5, tall rows)");
+        check(PontajPrintOptions.From("x", "A3", "?", null, "?", 99, null) == PontajPrintOptions.Default with { Copies = PontajPrintOptions.MaximumCopies }, "Pontaj: unknown print properties fall back to the defaults and the copies are limited");
+        check(PontajColors.IsValid("verde") && PontajColors.IsValid("#0E7490") && !PontajColors.IsValid("#12345") && !PontajColors.IsValid("roz") && PontajColors.Normalize("#0E7490") == "#0e7490" && PontajColors.Class("#0e7490") == "" && PontajColors.Class("verde") == "pontaj-color-verde" && PontajColors.Style("verde") is null && PontajColors.Style("#ff0000") == "background:rgb(255,217,217);color:rgb(153,0,0)", "Pontaj: a colour of a type of day is a named one or a free #rrggbb, painted by a class or by a tint of it");
+        check(PontajRules.MonthName(12) == "Decembrie" && PontajRules.WeekdayName(new DateOnly(2026, 12, 5)) == "Sâmbătă", "Pontaj: the names of the months and of the days start with a capital letter");
+        check(CompanySettingsRules.Initial("SC Firma SRL") == 'F' && CompanySettingsRules.Initial("S.C. electric standard prest S.R.L.") == 'E' && CompanySettingsRules.Initial("  Alfa SC ") == 'A' && CompanySettingsRules.Initial("SRL") == 'S' && CompanySettingsRules.Initial("PFA Ionescu") == 'I' && CompanySettingsRules.Initial("") == '?', "Company: the letter of the brand skips the legal forms (SC, SRL, SA, PFA ...)");
+        check(CompanySettingsRules.DisplayName("SC ELECTRIC STANDARD PREST SRL") == "ELECTRIC STANDARD PREST" && CompanySettingsRules.DisplayName("S.C. Alfa S.R.L.") == "Alfa" && CompanySettingsRules.DisplayName("SRL") == "SRL" && CompanySettingsRules.DisplayName("Delta PFA Sud") == "Delta Sud", "Company: the brand shows the name without the legal forms (SC, SRL, PFA ...)");
+        // The Excel export: employees on rows, days on columns painted by type; the types of day on the right after two empty columns (symbol, colour, explanation).
+        var excel = PontajMonthExcel.Build(2026, 3, types, [employee], days, calendar);
+        using var excelStream = new MemoryStream(excel);
+        var book = BlazorStoc.Services.XlsxReader.Read(excelStream);
+        var grid = book.Sheet("Pontaj");
+        var found = grid is null ? [] : Enumerable.Range(1, grid.LastRow).SelectMany(row => Enumerable.Range(1, grid.LastColumn).Select(column => (row, column, text: grid.Text(row, column)))).ToList();
+        var totalHeader = found.FirstOrDefault(cell => cell.text == "Ore lucrate");
+        var symbolHeader = found.FirstOrDefault(cell => cell.text == "Simbol");
+        var legend = found.Where(cell => cell.column >= symbolHeader.column && cell.row > symbolHeader.row).ToList();
+        check(grid is not null && totalHeader.column > 0 && symbolHeader.column == totalHeader.column + 3 && symbolHeader.row == totalHeader.row
+              && !found.Any(cell => cell.column > totalHeader.column && cell.column < symbolHeader.column && cell.text.Length > 0)
+              && found.Any(cell => cell.text == "Popescu Ana") && found.Any(cell => cell.text == "L 6") && found.Count(cell => cell.text == "L" && cell.column < totalHeader.column) >= 1
+              && grid!.Number(found.First(cell => cell.text == "Popescu Ana").row, totalHeader.column) == 14d
+              && legend.Any(cell => cell.text == "L") && legend.Any(cell => cell.text == "CO") && legend.Any(cell => cell.text == "Verde") && legend.Any(cell => cell.text == "Albastru")
+              && legend.Any(cell => cell.text.StartsWith("Concediu de odihnă — ")),
+            "Pontaj Excel: the grid has the employee and the coded days, the total hours, two empty columns and then the types of day with symbol, colour and explanation");
+        check(PontajColors.Tint("#ff0000") == ("FFD9D9", "990000") && PontajColors.Tint("verde").Background.Length == 6, "Pontaj Excel: the cells take the tint and the text colour of the type of day");
     }
 
     private static void Wiring(Action<bool, string> check)

@@ -10,7 +10,7 @@ public sealed class TasksModule : IModule
 
     public string Id => ModuleId;
     public string Name => "Taskuri utilizatori";
-    public Version Version { get; } = new(1, 3, 3);
+    public Version Version { get; } = new(1, 4, 1);
     // The administrator entry sits in the Administration menu and the user's page in the account menu (both in a gate of the module); no item of its own here.
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
 
@@ -21,6 +21,7 @@ public sealed class TasksModule : IModule
         services.AddScoped<IUserTaskFiles>(provider => new GuardedUserTaskFiles(
             ActivatorUtilities.CreateInstance<MariaUserTaskFileStore>(provider, provider.GetRequiredService<IUserTaskRepository>()), provider.GetRequiredService<ModuleRegistry>()));
         services.AddScoped<IUserTaskAlerts, UserTaskAlerts>();
+        services.AddHostedService<TaskFilesBackfill>();
     }
 
     // Stand-ins used while the module is out: a page created by hand must still resolve what it injects.

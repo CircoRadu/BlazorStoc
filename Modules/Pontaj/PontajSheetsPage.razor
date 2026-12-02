@@ -6,95 +6,207 @@
 @using BlazorStoc.Modules.Pontaj
 @using BlazorStoc.Services
 @inherits PontajPageBase
+@implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject ICompanySettings Company
 <PageBoundary>
 
 <PageTitle>Foi de pontaj · BlazorStoc</PageTitle>
 <div class="page-heading">
-    <div><p class="eyebrow">PONTAJ</p><h1>Foi de pontaj</h1><p class="muted">Generează foile lunare pentru un angajat, mai mulți sau toți, apoi imprimă-le sau exportă-le în PDF (o pagină pe angajat).</p></div>
+    <div><p class="eyebrow">PONTAJ</p><h1>Foi de pontaj</h1><p class="muted">Generează foile lunare (câte una pe angajat), apoi vizualizează-le, imprimă-le sau descarcă-le în PDF din tabelul foilor generate. O foaie generată din nou pentru aceeași lună și același angajat o înlocuiește pe cea veche.</p></div>
 </div>
 @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 @if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
 
-<section class="catalog pontaj-noprint">
-    <div class="catalog-heading"><h2>Alege luna și angajații</h2></div>
-    <div class="catalog-body">
-        <div class="pontaj-form">
-            <label>Luna<select @bind="month" aria-label="Luna">@for (var item = 1; item <= 12; item++) { <option value="@item">@PontajRules.MonthName(item)</option> }</select></label>
-            <label>Anul<input type="number" min="2000" max="2099" @bind="year" aria-label="Anul" /></label>
-        </div>
-        <p><strong>Angajați</strong> <button class="refresh act-nav" type="button" @onclick="ToggleAll">@(selected.Count == employees.Count ? "Deselectează toți" : "Selectează toți")</button> <span class="muted">Fără nicio selecție se generează foile tuturor angajaților activi în lună.</span></p>
-        <div class="pontaj-employees">
-            @foreach (var employee in employees)
-            {
-                <label @key="employee.Id"><ToggleSwitch Compact="true" Value="selected.Contains(employee.Id)" AriaLabel="@($"Selectează {employee.FullName}")" ValueChanged="value => Select(employee.Id, value)" /> @employee.FullName</label>
-            }
-        </div>
-        <div class="editor-actions">
-            @if (CanExport)
-            {
-                <button class="primary" disabled="@Busy" @onclick="GenerateAsync">Generează foile</button>
-                @if (sheets.Count > 0)
+@if (CanExport)
+{
+    <section class="catalog pontaj-noprint">
+        <div class="catalog-heading"><h2>Alege luna și angajații</h2></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>Luna<select @bind="month" aria-label="Luna">@for (var item = 1; item <= 12; item++) { <option value="@item">@PontajRules.MonthName(item)</option> }</select></label>
+                <label>Anul<input type="number" min="2000" max="2099" @bind="year" aria-label="Anul" /></label>
+            </div>
+            <p style="margin-top:10px"><strong>Angajați</strong> <button class="refresh act-nav" type="button" @onclick="ToggleAll">@(selected.Count == employees.Count ? "Deselectează toți" : "Selectează toți")</button> <span class="muted">Fără nicio selecție se generează foile tuturor angajaților activi în lună.</span></p>
+            <div class="pontaj-employees">
+                @foreach (var employee in employees)
                 {
-                    <button class="refresh act-nav" disabled="@Busy" @onclick="PrintAsync">Imprimă</button>
-                    <a class="refresh act-export" href="@PdfUrl" target="_blank" rel="noopener">Export PDF</a>
+                    <label @key="employee.Id"><ToggleSwitch Compact="true" Value="selected.Contains(employee.Id)" AriaLabel="@($"Selectează {employee.FullName}")" ValueChanged="value => Select(employee.Id, value)" /> @employee.FullName</label>
                 }
-            }
+            </div>
+            <div class="editor-actions">
+                <button class="primary" id="pontaj-generate" disabled="@Busy" @onclick="GenerateAsync">Generează foile</button>
+                <button class="refresh act-nav" id="pontaj-print-open" disabled="@(Busy || sheets.Count == 0)" @onclick="() => OpenPrint(0)">Imprimă foile generate</button>
+            </div>
         </div>
-    </div>
+    </section>
+}
+
+<section class="catalog" id="pontaj-sheets">
+    <div class="catalog-heading"><h2>Foi generate <span class="count-badge">@sheets.Count</span></h2></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă foile</h3></div> }
+    else if (sheets.Count == 0) { <div class="empty-state"><span class="empty-icon">▤</span><h3>Nu există foi generate</h3><p>Alege luna și angajații de mai sus și apasă „Generează foile”.</p></div> }
+    else
+    {
+        @foreach (var group in Months)
+        {
+            <details class="pontaj-month" id="@($"pontaj-month-{group.Key}")" open="@IsOpen(group.Key)">
+                <summary @onclick="() => ToggleOpen(group.Key)" @onclick:preventDefault="true">
+                    <span class="pontaj-month-title">@group.Title <span class="count-badge">@group.Sheets.Count</span></span>
+                    <span class="pontaj-month-actions">
+                        <button type="button" class="row-icon print" disabled="@Busy" aria-label="@($"Imprimă foile lunii {group.Title}")" title="@($"Imprimă foile lunii {group.Title}")" @onclick="() => OpenPrint(group.Key)" @onclick:stopPropagation="true"></button>
+                        <button type="button" class="row-icon download" disabled="@Busy" aria-label="@($"Descarcă PDF cu foile lunii {group.Title}")" title="@($"Descarcă PDF cu foile lunii {group.Title}")" @onclick="() => DownloadAsync(group.Sheets)" @onclick:stopPropagation="true"></button>
+                        @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge foile lunii {group.Title}")" title="@($"Șterge foile lunii {group.Title}")" @onclick="() => deletingMonth = group" @onclick:stopPropagation="true"></button> }
+                    </span>
+                </summary>
+                <Paged Items="group.Sheets" Id="@($"pontaj-sheets-{group.Key}")" Context="pageRows">
+                    <div class="table-scroll"><table><thead><tr><th>NR.</th><th>ANGAJAT</th><th>GENERATĂ</th><th>STARE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+                    @foreach (var sheet in pageRows)
+                    {
+                        <tr @key="sheet.Id">
+                            <td>@sheet.Number</td><td>@sheet.EmployeeName</td>
+                            <td>@sheet.GeneratedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @sheet.GeneratedBy</td>
+                            <td>@if (IsOutdated(sheet)) { <span class="pontaj-chip pontaj-color-galben" title="Calendarul zilelor nelucrătoare s-a schimbat după generare: generează din nou foaia.">Depășită</span> } else { <span class="muted">La zi</span> }</td>
+                            <td class="row-actions">
+                                <button type="button" class="row-icon view" disabled="@Busy" aria-label="@($"Vizualizează foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" title="@($"Vizualizează foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" @onclick="() => viewing = sheet"></button>
+                                @if (CanExport)
+                                {
+                                    <button type="button" class="row-icon print" disabled="@Busy" aria-label="@($"Imprimă foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" title="@($"Imprimă foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" @onclick="() => PrintOneAsync(sheet)"></button>
+                                    <button type="button" class="row-icon download" disabled="@Busy" aria-label="@($"Descarcă PDF {sheet.EmployeeName}, {sheet.MonthTitle}")" title="@($"Descarcă PDF {sheet.EmployeeName}, {sheet.MonthTitle}")" @onclick="() => DownloadAsync([sheet])"></button>
+                                }
+                                @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" title="@($"Șterge foaia {sheet.EmployeeName}, {sheet.MonthTitle}")" @onclick="() => deleting = sheet"></button> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody></table></div>
+                </Paged>
+            </details>
+        }
+    }
 </section>
 
-@foreach (var sheet in sheets)
+@if (viewing is not null) { <PontajSheetViewDialog Sheet="viewing" Closed="() => viewing = null" /> }
+@if (printing) { <PontajPrintDialog Sheets="sheets" InitialMonth="printMonth" Closed="() => printing = false" Done="PrintDoneAsync" /> }
+@if (deleting is { } doomed)
 {
-    <article class="pontaj-sheet" @key="sheet.Employee.Id">
-        <h2>@sheet.Title</h2>
-        <p><strong>Angajat:</strong> @sheet.Employee.FullName · <strong>Funcție:</strong> @(sheet.Employee.JobTitle.Length == 0 ? "–" : sheet.Employee.JobTitle) · <strong>Norma:</strong> @Hours(sheet.Employee.NormHours) ore/zi</p>
-        <div class="table-scroll"><table><thead><tr><th>DATA</th><th>ZIUA</th><th>TIP DE ZI</th><th class="number">ORE</th><th>OBSERVAȚII</th></tr></thead><tbody>
-        @foreach (var day in sheet.Days)
-        {
-            <tr class="@(day.IsOff ? "pontaj-off" : "")"><td>@Date(day.Date)</td><td>@PontajRules.WeekdayName(day.Date)</td><td>@(day.TypeCode.Length == 0 ? day.TypeName : $"{day.TypeName} ({day.TypeCode})")</td><td class="number">@day.HoursText</td><td>@day.Notes</td></tr>
-        }
-        </tbody></table></div>
-        <p><strong>Total ore lucrate: @Hours(sheet.WorkedHours)</strong></p>
-        @foreach (var total in sheet.Totals) { <div>@total.Label: @total.Days @(total.Days == 1 ? "zi" : "zile")@(total.Hours > 0 ? $", {Hours(total.Hours)} ore" : "")</div> }
-        <p>Sold global la @Date(DateOnly.FromDateTime(DateTime.Today)): <strong class="@(sheet.Net >= 0 ? "pontaj-balance-pos" : "pontaj-balance-neg")">@PontajRules.HoursText(sheet.Net, sheet.Employee.NormHours)</strong>
-            (lucrat în plus @PontajRules.HoursText(sheet.OpenExtra, sheet.Employee.NormHours), de recuperat @PontajRules.HoursText(sheet.OpenToRecover, sheet.Employee.NormHours))</p>
-        <div class="pontaj-signatures"><span>Angajat (semnătura): ____________________</span><span>Operator pontaj (semnătura): ____________________</span></div>
-    </article>
+    <AppDialog Alert="true" LabelledBy="pontaj-delete-title">
+        <h2 id="pontaj-delete-title">Ștergi foaia? – @doomed.EmployeeName · @doomed.MonthTitle</h2>
+        <p>Foaia generată se șterge din tabel. O poți genera din nou oricând.</p>
+        <div class="editor-actions">
+            <button type="button" class="danger" disabled="@Busy" @onclick="DeleteSheetAsync">Șterge</button>
+            <button type="button" class="refresh act-close" disabled="@Busy" @onclick="() => deleting = null">Anulează</button>
+        </div>
+    </AppDialog>
+}
+@if (deletingMonth is { } month2)
+{
+    <AppDialog Alert="true" LabelledBy="pontaj-delete-month-title">
+        <h2 id="pontaj-delete-month-title">Ștergi toate foile lunii? – @month2.Title</h2>
+        <p>Se șterg @month2.Sheets.Count @(month2.Sheets.Count == 1 ? "foaie" : "foi") din tabel. Le poți genera din nou oricând.</p>
+        <div class="editor-actions">
+            <button type="button" class="danger" disabled="@Busy" @onclick="DeleteMonthAsync">Șterge foile lunii</button>
+            <button type="button" class="refresh act-close" disabled="@Busy" @onclick="() => deletingMonth = null">Anulează</button>
+        </div>
+    </AppDialog>
 }
 
 </PageBoundary>
 
 @code {
+    private sealed record MonthGroup(int Key, string Title, int Year, int Month, IReadOnlyList<PontajStoredSheet> Sheets);
+
     private IReadOnlyList<PontajEmployee> employees = [];
-    private IReadOnlyList<PontajSheet> sheets = [];
+    private IReadOnlyList<PontajStoredSheet> sheets = [];
+    private Dictionary<(int Year, int Month), IReadOnlyList<int>> currentOffDays = [];
     private readonly HashSet<int> selected = [];
+    private readonly HashSet<int> closedMonths = [];
     private int year = DateTime.Today.Year, month = DateTime.Today.Month;
+    private PontajStoredSheet? viewing, deleting;
+    private MonthGroup? deletingMonth;
+    private bool printing;
+    private int printMonth;
+    private IJSObjectReference? module;
 
-    private string PdfUrl => $"/api/pontaj/foi.pdf?an={year}&luna={month}&angajati={string.Join(',', selected)}";
+    private IReadOnlyList<MonthGroup> Months => [.. sheets.GroupBy(sheet => sheet.Year * 100 + sheet.Month).OrderByDescending(group => group.Key)
+        .Select(group => new MonthGroup(group.Key, group.First().MonthTitle, group.First().Year, group.First().Month, [.. group.OrderBy(sheet => sheet.Number)]))];
 
-    protected override async Task LoadAsync() => employees = [.. (await Repository.GetEmployeesAsync()).Where(employee => employee.Active)];
+    // The newest month starts open; the user opens and closes the others (and the choice stays while the page is open).
+    private bool IsOpen(int key) => !closedMonths.Contains(key) && (openedMonths.Contains(key) || key == Months.FirstOrDefault()?.Key);
+    private readonly HashSet<int> openedMonths = [];
+    private void ToggleOpen(int key)
+    {
+        if (IsOpen(key)) { closedMonths.Add(key); openedMonths.Remove(key); }
+        else { closedMonths.Remove(key); openedMonths.Add(key); }
+    }
 
-    private void Select(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); sheets = []; }
+    private bool IsOutdated(PontajStoredSheet sheet) => currentOffDays.TryGetValue((sheet.Year, sheet.Month), out var current) && !current.SequenceEqual(sheet.OffDays);
+
+    protected override async Task LoadAsync()
+    {
+        if (CanExport) employees = [.. (await Repository.GetEmployeesAsync()).Where(employee => employee.Active)];
+        sheets = await Repository.GetSheetsAsync();
+        var offDays = new Dictionary<(int, int), IReadOnlyList<int>>();
+        foreach (var yearGroup in sheets.GroupBy(sheet => sheet.Year))
+        {
+            var calendar = await Repository.GetCalendarAsync(yearGroup.Key);
+            foreach (var monthKey in yearGroup.Select(sheet => sheet.Month).Distinct()) offDays[(yearGroup.Key, monthKey)] = PontajRules.OffDays(yearGroup.Key, monthKey, calendar);
+        }
+        currentOffDays = offDays;
+    }
+
+    private void Select(int id, bool on) { if (on) selected.Add(id); else selected.Remove(id); }
 
     private void ToggleAll()
     {
         if (selected.Count == employees.Count) selected.Clear();
         else foreach (var employee in employees) selected.Add(employee.Id);
-        sheets = [];
     }
 
     private async Task GenerateAsync()
     {
         if (year is < 2000 or > 2099) { Problem = "Anul trebuie să fie între 2000 și 2099."; return; }
-        await RunAsync(async () =>
-        {
-            sheets = await PontajSheets.LoadAsync(Repository, year, month, [.. selected]);
-            if (sheets.Count == 0) throw new PontajOperationException("Niciun angajat activ în luna aleasă.");
-            await Repository.RecordSheetAsync(AuditActions.PontajSheetGenerated, $"{PontajRules.MonthName(month)} {year}: {string.Join(", ", sheets.Select(sheet => sheet.Employee.FullName))}");
-        }, null);
-        if (Problem is not null) sheets = [];
+        PontajGenerateResult? result = null;
+        await RunAsync(async () => result = await Repository.GenerateSheetsAsync(year, month, [.. selected], await Company.GetNameAsync()), reload: true);
+        if (Problem is null && result is { } generated)
+            Notice = generated.Replaced == 0 ? $"Au fost generate {generated.Generated} foi pentru {PontajRules.MonthName(month)} {year}."
+                : $"Au fost generate {generated.Generated} foi pentru {PontajRules.MonthName(month)} {year} ({generated.Replaced} au înlocuit foi generate înainte).";
     }
 
-    private Task PrintAsync() => RunAsync(async () => await JS.InvokeVoidAsync("print"));
+    private async Task<IJSObjectReference> ModuleAsync() => module ??= await JS.InvokeAsync<IJSObjectReference>("import", "/pontaj-sheets.js");
+
+    private string IdsOf(IEnumerable<PontajStoredSheet> list) => string.Join(',', list.Select(sheet => sheet.Id));
+
+    // The print of one sheet uses the default properties; the properties are chosen in the dialog "Imprimă foile generate".
+    private Task PrintOneAsync(PontajStoredSheet sheet) => RunAsync(async () => await (await ModuleAsync()).InvokeVoidAsync("printPdf", $"/api/pontaj/foi.pdf?ids={sheet.Id}&actiune=tipareste"),
+        $"Foaia {sheet.EmployeeName} ({sheet.MonthTitle}) a fost trimisă la imprimantă.");
+
+    private Task DownloadAsync(IReadOnlyList<PontajStoredSheet> list) => RunAsync(async () => await (await ModuleAsync()).InvokeVoidAsync("downloadPdf", $"/api/pontaj/foi.pdf?ids={IdsOf(list)}&actiune=descarca"),
+        list.Count == 1 ? $"Se descarcă foaia {list[0].EmployeeName} ({list[0].MonthTitle})." : $"Se descarcă PDF-ul cu {list.Count} foi.");
+
+    private void OpenPrint(int monthKey) { printMonth = monthKey; printing = true; }
+
+    private Task PrintDoneAsync(string message) { printing = false; Problem = null; Notice = message; return Task.CompletedTask; }
+
+    private async Task DeleteSheetAsync()
+    {
+        if (deleting is not { } sheet) return;
+        await RunAsync(() => Repository.DeleteSheetAsync(sheet), $"Foaia {sheet.EmployeeName} ({sheet.MonthTitle}) a fost ștearsă.", reload: true);
+        deleting = null;
+    }
+
+    private async Task DeleteMonthAsync()
+    {
+        if (deletingMonth is not { } group) return;
+        var removed = 0;
+        await RunAsync(async () => removed = await Repository.DeleteSheetsOfMonthAsync(group.Year, group.Month), reload: true);
+        if (Problem is null) Notice = removed == 1 ? $"A fost ștearsă o foaie din {group.Title}." : $"Au fost șterse {removed} foi din {group.Title}.";
+        deletingMonth = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (module is null) return;
+        try { await module.DisposeAsync(); }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException) { }
+    }
 }

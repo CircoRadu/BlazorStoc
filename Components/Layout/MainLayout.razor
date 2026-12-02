@@ -9,19 +9,22 @@
 @inject IExpiryNotificationService Notifications
 @inject BlazorStoc.Modules.Tasks.IUserTaskAlerts TaskAlerts
 @inject IUserDisplayService Display
+@inject ICompanySettings Company
 @inject NavigationManager Navigation
 @inject ILogger<MainLayout> Logger
 
 <div class="app-shell" data-palette="@palette" style="@($"--sidebar-extra:{SidebarExtra()}px;{displayStyle}")">
     <aside class="sidebar">
-        <a class="brand" href="/"><span class="brand-icon">B</span><span>Blazor<span class="brand-light">Stoc</span><small>ESP · GESTIUNE</small></span></a>
+        @* The brand shows the name of the firm saved in Setari -> Firma with "GESTIUNE" under it; while none is saved it keeps the name of the application. *@
+        <span id="brand-data" hidden data-name="@(brandName is null ? "" : CompanySettingsRules.DisplayName(brandName))"></span>
+        <a class="brand" href="/">@if (brandName is not null) { <span class="brand-icon">@CompanySettingsRules.Initial(brandName)</span><span class="brand-firm"><span class="brand-firm-name" title="@brandName">@CompanySettingsRules.DisplayName(brandName)</span><small>GESTIUNE</small></span> } else { <span class="brand-icon">B</span><span>Blazor<span class="brand-light">Stoc</span><small>ESP · GESTIUNE</small></span> }</a>
         @* Dashboard is fixed: it stays at the top of the sidebar on every page, whatever menu is shown under it. *@
         <NavLink class="nav-item nav-dashboard" href="/" Match="NavLinkMatch.All"><span>⌂</span> Dashboard <span class="nav-arrow">→</span></NavLink>
         @if (productSection)
         {
             <a class="nav-back" href="/"><span>←</span> Meniu principal</a>
             <p class="nav-label category-label">CATEGORII PRODUSE</p>
-            <a class="nav-item @(selectedCategory.Length == 0 ? "active" : "")" href="/produse"><span>▦</span> Toate produsele <span class="nav-arrow">→</span></a>
+            <a class="nav-item nav-category-all @(selectedCategory.Length == 0 ? "active" : "")" href="/produse"><span>▦</span> Toate produsele <span class="nav-arrow">→</span></a>
             @foreach (var category in categories)
             {
                 var isSelected = string.Equals(category, selectedCategory, StringComparison.OrdinalIgnoreCase);
@@ -48,7 +51,7 @@
                                 HeaderRowClass="collapsible-header"
                                 ToggleClass="@($"nav-item administration-parent {(productsMenuSection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
-                                Expanded="@productsExpanded">
+                                Expanded="@productsExpanded" OpenHref="@SectionPages.HrefOf("produse")" CloseHref="@SectionPages.HrefOf("produse")">
                 <Header><span>▦</span> Produse</Header>
                 <ChildContent>
                     <AuthorizeView Policy="perm:stoc.view"><Authorized><a class="@(onStockPage ? "active" : "")" href="/produse"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.stoc")</span> Stoc</a></Authorized></AuthorizeView>
@@ -67,7 +70,7 @@
                                 HeaderRowClass="collapsible-header"
                                 ToggleClass="@($"nav-item administration-parent {(inventorySection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
-                                Expanded="@inventoryExpanded">
+                                Expanded="@inventoryExpanded" OpenHref="@SectionPages.HrefOf("inventar")" CloseHref="@SectionPages.HrefOf("inventar")">
                 <Header><span>▥</span> Inventar</Header>
                 <ChildContent>
                     <AuthorizeView Policy="perm:inventar.view"><Authorized><NavLink href="/inventar" Match="NavLinkMatch.All"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("inventar.situatie")</span> Generare situație inventar</NavLink></Authorized></AuthorizeView>
@@ -83,7 +86,7 @@
                                 HeaderRowClass="collapsible-header"
                                 ToggleClass="@($"nav-item administration-parent {(pontajSection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
-                                Expanded="@pontajExpanded">
+                                Expanded="@pontajExpanded" OpenHref="@SectionPages.HrefOf("pontaj")" CloseHref="@SectionPages.HrefOf("pontaj")">
                 <Header><span>◷</span> Pontaj @if (Modules.IsTestView(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)) { <span class="test-badge" title="Modul în test view: vizibil doar dezvoltatorilor">TEST</span> }</Header>
                 <ChildContent>
                     <NavLink href="/pontaj" Match="NavLinkMatch.All">Pontaj lunar</NavLink>
@@ -102,7 +105,7 @@
                                 HeaderRowClass="collapsible-header"
                                 ToggleClass="@($"nav-item administration-parent {(administrationSection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
-                                Expanded="@administrationExpanded">
+                                Expanded="@administrationExpanded" OpenHref="@SectionPages.HrefOf("administrare")" CloseHref="@SectionPages.HrefOf("administrare")">
                 <Header><span>⚙</span> Administrare</Header>
                 <ChildContent>
                     <AuthorizeView Policy="perm:categorii.view"><Authorized><NavLink href="/categorii" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.categorii")</span> Categorii</NavLink></Authorized></AuthorizeView>
@@ -130,9 +133,9 @@
             @if (Modules.IsAvailable(BlazorStoc.Modules.Journal.JournalModule.ModuleId)) { <AuthorizeView Policy="perm:jurnal.view"><Authorized><NavLink class="nav-item" href="/jurnal" Match="NavLinkMatch.Prefix"><span>≡</span> Jurnal activitate <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView> }
             <AuthorizeView Policy="perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|setari-import-espstoc.view|utilizatori.view|tipuri-utilizatori.view"><Authorized><NavLink class="nav-item" href="/setari" Match="NavLinkMatch.Prefix"><span>☰</span> Setări <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView><a class="nav-item" href="#ajutor" id="nav-help" data-help-index aria-haspopup="dialog"><span>?</span> Ajutor <span class="nav-arrow">→</span></a>
         }
-        <div class="sidebar-bottom"><span class="status-dot"></span> Versiunea @BlazorStoc.Services.AppVersion.Current <p>Gestiune produse</p><small>BlazorStoc · MariaDB</small></div>
+        <div class="sidebar-bottom"><span class="status-dot"></span> Versiunea @BlazorStoc.Services.AppVersion.Current <p>Gestiune produse</p><small>@(brandName is null ? BrandName.Default : CompanySettingsRules.DisplayName(brandName)) · MariaDB</small></div>
     </aside>
-    <div class="main-shell"><header class="topbar">@RouteTrail()<div class="topbar-actions"><AuthorizeView Policy="perm:setari-bug-raport.view"><Authorized Context="devAccess"><a class="topbar-report" href="/setari?tab=dezvoltare" id="nav-development" title="Pagina de dezvoltare (Setări → Dezvoltare)"><span aria-hidden="true">⚑</span> Dezvoltare</a><AuthorizeView Policy="perm:setari-actualizare.view"><Authorized><a class="topbar-report" href="/setari?tab=actualizare" id="nav-update" title="Actualizează aplicația (Setări → Actualizare)"><span aria-hidden="true">↻</span> Actualizează aplicația</a></Authorized></AuthorizeView></Authorized></AuthorizeView>@if (Modules.IsAvailable(BlazorStoc.Modules.BugReports.BugReportsModule.ModuleId)) { <a class="topbar-report" href="#raport-eroare" id="nav-bug" data-bug-open aria-haspopup="dialog" title="Raportează o eroare (cu captura paginii)"><span aria-hidden="true">⚑</span> Raportează o eroare</a> }@if (Modules.IsAvailable(BlazorStoc.Modules.Proposals.ProposalsModule.ModuleId)) { <a class="topbar-report" href="#propune-modificare" id="nav-proposal" data-proposal-open aria-haspopup="dialog" title="Propune o modificare (cu captura paginii)"><span aria-hidden="true">✎</span> Propune o modificare</a> }<span class="mode-pill">Sesiune autentificată</span><button type="button" class="help-icon" data-help-open aria-haspopup="dialog" aria-label="Ajutor pentru această fereastră" title="Ajutor pentru această fereastră"></button><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Treci la tema întunecată" title="Treci la tema întunecată"></button><AccountMenu @rendermode="@(new InteractiveServerRenderMode(prerender: true))" /><span class="avatar">ES</span></div></header>
+    <div class="main-shell"><header class="topbar">@RouteTrail()<div class="topbar-actions"><AuthorizeView Policy="perm:setari-bug-raport.view"><Authorized Context="devAccess"><a class="topbar-report" href="/setari?tab=dezvoltare" id="nav-development" title="Pagina de dezvoltare (Setări → Dezvoltare)"><span aria-hidden="true">⚑</span> Dezvoltare</a><AuthorizeView Policy="perm:setari-actualizare.view"><Authorized><a class="topbar-report" href="/setari?tab=actualizare" id="nav-update" title="Actualizează aplicația (Setări → Actualizare)"><span aria-hidden="true">↻</span> Actualizează aplicația</a></Authorized></AuthorizeView></Authorized></AuthorizeView>@if (Modules.IsAvailable(BlazorStoc.Modules.BugReports.BugReportsModule.ModuleId)) { <a class="topbar-report" href="#raport-eroare" id="nav-bug" data-bug-open aria-haspopup="dialog" title="Raportează o eroare (cu captura paginii)"><span aria-hidden="true">⚑</span> Raportează o eroare</a> }@if (Modules.IsAvailable(BlazorStoc.Modules.Proposals.ProposalsModule.ModuleId)) { <a class="topbar-report" href="#propune-modificare" id="nav-proposal" data-proposal-open aria-haspopup="dialog" title="Propune o modificare (cu captura paginii)"><span aria-hidden="true">✎</span> Propune o modificare</a> }<span class="mode-pill">Sesiune autentificată</span><button type="button" class="help-icon" data-help-open aria-haspopup="dialog" aria-label="Ajutor pentru această fereastră" title="Ajutor pentru această fereastră"></button><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Treci la tema întunecată" title="Treci la tema întunecată"></button><AccountMenu @rendermode="@(new InteractiveServerRenderMode(prerender: true))" /><AuthorizeView Context="avatarUser"><Authorized><span class="avatar" title="@avatarUser.User.Identity?.Name">@UserInitial(avatarUser.User.Identity?.Name)</span></Authorized></AuthorizeView></div></header>
         @if (activeOperation is not null && !onRestorePage && !onWaitingPage)
         {
             <div class="error-banner" role="alert" id="maintenance-banner">
@@ -175,6 +178,7 @@
     protected override async Task OnInitializedAsync()
     {
         displayStyle = await Display.StyleAsync(); palette = (await Display.GetAsync()).Global.Palette ?? "";
+        await LoadBrandAsync();
         Navigation.LocationChanged += LocationChanged;
         // A module stopped or started again (Setări -> Module) changes the menu at once, not at the next navigation.
         Modules.Changed += ModulesChanged;
@@ -288,16 +292,20 @@
             uri.AbsolutePath.StartsWith("/nomenclator", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/proiecte", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/observatii", StringComparison.OrdinalIgnoreCase);
+        // The page of a section (/sectiune/{slug}) keeps the section of the menu open and highlighted, like any of its children.
+        var sectionSlug = SectionPages.SlugOf(uri.AbsolutePath);
+        administrationSection |= sectionSlug == "administrare";
         if (administrationSection) administrationExpanded = true;
         productsMenuSection = uri.AbsolutePath.StartsWith("/produse", StringComparison.OrdinalIgnoreCase) || uri.AbsolutePath.StartsWith("/consum", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/iesiri", StringComparison.OrdinalIgnoreCase) || uri.AbsolutePath.StartsWith("/miscari", StringComparison.OrdinalIgnoreCase);
         onStockPage = uri.AbsolutePath.StartsWith("/produse", StringComparison.OrdinalIgnoreCase) && !uri.AbsolutePath.StartsWith("/produse/preluare-factura", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/miscari", StringComparison.OrdinalIgnoreCase);
+        productsMenuSection |= sectionSlug == "produse";
         if (productsMenuSection) productsExpanded = true;
         onInvoicePickupPage = uri.AbsolutePath.StartsWith("/produse/preluare-factura", StringComparison.OrdinalIgnoreCase);
-        inventorySection = uri.AbsolutePath.StartsWith("/inventar", StringComparison.OrdinalIgnoreCase);
+        inventorySection = uri.AbsolutePath.StartsWith("/inventar", StringComparison.OrdinalIgnoreCase) || sectionSlug == "inventar";
         if (inventorySection) inventoryExpanded = true;
-        pontajSection = uri.AbsolutePath.StartsWith("/pontaj", StringComparison.OrdinalIgnoreCase);
+        pontajSection = uri.AbsolutePath.StartsWith("/pontaj", StringComparison.OrdinalIgnoreCase) || sectionSlug == "pontaj";
         if (pontajSection) pontajExpanded = true;
         onRestorePage = uri.AbsolutePath.StartsWith("/setari", StringComparison.OrdinalIgnoreCase);
         onWaitingPage = uri.AbsolutePath.StartsWith(MaintenanceSupport.WaitingPath, StringComparison.OrdinalIgnoreCase);
@@ -399,6 +407,20 @@
     }
 
     private static string ProductCategoryId(string category) => $"product-category-{Uri.EscapeDataString(BlazorStoc.Services.TextNormalization.UniquenessKey(category))}";
+
+    // The badge at the top right: the capital initial of the signed-in user.
+    private static string UserInitial(string? name)
+    {
+        var letter = (name ?? "").FirstOrDefault(char.IsLetterOrDigit);
+        return letter == default ? "?" : char.ToUpper(letter, System.Globalization.CultureInfo.GetCultureInfo("ro-RO")).ToString();
+    }
+    private string? brandName;
+    // The name of the firm for the brand; the database being down only leaves the name of the application.
+    private async Task LoadBrandAsync()
+    {
+        try { brandName = await Company.GetSavedNameAsync(lifetime.Token); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { Logger.LogDebug("The name of the firm could not be read ({ErrorType}).", exception.GetType().Name); }
+    }
 
     public void Dispose()
     {

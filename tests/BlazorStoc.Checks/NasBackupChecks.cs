@@ -150,6 +150,23 @@ public static class NasBackupChecks
               && !Pkg("x.zip", BackupKind.Scheduled, 1).CanDelete && Pkg("x.zip", BackupKind.InventoryPickup, 1).CanDelete
               && BackupCatalog.Merge([Pkg("u.zip", BackupKind.Manual, 1) with { TimeSource = TrustedClock.SourceUnverified }], null).Single().CanDelete,
             "Unverified time: such a package is never removed automatically (nor counted among the newest four), and only it can be deleted by hand besides pickup packages");
+        // The retention of the NAS has its own threshold, never lower than the one of the server; the newest four of the share stay, an unverified time is left alone.
+        var nasFiles = ten.Select(item => new NasShareFile(item.FileName, item.SizeBytes, item.CreatedAtUtc)).ToList();
+        var onNasRows = BackupCatalog.Merge(ten, nasFiles);
+        var nasExpired = BackupSettingsRules.ExpiredOnNas(onNasRows, 65, DateTime.UtcNow).Select(row => row.FileName).ToList();
+        check(nasExpired.Count == 3 && nasExpired.SequenceEqual(["p7.zip", "p8.zip", "p9.zip"]) && BackupSettingsRules.ExpiredOnNas(onNasRows, 500, DateTime.UtcNow).Count == 0
+              && BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(ten, nasFiles.Take(4).ToList()), 1, DateTime.UtcNow).Count == 0
+              && BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(unverifiedSet, unverifiedSet.Select(item => new NasShareFile(item.FileName, item.SizeBytes, item.CreatedAtUtc)).ToList()), 30, DateTime.UtcNow).Select(row => row.FileName).SequenceEqual(["old-ok.zip"])
+              && BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(ten, null), 30, DateTime.UtcNow).Count == 0,
+            "NAS retention: packages of the share older than the NAS threshold go (the newest four stay), an unverified time is never removed, nothing without a copy on the share is selected");
+        check(BackupSettingsRules.Validate(new(false, "02:00", 2, true, 30, NasRetentionEnabled: true, NasRetentionDays: 30)) is null
+              && BackupSettingsRules.Validate(new(false, "02:00", 2, true, 30, NasRetentionEnabled: true, NasRetentionDays: 90)) is null
+              && BackupSettingsRules.Validate(new(false, "02:00", 2, true, 30, NasRetentionEnabled: true, NasRetentionDays: 29)) is not null
+              && BackupSettingsRules.Validate(new(false, "02:00", 2, false, 30, NasRetentionEnabled: true, NasRetentionDays: 10)) is null
+              && BackupSettingsRules.Validate(new(false, "02:00", 2, false, 30, NasRetentionEnabled: true, NasRetentionDays: 3)) is not null
+              && BackupSettingsRules.Validate(new(false, "02:00", 2, true, 30, NasRetentionEnabled: false, NasRetentionDays: 1)) is null
+              && !BackupSettings.Empty.NasRetentionEnabled,
+            "NAS retention: the threshold of the NAS is at least 4 days and never lower than the one of the server, only when the removal on the NAS is on; off by default");
         var serverNow = new DateTime(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);
         var fiveMinutes = TimeSpan.FromMinutes(5);
         var ntpReply = new byte[48];

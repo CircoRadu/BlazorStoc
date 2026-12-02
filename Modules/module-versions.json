@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.9.1",
-                                    "hash":  "519a04448e9dec3d6c6f57a8707adf563b17af76bfc31460945a9cd58a58466e",
+                                    "version":  "1.9.6",
+                                    "hash":  "c86331217be3d0624a9bef1142f3861ef3876ff69af8a46fc5c682ac522413fc",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -568,6 +568,31 @@
                                                         "version":  "1.9.1",
                                                         "date":  "29.11.2026",
                                                         "note":  "Filtrele jurnalului includ si entitatea/actiunile Pontaj si test view, impreuna cu cele ale serverului de pachete"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.2",
+                                                        "date":  "02.12.2026",
+                                                        "note":  "filtru pentru actiunea Modificare nume firma (Setari -\u003e Firma)"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.3",
+                                                        "date":  "02.12.2026",
+                                                        "note":  "filtre pentru actiunile foilor de pontaj (inlocuire, stergere, stergere pe luna, tiparire)"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.4",
+                                                        "date":  "02.12.2026",
+                                                        "note":  "filtrele Tip si Operatie: campuri cu cautare pe masura ce scrii"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.5",
+                                                        "date":  "02.12.2026",
+                                                        "note":  "Filtrul Operatie cunoaste stergerea automata a pachetelor de pe NAS"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.6",
+                                                        "date":  "02.12.2026",
+                                                        "note":  "Filtrul Operatie cunoaste exportul Excel al pontajului lunar"
                                                     }
                                                 ]
                                 },
@@ -902,8 +927,8 @@
                                                             ]
                                             },
                     "ProjectReports":  {
-                                           "version":  "1.1.2",
-                                           "hash":  "b438db6e48f1a0777ac0b53bb32946be147204e539ef9ad950430d99b1e8c512",
+                                           "version":  "1.1.3",
+                                           "hash":  "bcb35d23673b1728211df809becc1ee1693c702301c761884dce39dd97332cb5",
                                            "history":  [
                                                            {
                                                                "version":  "1.0.0",
@@ -924,6 +949,11 @@
                                                                "version":  "1.1.2",
                                                                "date":  "21.11.2026",
                                                                "note":  "Buton Preia din ActivityApp langa alegerea beneficiarului (popup cu progres si rezultat, drept beneficiari.add)"
+                                                           },
+                                                           {
+                                                               "version":  "1.1.3",
+                                                               "date":  "02.12.2026",
+                                                               "note":  "Echipamente in proiect: tabel compact (table-compact), centrat, cu chenare"
                                                            }
                                                        ]
                                        },
@@ -1223,8 +1253,8 @@
                                                    ]
                                    },
                     "Tasks":  {
-                                  "version":  "1.3.3",
-                                  "hash":  "75b991f49daff48c193e606f663ee4acb2fc44cb71d2a1f2bac11f4129a27daf",
+                                  "version":  "1.4.1",
+                                  "hash":  "9ae2813d1e6fc6a3d0dd0566316f705f3dc4919c176bbb4f071278be0eb7def5",
                                   "history":  [
                                                   {
                                                       "version":  "1.0.0",
@@ -1300,6 +1330,16 @@
                                                       "version":  "1.3.3",
                                                       "date":  "21.11.2026",
                                                       "note":  "Buton Preia din ActivityApp langa alegerea beneficiarului (popup cu progres si rezultat, drept beneficiari.add)"
+                                                  },
+                                                  {
+                                                      "version":  "1.4.0",
+                                                      "date":  "02.12.2026",
+                                                      "note":  "PROP-0055: fisierele unui task se copiaza si la beneficiar (Fisiere beneficiar), raman la stergerea taskului; migrarea 105 pentru taskurile existente"
+                                                  },
+                                                  {
+                                                      "version":  "1.4.1",
+                                                      "date":  "02.12.2026",
+                                                      "note":  "copierea fisierelor taskurilor existente la beneficiar se face la pornirea aplicatiei (TaskFilesBackfill), nu in migrare"
                                                   }
                                               ]
                               },
@@ -1467,19 +1507,29 @@
                                                       ]
                                       },
                     "PackageServer":  {
-                                          "version":  "1.0.0",
-                                          "hash":  "2b42a01a70466788e4fdcb7af9dee98b40fa1672680d40cc6eccdd7b4a6d196f",
+                                          "version":  "1.0.2",
+                                          "hash":  "ff37896c03362b58f8b1aaa6c9e1c9626967c2beac40fd9bd9b2409e0854bc6a",
                                           "history":  [
                                                           {
                                                               "version":  "1.0.0",
                                                               "date":  "29.11.2026",
                                                               "note":  "Versiune de pornire (inceputul versionarii modulelor)"
+                                                          },
+                                                          {
+                                                              "version":  "1.0.1",
+                                                              "date":  "02.12.2026",
+                                                              "note":  "propunerile si bug-urile se urca automat pe server la creare/modificare (fara comutator)"
+                                                          },
+                                                          {
+                                                              "version":  "1.0.2",
+                                                              "date":  "02.12.2026",
+                                                              "note":  "iconita de descarcare este inactiva pentru versiunea deja instalata"
                                                           }
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.0.1",
-                                   "hash":  "2d7c469aca709ca2acd585ebce6b37459c6e5877c10d7c5f849e8964f12a6897",
+                                   "version":  "1.8.0",
+                                   "hash":  "79b754d490cfffeb4a147f3c2ae7f43271f0e0f0c56600e921a54b6919cc206c",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1490,6 +1540,91 @@
                                                        "version":  "1.0.1",
                                                        "date":  "29.11.2026",
                                                        "note":  "Introdus in test view (comutator in Setari -\u003e Module)"
+                                                   },
+                                                   {
+                                                       "version":  "1.1.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Foaia de prezenta PDF in forma modelului firmei: firma, numar si nume, luna, tabel Ziua / Ora sosire / Semnatura / Ora plecare / Semnatura, zilele libere in galben"
+                                                   },
+                                                   {
+                                                       "version":  "1.1.1",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "numele firmei vine din Setari -\u003e Firma (se tipareste pe foaie)"
+                                                   },
+                                                   {
+                                                       "version":  "1.2.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "pontaj lunar: pensula (tipul de zi din legenda devine cursor; clic sau drag pe celulele unui angajat, saratand weekendurile si sarbatorile); celulele pontate au fundalul tipului de zi"
+                                                   },
+                                                   {
+                                                       "version":  "1.2.1",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "weekendurile si sarbatorile legale nepontate apar precompletate (ZL / tipul din calendar), fara a scrie in baza"
+                                                   },
+                                                   {
+                                                       "version":  "1.2.2",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "pensula nu pontaza weekendurile si sarbatorile nici la un singur clic"
+                                                   },
+                                                   {
+                                                       "version":  "1.2.3",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "numele lunilor si zilelor cu litera mare; spatiu de 10 px sub selectorul de luna din Foi de pontaj"
+                                                   },
+                                                   {
+                                                       "version":  "1.2.4",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "foaia afisata in pagina nu mai are randul de semnaturi (angajat, operator)"
+                                                   },
+                                                   {
+                                                       "version":  "1.3.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "foi de pontaj generate: tabel pe luni (vizualizare, imprimare, PDF, stergere), inlocuire la regenerare, popup de imprimare cu proprietati (migrarea 107)"
+                                                   },
+                                                   {
+                                                       "version":  "1.3.1",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "foile PDF: fontul se micsoreaza cu randul cand foaia se potriveste pe pagina"
+                                                   },
+                                                   {
+                                                       "version":  "1.3.2",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "mesaj corect pentru o singura foaie stearsa pe luna"
+                                                   },
+                                                   {
+                                                       "version":  "1.4.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "tipurile de zi se adauga si se modifica intr-un popup; culoare din paleta sau cu selectorul de culori (si culori libere #rrggbb)"
+                                                   },
+                                                   {
+                                                       "version":  "1.5.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Radiera in legenda pontajului lunar: sterge zilele pontate prin clic sau tragere"
+                                                   },
+                                                   {
+                                                       "version":  "1.5.1",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Fereastra de imprimare a foilor pastreaza doar culoarea zilelor libere"
+                                                   },
+                                                   {
+                                                       "version":  "1.6.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Pontajul lunar se face numai cu cursorul (pensula si radiera): formularul Ponteaza zile a fost scos"
+                                                   },
+                                                   {
+                                                       "version":  "1.6.1",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Tooltip-ul unei sarbatori legale arata numele sarbatorii"
+                                                   },
+                                                   {
+                                                       "version":  "1.7.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Butonul Vezi descriere iconite deschide o fereastra cu detalierea simbolurilor din legenda"
+                                                   },
+                                                   {
+                                                       "version":  "1.8.0",
+                                                       "date":  "02.12.2026",
+                                                       "note":  "Export Excel al pontajului lunar, cu tipurile de zile in dreapta tabelului"
                                                    }
                                                ]
                                }

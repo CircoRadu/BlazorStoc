@@ -71,6 +71,7 @@ public static class MenuCatalog
         new("setari.dezvoltare", "Setări", "Dezvoltare", "/setari?tab=dezvoltare", "⚑", "setari-bug-raport.view"),
         new("setari.anunturi", "Setări", "Anunțuri", "/setari?tab=anunturi", "✉", "setari-anunturi.view"),
         new("setari.catalog", "Setări", "Catalog", "/setari?tab=catalog", "⊞", "setari-catalog", AdminOnly: true),
+        new("setari.firma", "Setări", "Firmă", "/setari?tab=firma", "▣", "setari-firma", AdminOnly: true),
         new("setari.module", "Setări", "Module", "/setari?tab=module", "▦", "setari-module.view"),
         new("setari.actualizare", "Setări", "Actualizare", "/setari?tab=actualizare", "↻", "setari-actualizare.view"),
         new("setari.utilizatori", "Setări", "Utilizatori", "/setari?tab=utilizatori", "♙", "utilizatori.view"),

@@ -53,7 +53,7 @@
                 var type = types.FirstOrDefault(item => item.Id == day.DayTypeId);
                 <tr @key="day.Id">
                     <td>@Date(day.Date)</td><td>@PontajRules.WeekdayName(day.Date)</td><td>@day.Name</td>
-                    <td>@if (type is not null) { <span class="pontaj-chip pontaj-color-@type.Color">@type.Code</span> <span> @type.Name</span> }</td>
+                    <td>@if (type is not null) { <span class="pontaj-chip @PontajColors.Class(type.Color)" style="@PontajColors.Style(type.Color)">@type.Code</span> <span> @type.Name</span> }</td>
                     <td>@(day.Generated ? "Generată" : "Adăugată manual")</td>
                     <td>
                         @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică ziua {Date(day.Date)}")" title="Modifică ziua" @onclick="() => Open(day)"></button> }
