@@ -1073,3 +1073,4 @@ Cerut de utilizator la 06.10.2026 (verificarea fluxului, apoi deciziile: facturi
 - Pontaj lunar: pensula si radiera (formularul "Pontează zile" scos), legenda cu descriere in fereastra, export Excel .xlsx cu tipurile de zile in dreapta, tooltip cu numele sarbatorii; foi de pontaj generate pe luni (migrarea 107), nume firma in Setari (106), culori libere la tipurile de zile.
 - PROP-0056: pagina de sectiune /sectiune/{slug} pentru Produse, Inventar, Pontaj, Administrare (clasa SectionPages); Backup: stergere automata de pe NAS cu prag propriu (migrarea 108); spatiere 2 px in meniul principal.
 - Verificari: suita completa la release (2376), browser pe instanta proprie; pachetul 0.6.36
+- 03.12.2026: Pontaj - concediu de odihna pe an (drept, report, castigate din weekend/sarbatori, efectuate, valori manuale, export Excel), zile de recuperat create din invoire, solduri pe angajat cu taburi, meniu reorganizat (migrarea 109, Pontaj 1.9.0, versiunea 0.6.37)

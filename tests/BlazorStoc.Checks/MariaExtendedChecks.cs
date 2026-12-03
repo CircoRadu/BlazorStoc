@@ -47,6 +47,7 @@ public static partial class MariaExtendedChecks
             await Section("Elcomtur: import of the backup, balances of the beneficiaries, journal", () => ElcomturAsync(configuration, admin, audit, probe));
             await Section("Elcomtur automatic import: directory, mask, firm, integrity, retention, schedule, notifications", () => ElcomturAutoAsync(configuration, admin, audit, probe));
             await Section("Pontaj sheets: generation, replacement, deletion, journal", () => PontajSheetsAsync(configuration, admin, audit, probe));
+            await Section("Pontaj leave: flags of the day types, entitlement, manual values, weekend days, balances from the leave of absence, journal", () => PontajLeaveAsync(configuration, admin, audit, probe));
             await Section("Company settings: name of the firm, default, validation, journal", () => CompanySettingsAsync(configuration, admin, audit, probe));
             await Section("Beneficiary files: free files, listing with sections, rename without extension, delete, journal", () => BeneficiaryFilesAsync(configuration, admin, audit, probe));
             await Section("User tasks: creation, access of the user, taking over, status, files, moves, alerts, warning days, deletion, journal", () => UserTasksAsync(configuration, admin, audit, probe));

@@ -2405,3 +2405,19 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .pontaj-legend-table { width:100%; border-collapse:collapse; }
 .pontaj-legend-table th, .pontaj-legend-table td { text-align:left; padding:8px 10px; vertical-align:middle; }
 .pontaj-legend-table tbody tr { border-top:1px solid var(--line); }
+
+/* Pontaj: soldurile pe angajat (tile-uri, rezumat, concediu) and the flags of the day types. */
+.pontaj-balance-tile.warn { border-color:var(--c-a63a32); }
+.pontaj-balance-tile .dash-tile-body p { margin:4px 0 0; }
+.pontaj-leave-table { width:100%; border-collapse:collapse; }
+.pontaj-leave-table th, .pontaj-leave-table td { padding:9px 14px; text-align:left; vertical-align:middle; }
+.pontaj-leave-table td.number { text-align:right; white-space:nowrap; }
+.pontaj-leave-table tbody tr { border-top:1px solid var(--line); }
+.pontaj-leave-table tr.total th, .pontaj-leave-table tr.total td { font-weight:650; }
+.pontaj-tab-actions { margin:0 0 12px; }
+.pontaj-type-flags { display:grid; gap:12px; margin:16px 0 4px; }
+.pontaj-type-flag { display:flex; align-items:flex-start; gap:12px; }
+.pontaj-type-flag > span { display:flex; flex-direction:column; gap:2px; }
+
+/* Pontaj lunar: the short name of the weekday above the day number in the header of the grid. */
+.pontaj-grid th .pontaj-weekday { display:block; font-size:10px; font-weight:500; letter-spacing:0; text-transform:none; line-height:1.2; opacity:.8; }

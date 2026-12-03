@@ -16,6 +16,7 @@ public static class PontajModuleChecks
         Balances(check);
         Employees(check);
         Sheets(check);
+        Leave(check);
         Wiring(check);
         return Task.CompletedTask;
     }
@@ -85,6 +86,7 @@ public static class PontajModuleChecks
         check(Pages(writer.Write([sheet, sheet with { Id = 2, Number = 6 }], PontajPrintOptions.Default)) == 2 && Pages(writer.Write([sheet], landscape)) >= 3 * 2, "Pontaj: a sheet that does not fit at 100% continues on the next page (landscape A5, tall rows)");
         check(PontajPrintOptions.From("x", "A3", "?", null, "?", 99, null) == PontajPrintOptions.Default with { Copies = PontajPrintOptions.MaximumCopies }, "Pontaj: unknown print properties fall back to the defaults and the copies are limited");
         check(PontajColors.IsValid("verde") && PontajColors.IsValid("#0E7490") && !PontajColors.IsValid("#12345") && !PontajColors.IsValid("roz") && PontajColors.Normalize("#0E7490") == "#0e7490" && PontajColors.Class("#0e7490") == "" && PontajColors.Class("verde") == "pontaj-color-verde" && PontajColors.Style("verde") is null && PontajColors.Style("#ff0000") == "background:rgb(255,217,217);color:rgb(153,0,0)", "Pontaj: a colour of a type of day is a named one or a free #rrggbb, painted by a class or by a tint of it");
+        check(Enumerable.Range(7, 7).Select(day => PontajRules.WeekdayShort(new DateOnly(2026, 12, day))).SequenceEqual(["L", "M", "Mi", "J", "V", "S", "D"]), "Pontaj: the grid header shows L, M, Mi, J, V, S, D above the days");
         check(PontajRules.MonthName(12) == "Decembrie" && PontajRules.WeekdayName(new DateOnly(2026, 12, 5)) == "Sâmbătă", "Pontaj: the names of the months and of the days start with a capital letter");
         check(CompanySettingsRules.Initial("SC Firma SRL") == 'F' && CompanySettingsRules.Initial("S.C. electric standard prest S.R.L.") == 'E' && CompanySettingsRules.Initial("  Alfa SC ") == 'A' && CompanySettingsRules.Initial("SRL") == 'S' && CompanySettingsRules.Initial("PFA Ionescu") == 'I' && CompanySettingsRules.Initial("") == '?', "Company: the letter of the brand skips the legal forms (SC, SRL, SA, PFA ...)");
         check(CompanySettingsRules.DisplayName("SC ELECTRIC STANDARD PREST SRL") == "ELECTRIC STANDARD PREST" && CompanySettingsRules.DisplayName("S.C. Alfa S.R.L.") == "Alfa" && CompanySettingsRules.DisplayName("SRL") == "SRL" && CompanySettingsRules.DisplayName("Delta PFA Sud") == "Delta Sud", "Company: the brand shows the name without the legal forms (SC, SRL, PFA ...)");
@@ -105,6 +107,68 @@ public static class PontajModuleChecks
               && legend.Any(cell => cell.text.StartsWith("Concediu de odihnă — ")),
             "Pontaj Excel: the grid has the employee and the coded days, the total hours, two empty columns and then the types of day with symbol, colour and explanation");
         check(PontajColors.Tint("#ff0000") == ("FFD9D9", "990000") && PontajColors.Tint("verde").Background.Length == 6, "Pontaj Excel: the cells take the tint and the text colour of the type of day");
+    }
+
+    private static void Leave(Action<bool, string> check)
+    {
+        PontajEmployee Person(int id, string last, DateOnly? hired = null, DateOnly? ended = null) => new(id, last, "X", "", 8m, hired, ended, "", true, 0);
+        // The entitlement of the year of the hire (or of the end): by the days employed, rounded up to a whole day; a full year is the annual value.
+        check(PontajLeaveRules.Prorated(21m, Person(1, "A"), 2026) == 21m && PontajLeaveRules.Prorated(21m, Person(1, "A", new DateOnly(2026, 7, 1)), 2026) == 11m
+              && PontajLeaveRules.Prorated(21m, Person(1, "A", null, new DateOnly(2026, 3, 31)), 2026) == 6m && PontajLeaveRules.Prorated(21m, Person(1, "A", new DateOnly(2026, 12, 15)), 2026) == 1m
+              && PontajLeaveRules.Prorated(21m, Person(1, "A", new DateOnly(2027, 1, 1)), 2026) == 0m && PontajLeaveRules.Prorated(21m, Person(1, "A", new DateOnly(2020, 5, 5)), 2026) == 21m,
+            "Pontaj leave: the entitlement of the year of the hire or of the end is proportional to the days employed, rounded up; a full year is the annual value");
+        // Periods of leave: Friday and Monday are one period (the weekend between them is not counted), Wednesday is another.
+        bool Off(DateOnly date) => PontajRules.IsWeekend(date);
+        var periods = PontajLeaveRules.Intervals([new DateOnly(2026, 8, 17), new DateOnly(2026, 8, 14), new DateOnly(2026, 8, 19)], Off);
+        check(periods.Count == 2 && periods[0].From == new DateOnly(2026, 8, 14) && periods[0].To == new DateOnly(2026, 8, 17) && periods[0].Days == 2 && periods[1].From == periods[1].To && periods[1].Days == 1
+              && periods[0].Text == "14.08.2026 – 17.08.2026" && periods[1].Text == "19.08.2026" && PontajLeaveRules.Intervals([], Off).Count == 0,
+            "Pontaj leave: consecutive working days form one period (a weekend between two days does not break it) and the weekend is not counted");
+
+        var worked = new PontajDayType(1, "Zi lucrată", "L", "verde", PontajHoursModes.Worked, 1, true, true);
+        var rest = new PontajDayType(2, "Concediu de odihnă", "CO", "albastru", PontajHoursModes.WholeDay, 2, true, true, ConsumesLeave: true);
+        var absence = new PontajDayType(3, "Învoire", "I", "galben", PontajHoursModes.WholeDay, 3, true, true, CreatesRecovery: true);
+        var types = new[] { worked, rest, absence };
+        var calendar = new Dictionary<DateOnly, string> { [new DateOnly(2025, 12, 1)] = "Ziua Națională a României", [new DateOnly(2026, 1, 1)] = "Anul Nou" };
+        var ana = Person(1, "Ana");
+        var bob = Person(2, "Bob");
+        var cara = Person(3, "Cara");
+        var dan = Person(4, "Dan");
+        var rows = new Dictionary<(int, int), PontajLeaveRow>
+        {
+            [(1, 2025)] = new(21m, 0m, null), [(1, 2026)] = new(21m, 2m, null),
+            [(2, 2024)] = new(21m, 0m, null), [(2, 2025)] = new(21m, 0m, null), [(2, 2026)] = new(21m, 0m, null),
+            [(3, 2025)] = new(21m, 30m, null), [(3, 2026)] = new(21m, 0m, null),
+            [(4, 2026)] = new(21m, 0m, 5m)
+        };
+        var days = new List<PontajDay>();
+        var id = 0;
+        void Day(int employee, DateOnly date, int type, decimal hours) => days.Add(new PontajDay(++id, employee, date, type, hours, ""));
+        for (var day = 1; day <= 5; day++) Day(1, new DateOnly(2025, 12, day), 2, 0m);        // 1 December is a holiday: 4 days count
+        Day(1, new DateOnly(2026, 2, 2), 2, 0m); Day(1, new DateOnly(2026, 2, 3), 2, 0m);
+        Day(1, new DateOnly(2026, 3, 7), 1, 8m);                                               // Saturday worked: +1
+        Day(1, new DateOnly(2026, 3, 8), 1, 8m);                                               // Sunday worked, paid instead: 0
+        Day(1, new DateOnly(2026, 1, 1), 1, 8m);                                               // holiday worked, used to recover a day: 0
+        Day(1, new DateOnly(2026, 3, 9), 1, 8m);                                               // an ordinary Monday: nothing
+        Day(1, new DateOnly(2026, 3, 14), 1, 0m);                                              // Saturday with no hours: nothing
+        Day(1, new DateOnly(2026, 3, 10), 3, 0m);                                              // leave of absence: not a leave day
+        var recovered = new PontajBalance(1, 1, PontajBalanceKinds.ToRecover, new DateOnly(2025, 11, 3), 8m, PontajBalanceKinds.Closed, "", null, [new PontajSettlement(1, 1, new DateOnly(2026, 1, 1), 8m, "")]);
+        var excluded = new HashSet<(int, DateOnly)> { (1, new DateOnly(2026, 3, 8)) };
+        var result = PontajLeaveRules.Summarize([ana, bob, cara, dan], 2026, rows, days, types, calendar, excluded, [recovered]);
+        var a = result[0];
+        check(a.PontajUsed == 2m && a.ManualUsed == 2m && a.Used == 4m && a.Carried == 17m && a.Earned == 1m && a.Total == 39m && a.Remaining == 35m && a.CarriedRemaining == 13m
+              && a.Intervals.Count == 1 && a.Intervals[0].Days == 2 && a.EarnedDays.Count == 3 && a.EarnedDays.Count(item => item.Counts) == 1
+              && a.EarnedDays.Single(item => item.Date == new DateOnly(2026, 1, 1)).UsedForRecovery && a.EarnedDays.Single(item => item.Date == new DateOnly(2026, 3, 8)).Excluded
+              && a.EarnedDays.Single(item => item.Date == new DateOnly(2026, 3, 7)).Reason == "Sâmbătă" && a.EarnedDays.Single(item => item.Date == new DateOnly(2026, 1, 1)).Reason == "Anul Nou",
+            "Pontaj leave: remaining = entitlement + carried + earned − taken (timesheet and manual); a holiday of the calendar is not a leave day; days paid or used to recover earn nothing");
+        check(result[1].Carried == 21m && result[1].Remaining == 42m && result[2].Carried == 0m && result[2].Remaining == 21m && result[3].Carried == 5m && result[3].CarriedManual && result[3].Remaining == 26m,
+            "Pontaj leave: only the unused days of the previous year are carried (a carried day not used expires after one year), never below zero, and a manual carry-over wins");
+        // The day types: a recovery type opens balances, the leave type consumes; the Excel export has one row per employee.
+        var excel = PontajLeaveExcel.Build(2026, result);
+        using var stream = new MemoryStream(excel);
+        var grid = BlazorStoc.Services.XlsxReader.Read(stream).Sheet("Concedii");
+        var rowOfAna = grid is null ? 0 : Enumerable.Range(1, grid.LastRow).FirstOrDefault(row => grid.Text(row, 1) == "Ana X");
+        check(grid is not null && rowOfAna > 0 && grid.Text(3, 9) == "Rămase" && grid.Number(rowOfAna, 9) == 35d && grid.Number(rowOfAna, 4) == 17d && grid.Text(rowOfAna, 10).Contains("02.02.2026 – 03.02.2026 (2)"),
+            "Pontaj leave Excel: one row per employee with entitlement, carried, earned, taken, remaining and the periods of leave");
     }
 
     private static void Wiring(Action<bool, string> check)

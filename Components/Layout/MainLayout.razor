@@ -90,13 +90,9 @@
                 <Header><span>◷</span> Pontaj @if (Modules.IsTestView(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)) { <span class="test-badge" title="Modul în test view: vizibil doar dezvoltatorilor">TEST</span> }</Header>
                 <ChildContent>
                     <NavLink href="/pontaj" Match="NavLinkMatch.All">Pontaj lunar</NavLink>
-                    <NavLink href="/pontaj/solduri/de-recuperat" Match="NavLinkMatch.Prefix">Solduri · De recuperat</NavLink>
-                    <NavLink href="/pontaj/solduri/lucrat-in-plus" Match="NavLinkMatch.Prefix">Solduri · Lucrat în plus</NavLink>
-                    <NavLink href="/pontaj/solduri/sold" Match="NavLinkMatch.Prefix">Solduri · Sold pe angajat</NavLink>
+                    <NavLink href="/pontaj/solduri" Match="NavLinkMatch.Prefix">Sold angajat</NavLink>
                     <NavLink href="/pontaj/foi" Match="NavLinkMatch.Prefix">Foi de pontaj</NavLink>
-                    <NavLink href="/pontaj/angajati" Match="NavLinkMatch.Prefix">Nomenclator · Angajați</NavLink>
-                    <NavLink href="/pontaj/tipuri-zile" Match="NavLinkMatch.Prefix">Nomenclator · Tipuri de zile</NavLink>
-                    <NavLink href="/pontaj/zile-nelucratoare" Match="NavLinkMatch.Prefix">Nomenclator · Zile nelucrătoare</NavLink>
+                    <NavLink href="@SectionPages.HrefOf("pontaj-nomenclatoare")" Match="NavLinkMatch.Prefix" class="@(pontajNomenclature ? "active" : null)">Nomenclatoare</NavLink>
                 </ChildContent>
             </CollapsibleSection></Authorized></AuthorizeView>
             }
@@ -163,7 +159,7 @@
 @code {
     private IReadOnlyList<BlazorStoc.Services.ProductGroup> groups = Array.Empty<BlazorStoc.Services.ProductGroup>();
     private List<string> categories = [];
-    private bool productSection, administrationSection, administrationExpanded, inventorySection, inventoryExpanded, pontajSection, pontajExpanded, productsMenuSection, productsExpanded, onStockPage, onInvoicePickupPage, onRestorePage, onWaitingPage;
+    private bool productSection, administrationSection, administrationExpanded, inventorySection, inventoryExpanded, pontajSection, pontajExpanded, pontajNomenclature, productsMenuSection, productsExpanded, onStockPage, onInvoicePickupPage, onRestorePage, onWaitingPage;
     private string selectedCategory = "", selectedSubcategory = "";
     private int? productPageId;
     private Product? openedProduct;
@@ -305,7 +301,9 @@
         onInvoicePickupPage = uri.AbsolutePath.StartsWith("/produse/preluare-factura", StringComparison.OrdinalIgnoreCase);
         inventorySection = uri.AbsolutePath.StartsWith("/inventar", StringComparison.OrdinalIgnoreCase) || sectionSlug == "inventar";
         if (inventorySection) inventoryExpanded = true;
-        pontajSection = uri.AbsolutePath.StartsWith("/pontaj", StringComparison.OrdinalIgnoreCase) || sectionSlug == "pontaj";
+        pontajSection = uri.AbsolutePath.StartsWith("/pontaj", StringComparison.OrdinalIgnoreCase) || sectionSlug.StartsWith("pontaj", StringComparison.Ordinal);
+        pontajNomenclature = uri.AbsolutePath.StartsWith("/pontaj/angajati", StringComparison.OrdinalIgnoreCase) || uri.AbsolutePath.StartsWith("/pontaj/tipuri-zile", StringComparison.OrdinalIgnoreCase) ||
+            uri.AbsolutePath.StartsWith("/pontaj/zile-nelucratoare", StringComparison.OrdinalIgnoreCase);
         if (pontajSection) pontajExpanded = true;
         onRestorePage = uri.AbsolutePath.StartsWith("/setari", StringComparison.OrdinalIgnoreCase);
         onWaitingPage = uri.AbsolutePath.StartsWith(MaintenanceSupport.WaitingPath, StringComparison.OrdinalIgnoreCase);

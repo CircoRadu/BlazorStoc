@@ -138,6 +138,13 @@ public static class AuditActions
     public const string PontajSheetDeleted = "Foaie de pontaj ștearsă";
     public const string PontajSheetMonthDeleted = "Foi de pontaj șterse pe lună";
     public const string PontajSheetsPrinted = "Foi de pontaj tipărite";
+    public const string PontajLeaveExported = "Concedii pontaj exportate Excel";
+    public const string PontajLeaveEntitlementSet = "Zile de concediu pe an stabilite";
+    public const string PontajLeaveManualSet = "Zile de concediu introduse manual";
+    public const string PontajLeaveExcluded = "Zi lucrată marcată plătită, nu compensată";
+    public const string PontajLeaveIncluded = "Zi lucrată marcată compensată cu zi de concediu";
+    public const string PontajRecoveryFromTimesheet = "Zi de recuperat creată din pontaj";
+    public const string PontajRecoveryFromTimesheetRemoved = "Zi de recuperat anulată din pontaj";
     // Expiry notifications: each operation names exactly what happened.
     public const string CreateNotificationTemplate = "Adăugare șablon notificare";
     public const string EditNotificationTemplate = "Modificare șablon notificare";

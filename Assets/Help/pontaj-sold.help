@@ -1,17 +1,20 @@
-# Sold pe angajat
-Ruta: /pontaj/solduri/sold
-Cautare: pontaj sold angajat net ore lucrate in plus de recuperat
+# Sold angajat
+Ruta: /pontaj/solduri
+Cautare: pontaj sold angajat net ore lucrate in plus de recuperat concediu fosti angajati
 
-Soldul global al fiecărui angajat, din toate lunile: orele lucrate în plus minus orele de recuperat.
+Pagina de pornire a soldurilor: un tile pentru fiecare angajat activ și, dedesubt, tabelul foștilor angajați.
 
 ## Elemente
 ### Pagina
-- Caută | câmp | Caută după numele angajatului.
-- Afișează | listă | Doar angajații cu sold sau toți angajații activi.
-- De recuperat | coloană | Orele din zilele de recuperat deschise.
-- Lucrat în plus | coloană | Orele din zilele lucrate în plus deschise.
-- Sold net | coloană | Lucrat în plus minus de recuperat; plus înseamnă timp liber datorat angajatului.
+- Caută | câmp | Caută după numele sau funcția angajatului, în ambele secțiuni.
+- Export Excel concedii | buton | Descarcă tabelul cu concediul tuturor angajaților pe anul curent: drept, reportate, câștigate, efectuate, rămase și perioadele de concediu.
+### Angajați activi
+- Tile angajat | tile | Arată numele, funcția, soldul net (lucrat în plus minus de recuperat) și concediul rămas; devine roșu când soldul sau concediul sunt negative. Apasă-l ca să deschizi soldurile angajatului.
+### Foști angajați
+- Tabel | tabel | Angajații dezactivați sau cu data încetării trecută, cu soldurile rămase; antetele ordonează tabelul.
+- Deschide soldurile angajatului | iconita:view | Deschide pagina de solduri a fostului angajat.
 
 ## Flux: Cum văd soldul unui angajat
-1. Caută angajatul după nume.
-2. Citește soldul net; deschide „De recuperat” sau „Lucrat în plus” ca să vezi zilele din spatele lui.
+1. Caută angajatul după nume sau găsește-i tile-ul.
+2. Citește soldul net și concediul rămas de pe tile.
+3. Apasă tile-ul ca să vezi zilele de recuperat, zilele lucrate în plus și concediul.

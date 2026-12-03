@@ -14,7 +14,7 @@ public static class HelpChecks
     // Pages that have no window of their own to describe: redirects, the error page and the waiting page of a backup.
     private static readonly HashSet<string> Exempt = new(StringComparer.OrdinalIgnoreCase)
     {
-        "/Error", "/intretinere", "/miscari/{}", "/observatii/{}", "/utilizatori"
+        "/Error", "/intretinere", "/miscari/{}", "/observatii/{}", "/utilizatori", "/pontaj/solduri/de-recuperat", "/pontaj/solduri/lucrat-in-plus", "/pontaj/solduri/sold"
     };
 
     // Windows whose topic is still to be written. Empty now: every page has its topic. A new page may be listed here only for the time between adding it and writing
@@ -232,7 +232,7 @@ public static class HelpChecks
         // New 16.11.2026: the view window of a stock movement; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "produse-miscare-vizualizare",
         // New 29.11.2026 (modulul Pontaj): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
-        "pontaj-lunar", "pontaj-solduri-de-recuperat", "pontaj-solduri-lucrat-in-plus", "pontaj-sold", "pontaj-foi", "pontaj-foaie-vizualizare", "pontaj-foi-tiparire", "pontaj-tip-zi-formular", "sectiune-dashboard", "pontaj-legenda", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
+        "pontaj-lunar", "pontaj-sold-angajat", "pontaj-sold", "pontaj-foi", "pontaj-foaie-vizualizare", "pontaj-foi-tiparire", "pontaj-tip-zi-formular", "sectiune-dashboard", "pontaj-legenda", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
         // New 07.11.2026: the popup of the menu entry "Raporteaza o eroare"; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "raportare-eroare",
         // New 07.11.2026: the tab "Componente mentenanta" of the Nomenclator; the picture is made on request (docs/HELP_DE_REGENERAT.md).

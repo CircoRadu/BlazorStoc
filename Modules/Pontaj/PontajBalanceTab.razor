@@ -1,19 +1,9 @@
-@page "/pontaj/solduri/de-recuperat"
-@page "/pontaj/solduri/lucrat-in-plus"
 @namespace BlazorStoc.Components.Pages
-@attribute [Authorize(Policy = "perm:pontaj.view")]
-@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
-@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using BlazorStoc.Modules.Pontaj
 @inherits PontajPageBase
-@inject NavigationManager Navigation
-<PageBoundary>
 
-<PageTitle>@Title · BlazorStoc</PageTitle>
-<div class="page-heading">
-    <div><p class="eyebrow">PONTAJ · SOLDURI</p><h1>@Title</h1><p class="muted">@Description</p></div>
-    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || panel != Panel.None)" @onclick="OpenAdd">+ Adaugă @(isRecover ? "zile de recuperat" : "zile lucrate în plus")</button> }</div>
-</div>
+<p class="muted">@Description</p>
+<div class="pontaj-tab-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || panel != Panel.None)" @onclick="OpenAdd">+ Adaugă @(isRecover ? "zile de recuperat" : "zile lucrate în plus")</button> }</div>
 @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 @if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
 
@@ -23,7 +13,6 @@
         <div class="catalog-heading"><h2>@(panel == Panel.Add ? "Adaugă" : "Modifică")</h2><small>@(panel == Panel.Add ? "Pentru o perioadă se creează câte o înregistrare pe zi" : "Se pot modifica doar înregistrările deschise")</small></div>
         <div class="catalog-body">
             <div class="pontaj-form">
-                <label>Angajat<select @bind="formEmployee" disabled="@(panel == Panel.Edit)" aria-label="Angajat"><option value="0">Alege angajatul</option>@foreach (var employee in employees.Where(item => item.Active || item.Id == formEmployee)) { <option value="@employee.Id">@employee.FullName</option> }</select></label>
                 <label>@(panel == Panel.Add ? "De la" : "Data")<input type="date" @bind="formFrom" aria-label="Data de început" /></label>
                 @if (panel == Panel.Add) { <label>Până la<input type="date" @bind="formTo" aria-label="Data de sfârșit" /></label> }
                 <label>Ore pe zi<input type="number" step="0.25" min="0.25" max="24" @bind="formHours" aria-label="Ore pe zi" /></label>
@@ -82,7 +71,6 @@ else if (panel == Panel.Link && target is not null)
     <div class="catalog-heading"><h2>@Title <span class="count-badge">@Filtered.Count</span></h2>
         <small>Deschis: @PontajRules.HoursText(Filtered.Where(item => item.IsOpen).Sum(item => item.Hours), 8m)</small></div>
     <div class="filters">
-        <label>Angajat<select aria-label="Filtru angajat" @bind="filterEmployee"><option value="0">Toți angajații</option>@foreach (var employee in employees) { <option value="@employee.Id">@employee.FullName</option> }</select></label>
         <label>Stare<select aria-label="Filtru stare" @bind="filterState"><option value="">Toate</option><option value="@PontajBalanceKinds.Open">Deschis</option><option value="@PontajBalanceKinds.Closed">@(isRecover ? "Recuperat" : "Compensat")</option></select></label>
     </div>
     @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă înregistrările</h3></div> }
@@ -90,15 +78,15 @@ else if (panel == Panel.Link && target is not null)
     else
     {
         <Paged Items="Filtered" Id="@($"pontaj-balances-{kind}-size")" Context="rows">
-            <div class="table-scroll"><table><thead><tr><th>ANGAJAT</th><th>DATA</th><th class="number">ORE</th><th>STARE</th><th>@(isRecover ? "RECUPERARE" : "COMPENSARE")</th><th>DESCRIERE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            <div class="table-scroll"><table><thead><tr><th>DATA</th><th class="number">ORE</th><th>STARE</th><th>@(isRecover ? "RECUPERARE" : "COMPENSARE")</th><th>DESCRIERE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var item in rows)
             {
                 <tr @key="item.Id">
-                    <td>@EmployeeName(item.EmployeeId)</td><td>@Date(item.Date) <small>@PontajRules.WeekdayName(item.Date)</small></td>
+                    <td>@Date(item.Date) <small>@PontajRules.WeekdayName(item.Date)</small></td>
                     <td class="number">@Hours(item.Hours) h <small>(@PontajRules.HoursText(item.Hours, NormOf(item.EmployeeId)))</small></td>
                     <td><span class="pontaj-chip @(item.IsOpen ? "pontaj-color-galben" : "pontaj-color-verde")">@PontajBalanceKinds.StateLabel(item.Kind, item.State)</span></td>
                     <td>@if (item.Settlements.Count > 0) { @string.Join(", ", item.Settlements.Select(settlement => $"{Date(settlement.Date)} ({Hours(settlement.Hours)} h)")) } else if (item.LinkedId is not null) { <span>Legat de o zi @(isRecover ? "lucrată în plus" : "de recuperat")</span> }</td>
-                    <td>@item.Description</td>
+                    <td>@item.Description@if (item.SourceDate is not null) { <small class="muted"> · din pontaj</small> }</td>
                     <td>
                         @if (CanEdit && item.IsOpen)
                         {
@@ -122,9 +110,11 @@ else if (panel == Panel.Link && target is not null)
                               ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem" Confirmed="DeleteAsync" Cancelled="CancelDelete" />
 }
 
-</PageBoundary>
 
 @code {
+    [Parameter, EditorRequired] public int EmployeeId { get; set; }
+    [Parameter, EditorRequired] public string Kind { get; set; } = PontajBalanceKinds.ToRecover;
+
     private enum Panel { None, Add, Edit, Settle, Link }
     private sealed class SettleRow { public DateTime? Date { get; set; } = DateTime.Today; public decimal Hours { get; set; } = 8m; }
 
@@ -134,8 +124,8 @@ else if (panel == Panel.Link && target is not null)
     private readonly List<SettleRow> settleRows = [];
     private PontajBalance? target, deleting;
     private Panel panel;
-    private string kind = PontajBalanceKinds.ToRecover;
-    private int formEmployee, linkId, filterEmployee;
+    private string kind => Kind;
+    private int linkId;
     private DateTime? formFrom = DateTime.Today, formTo = DateTime.Today;
     private decimal formHours = 8m;
     private string formDescription = "", filterState = "";
@@ -146,17 +136,11 @@ else if (panel == Panel.Link && target is not null)
         ? "Zile în care angajatul nu a lucrat și care sunt propuse pentru recuperare. Marchează-le ca recuperate cu data sau datele recuperării."
         : "Zile lucrate peste normă (fără plată). Se compensează numai prin zile libere: marchează-le ca compensate cu data sau datele zilelor libere, sau leagă-le de o zi de recuperat.";
 
-    private IReadOnlyList<PontajBalance> Filtered => [.. all.Where(item => item.Kind == kind && (filterEmployee == 0 || item.EmployeeId == filterEmployee) && (filterState == "" || item.State == filterState))
+    private IReadOnlyList<PontajBalance> Filtered => [.. all.Where(item => item.Kind == kind && item.EmployeeId == EmployeeId && (filterState == "" || item.State == filterState))
         .OrderByDescending(item => item.IsOpen).ThenBy(item => item.Date)];
 
     private string EmployeeName(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.FullName ?? "?";
     private decimal NormOf(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.NormHours ?? 8m;
-
-    protected override void OnParametersSet()
-    {
-        var newKind = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath.EndsWith("lucrat-in-plus", StringComparison.OrdinalIgnoreCase) ? PontajBalanceKinds.ExtraWorked : PontajBalanceKinds.ToRecover;
-        if (newKind != kind) { kind = newKind; panel = Panel.None; filterEmployee = 0; filterState = ""; }
-    }
 
     protected override async Task LoadAsync()
     {
@@ -169,14 +153,14 @@ else if (panel == Panel.Link && target is not null)
     private void OpenAdd()
     {
         Problem = null; Notice = null;
-        formEmployee = filterEmployee; formFrom = formTo = DateTime.Today; formHours = employees.FirstOrDefault(employee => employee.Id == filterEmployee)?.NormHours ?? 8m; formDescription = "";
+        formFrom = formTo = DateTime.Today; formHours = employees.FirstOrDefault(employee => employee.Id == EmployeeId)?.NormHours ?? 8m; formDescription = "";
         panel = Panel.Add;
     }
 
     private void OpenEdit(PontajBalance item)
     {
         Problem = null; Notice = null;
-        target = item; formEmployee = item.EmployeeId; formFrom = item.Date.ToDateTime(TimeOnly.MinValue); formHours = item.Hours; formDescription = item.Description;
+        target = item; formFrom = item.Date.ToDateTime(TimeOnly.MinValue); formHours = item.Hours; formDescription = item.Description;
         panel = Panel.Edit;
     }
 
@@ -207,10 +191,9 @@ else if (panel == Panel.Link && target is not null)
             ok = await RunAsync(() => Repository.UpdateBalanceAsync(target, DateOnly.FromDateTime(from), formHours, formDescription), "Înregistrarea a fost salvată.", reload: true);
         else
         {
-            if (formEmployee == 0) { Problem = "Alege angajatul."; return; }
             var to = DateOnly.FromDateTime(formTo ?? from);
             var count = 0;
-            ok = await RunAsync(async () => count = await Repository.AddBalanceAsync(formEmployee, kind, DateOnly.FromDateTime(from), to, formHours, formDescription), reload: true);
+            ok = await RunAsync(async () => count = await Repository.AddBalanceAsync(EmployeeId, kind, DateOnly.FromDateTime(from), to, formHours, formDescription), reload: true);
             if (ok) Notice = count == 1 ? "A fost adăugată o zi." : $"Au fost adăugate {count} zile.";
         }
         if (ok) ClosePanel();

@@ -33,6 +33,10 @@
                 <label>Cod scurt<input id="pontaj-type-code" @bind="form.Code" maxlength="10" aria-label="Cod scurt" /></label>
                 <label class="wide">Comportament pentru ore<select id="pontaj-type-mode" @bind="form.Mode" aria-label="Comportament pentru ore">@foreach (var mode in PontajHoursModes.All) { <option value="@mode.Value">@mode.Label</option> }</select></label>
             </div>
+            <div class="pontaj-type-flags">
+                <div class="pontaj-type-flag"><ToggleSwitch @bind-Value="form.ConsumesLeave" AriaLabel="Se scade din concediul de odihnă" /><span><strong>Se scade din concediul de odihnă</strong><small class="muted">Zilele lucrătoare pontate cu acest tip se scad din zilele de concediu ale angajatului.</small></span></div>
+                <div class="pontaj-type-flag"><ToggleSwitch @bind-Value="form.CreatesRecovery" AriaLabel="Creează zi de recuperat" /><span><strong>Creează zi de recuperat</strong><small class="muted">O zi pontată cu acest tip (de exemplu învoire) se trece în soldul angajatului ca zi de recuperat.</small></span></div>
+            </div>
             <p class="pontaj-type-label"><strong>Culoare</strong> <span class="muted">Alege din paletă sau cu selectorul de culori.</span></p>
             <div class="pontaj-palette" role="group" aria-label="Paleta de culori">
                 @foreach (var item in PontajColors.Palette)
@@ -62,11 +66,12 @@
     else if (types.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există tipuri de zile</h3><p>Folosește „Adaugă tipurile uzuale lipsă” pentru lista din legislația muncii.</p></div> }
     else
     {
-        <div class="table-scroll"><table><thead><tr><th>COD</th><th>DENUMIRE</th><th>COMPORTAMENT PENTRU ORE</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        <div class="table-scroll"><table><thead><tr><th>COD</th><th>DENUMIRE</th><th>COMPORTAMENT PENTRU ORE</th><th>SE SCADE DIN CONCEDIU</th><th>CREEAZĂ ZI DE RECUPERAT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var type in types)
         {
             <tr @key="type.Id">
                 <td><span class="pontaj-chip @PontajColors.Class(type.Color)" style="@PontajColors.Style(type.Color)">@type.Code</span></td><td>@type.Name</td><td>@PontajHoursModes.Label(type.HoursMode)</td>
+                <td>@(type.ConsumesLeave ? "Da" : "–")</td><td>@(type.CreatesRecovery ? "Da" : "–")</td>
                 <td><ToggleSwitch Compact="true" Value="type.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {type.Name}")" ValueChanged="value => ToggleAsync(type, value)" /></td>
                 <td>
                     @if (CanEdit)
@@ -102,6 +107,8 @@
         public string Code { get; set; } = "";
         public string Color { get; set; } = "gri";
         public string Mode { get; set; } = PontajHoursModes.WholeDay;
+        public bool ConsumesLeave { get; set; }
+        public bool CreatesRecovery { get; set; }
     }
 
     private IReadOnlyList<PontajDayType> types = [];
@@ -123,7 +130,7 @@
     private void Open(PontajDayType? type)
     {
         Problem = null; Notice = null;
-        form = type is null ? new() : new() { Id = type.Id, Active = type.Active, Name = type.Name, Code = type.Code, Color = type.Color, Mode = type.HoursMode };
+        form = type is null ? new() : new() { Id = type.Id, Active = type.Active, Name = type.Name, Code = type.Code, Color = type.Color, Mode = type.HoursMode, ConsumesLeave = type.ConsumesLeave, CreatesRecovery = type.CreatesRecovery };
         originalMode = type?.HoursMode ?? "";
         usedDays = 0;
         editing = true;
@@ -138,7 +145,7 @@
     private async Task SaveAsync()
     {
         var wasNew = form.Id == 0;
-        var type = new PontajDayType(form.Id, form.Name, form.Code, form.Color, form.Mode, 0, false, form.Active);
+        var type = new PontajDayType(form.Id, form.Name, form.Code, form.Color, form.Mode, 0, false, form.Active, form.ConsumesLeave, form.CreatesRecovery);
         if (await RunAsync(() => Repository.SaveDayTypeAsync(type), wasNew ? "Tipul de zi a fost adăugat." : "Tipul de zi a fost salvat.", reload: true)) editing = false;
     }
 

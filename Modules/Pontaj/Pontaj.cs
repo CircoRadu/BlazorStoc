@@ -105,14 +105,15 @@ public sealed record PontajEmployee(int Id, string LastName, string FirstName, s
     public bool IsEmployedOn(DateOnly date) => (HireDate is null || HireDate <= date) && (EndDate is null || EndDate >= date);
 }
 
-public sealed record PontajDayType(int Id, string Name, string Code, string Color, string HoursMode, int SortOrder, bool IsCommon, bool Active);
+/// <summary>ConsumesLeave: the day counts against the annual leave of rest. CreatesRecovery: a day timed with the type opens a balance to recover (the leave of absence).</summary>
+public sealed record PontajDayType(int Id, string Name, string Code, string Color, string HoursMode, int SortOrder, bool IsCommon, bool Active, bool ConsumesLeave = false, bool CreatesRecovery = false);
 
 public sealed record PontajDay(int Id, int EmployeeId, DateOnly Date, int DayTypeId, decimal Hours, string Notes);
 
 public sealed record PontajSettlement(int Id, int BalanceId, DateOnly Date, decimal Hours, string Description);
 
 public sealed record PontajBalance(int Id, int EmployeeId, string Kind, DateOnly Date, decimal Hours, string State, string Description, int? LinkedId,
-    IReadOnlyList<PontajSettlement> Settlements)
+    IReadOnlyList<PontajSettlement> Settlements, DateOnly? SourceDate = null)
 {
     public bool IsOpen => State == PontajBalanceKinds.Open;
 }
@@ -198,6 +199,12 @@ public static class PontajRules
     public static string DisplayDate(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 
     // The names of the days and of the months start with a capital letter (Luni, Decembrie) wherever the module shows them.
+    /// <summary>The short name of the day for the header of the month grid: L, M, Mi, J, V, S, D.</summary>
+    public static string WeekdayShort(DateOnly date) => date.DayOfWeek switch
+    {
+        DayOfWeek.Monday => "L", DayOfWeek.Tuesday => "M", DayOfWeek.Wednesday => "Mi", DayOfWeek.Thursday => "J", DayOfWeek.Friday => "V", DayOfWeek.Saturday => "S", _ => "D"
+    };
+
     public static string WeekdayName(DateOnly date) => Capitalized(CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetDayName(date.DayOfWeek));
 
     public static string MonthName(int month) => Capitalized(CultureInfo.GetCultureInfo("ro-RO").DateTimeFormat.GetMonthName(month));
@@ -294,6 +301,13 @@ public interface IPontajRepository
     Task SettleBalanceAsync(PontajBalance balance, IReadOnlyList<(DateOnly Date, decimal Hours)> dates, string description, CancellationToken cancellationToken = default);
     Task ReopenBalanceAsync(PontajBalance balance, CancellationToken cancellationToken = default);
     Task LinkBalancesAsync(PontajBalance extra, PontajBalance toRecover, CancellationToken cancellationToken = default);
+
+    // Leave of rest per calendar year
+    Task<IReadOnlyList<PontajLeaveSummary>> GetLeaveAsync(int year, int? employeeId = null, CancellationToken cancellationToken = default);
+    Task<decimal?> GetLeaveEntitlementAsync(int employeeId, int year, CancellationToken cancellationToken = default);
+    Task SaveLeaveEntitlementAsync(int employeeId, int year, decimal days, CancellationToken cancellationToken = default);
+    Task SaveLeaveManualAsync(int employeeId, int year, decimal usedDays, decimal? carriedDays, CancellationToken cancellationToken = default);
+    Task SetLeaveExcludedAsync(int employeeId, DateOnly date, bool excluded, CancellationToken cancellationToken = default);
 
     // Calendar of non-working days
     Task<IReadOnlyList<PontajCalendarDay>> GetCalendarAsync(int year, CancellationToken cancellationToken = default);

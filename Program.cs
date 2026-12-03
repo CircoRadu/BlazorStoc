@@ -262,6 +262,19 @@ app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext conte
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Concediul de odihna pe an (modulul Pontaj): the leave of every employee as an Excel workbook. Journaled (right to export).
+app.MapGet("/api/pontaj/concedii.xlsx", async (int? an, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajLeaveExported, $"Concediu de odihnă {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajLeaveExcel.BuildAsync(repository, an.Value, token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"concedii-{an}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

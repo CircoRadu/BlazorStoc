@@ -35,3 +35,17 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 5. Foi de pontaj: genereaza foi, vezi tabelul pe luni (vizualizeaza, imprima, descarca PDF, sterge foaia sau luna); in fereastra de imprimare ramane doar culoarea zilelor libere.
 6. Nomenclator · Tipuri de zile: adaugarea/modificarea se face intr-o fereastra, cu culoare din paleta sau cu selectorul de culori.
 **Rezultat:** ...
+
+## Modificari de testat (03.12.2026): concediu, solduri pe angajat, invoire
+
+**Ce s-a adaugat:** concediul de odihna pe an, soldurile pe angajat cu taburi, zilele de recuperat create din invoire, meniul Pontaj reorganizat.
+**Ce face acum:**
+1. Nomenclatoare -> Angajati: campul "Zile de concediu pe an" este obligatoriu la adaugare si modificare (fara el se afiseaza "Completeaza zilele de concediu pe an.").
+2. Nomenclatoare -> Tipuri de zile: fiecare tip are comutatoarele "Se scade din concediul de odihna" (implicit Concediu de odihna) si "Creeaza zi de recuperat" (implicit Invoire).
+3. Pontaj lunar: pontaza o zi cu "Invoire": in Sold angajat -> angajatul -> De recuperat apare o zi de recuperat de o norma, cu mentiunea "din pontaj". Schimba sau radiaza ziua: ziua de recuperat dispare. Daca a fost marcata recuperata, schimbarea ziei este refuzata cu un mesaj.
+4. Pontaj lunar: un clic pe o zi de sambata, duminica sau sarbatoare cu "Zi lucrata" o pontaza; tragerea peste astfel de zile nu le modifica.
+5. Sold angajat: tile-uri pentru angajatii activi (sold net si concediu ramas), tabel pentru fosti angajati (dezactivati sau cu data incetarii trecuta); cautarea filtreaza ambele; clic pe tile deschide pagina angajatului cu taburile Rezumat, De recuperat, Lucrat in plus, Concediu.
+6. Tab Concediu: dreptul pe an (proportional in anul angajarii), reportate din anul trecut, castigate din weekend/sarbatori, efectuate (pontaj si manual), ramase; tabelele cu perioadele de concediu si cu zilele lucrate in weekend/sarbatori (comutatorul "Compensata cu zi de concediu" o opreste pentru o zi platita); campurile manuale doar pentru anul in curs.
+7. Sold angajat -> "Export Excel concedii": se descarca tabelul concediilor pe angajati pentru anul curent.
+8. Adresele vechi Solduri (de-recuperat, lucrat-in-plus, sold) duc la lista de angajati; Nomenclatoare din meniu deschide pagina cu 3 tile-uri.
+**Rezultat:** ...

@@ -30,13 +30,15 @@ public static class SectionPages
         new("pontaj", "Pontaj",
         [
             new("Pontaj lunar", "/pontaj", "◷", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Solduri · De recuperat", "/pontaj/solduri/de-recuperat", "↺", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Solduri · Lucrat în plus", "/pontaj/solduri/lucrat-in-plus", "⊕", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Solduri · Sold pe angajat", "/pontaj/solduri/sold", "⚖", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
+            new("Sold angajat", "/pontaj/solduri", "⚖", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
             new("Foi de pontaj", "/pontaj/foi", "▤", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Nomenclator · Angajați", "/pontaj/angajati", "♙", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Nomenclator · Tipuri de zile", "/pontaj/tipuri-zile", "◧", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
-            new("Nomenclator · Zile nelucrătoare", "/pontaj/zile-nelucratoare", "☼", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)
+            new("Nomenclatoare", HrefOf("pontaj-nomenclatoare"), "☰", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)
+        ]),
+        new("pontaj-nomenclatoare", "Nomenclatoare pontaj",
+        [
+            new("Angajați", "/pontaj/angajati", "♙", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
+            new("Tipuri de zile", "/pontaj/tipuri-zile", "◧", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
+            new("Zile nelucrătoare", "/pontaj/zile-nelucratoare", "☼", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)
         ]),
         new("administrare", "Administrare", FromCatalog("Administrare"))
     ];

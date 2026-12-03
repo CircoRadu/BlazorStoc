@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.9.6",
-                                    "hash":  "c86331217be3d0624a9bef1142f3861ef3876ff69af8a46fc5c682ac522413fc",
+                                    "version":  "1.9.7",
+                                    "hash":  "11deff60be22a693631ef63038c6a10df928c5c9aa5c7333400d6250ee8e6680",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -593,6 +593,11 @@
                                                         "version":  "1.9.6",
                                                         "date":  "02.12.2026",
                                                         "note":  "Filtrul Operatie cunoaste exportul Excel al pontajului lunar"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.7",
+                                                        "date":  "03.12.2026",
+                                                        "note":  "Acțiunile noi de concediu și de zile de recuperat din pontaj în filtrul jurnalului"
                                                     }
                                                 ]
                                 },
@@ -1528,8 +1533,8 @@
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.8.0",
-                                   "hash":  "79b754d490cfffeb4a147f3c2ae7f43271f0e0f0c56600e921a54b6919cc206c",
+                                   "version":  "1.9.0",
+                                   "hash":  "c8d31ad612f583faef1cd51d04db9489970f0e48088f81618a75ecbce0e92c84",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1625,6 +1630,11 @@
                                                        "version":  "1.8.0",
                                                        "date":  "02.12.2026",
                                                        "note":  "Export Excel al pontajului lunar, cu tipurile de zile in dreapta tabelului"
+                                                   },
+                                                   {
+                                                       "version":  "1.9.0",
+                                                       "date":  "03.12.2026",
+                                                       "note":  "Concediu de odihnă pe an (drept, reportate, câștigate din weekend/sărbători, efectuate, introduse manual), zile de recuperat create din învoire, solduri pe angajat cu taburi, nomenclatoare grupate"
                                                    }
                                                ]
                                }

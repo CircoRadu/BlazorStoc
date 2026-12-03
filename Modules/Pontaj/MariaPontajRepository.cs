@@ -42,6 +42,7 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
     private static object SqlDate(DateOnly? date) => date is { } value ? value.ToDateTime(TimeOnly.MinValue) : DBNull.Value;
     private static DateOnly? ReadDate(MySqlDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : DateOnly.FromDateTime(reader.GetDateTime(ordinal));
     private static string D(DateOnly date) => PontajRules.DisplayDate(date);
+    private static string Yes(bool value) => value ? "da" : "nu";
     private static string H(decimal hours) => hours.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO"));
 
     // ---- Employees ----
@@ -122,6 +123,12 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 "SELECT EXISTS(SELECT 1 FROM pontaj_zile WHERE employee_id=@id) OR EXISTS(SELECT 1 FROM pontaj_solduri WHERE employee_id=@id)", ("@id", employee.Id)))
                 if (Convert.ToBoolean(await used.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)))
                     throw new PontajOperationException("Angajatul are zile pontate sau solduri și nu poate fi șters; dezactivează-l.");
+            // The leave data of an employee without days or balances (entitlements, manual values, days paid instead) goes with the employee.
+            foreach (var table in new[] { "pontaj_concediu_exclus", "pontaj_concediu_an" })
+            {
+                await using var leave = Command(connection, transaction, $"DELETE FROM {table} WHERE employee_id=@id", ("@id", employee.Id));
+                await leave.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await using var command = Command(connection, transaction, "DELETE FROM pontaj_angajati WHERE id=@id AND version=@v", ("@id", employee.Id), ("@v", employee.Version));
             if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1) throw new PontajOperationException(PontajRules.ConcurrentMessage);
             return true;
@@ -132,10 +139,15 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
 
     // ---- Day types ----
 
-    private const string TypeColumns = "id, name, code, color, hours_mode, sort_order, is_common, active";
+    private const string TypeColumns = "id, name, code, color, hours_mode, sort_order, is_common, active, consumes_leave, creates_recovery";
+
+    // The usual types that count against the annual leave (rest leave) and that open a balance to recover (leave of absence); used until the application has set the two flags once.
+    private static bool DefaultConsumesLeave(string code) => code == "CO";
+    private static bool DefaultCreatesRecovery(string code) => code == "I";
 
     private static PontajDayType ReadType(MySqlDataReader reader) =>
-        new(reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetInt32(5), reader.GetBoolean(6), reader.GetBoolean(7));
+        new(reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetInt32(5), reader.GetBoolean(6), reader.GetBoolean(7),
+            reader.IsDBNull(8) ? DefaultConsumesLeave(reader.GetString(2)) : reader.GetBoolean(8), reader.IsDBNull(9) ? DefaultCreatesRecovery(reader.GetString(2)) : reader.GetBoolean(9));
 
     public async Task<IReadOnlyList<PontajDayType>> GetDayTypesAsync(CancellationToken cancellationToken = default)
     {
@@ -145,7 +157,19 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         var result = new List<PontajDayType>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) result.Add(ReadType(reader));
-        if (result.Count > 0) return result;
+        if (result.Count > 0)
+        {
+            await using var pending = new MySqlCommand("SELECT COUNT(*) FROM pontaj_tipuri_zi WHERE consumes_leave IS NULL OR creates_recovery IS NULL", connection);
+            if (Convert.ToInt32(await pending.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 0) return result;
+            // The two flags of the types that existed before the leave (migration 109) are set once from the usual codes; afterwards they are the choice of the user.
+            await WriteAsync(async (write, transaction) =>
+            {
+                await using var set = Command(write, transaction, "UPDATE pontaj_tipuri_zi SET consumes_leave=COALESCE(consumes_leave, code='CO'), creates_recovery=COALESCE(creates_recovery, code='I') WHERE consumes_leave IS NULL OR creates_recovery IS NULL");
+                await set.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
+            return await GetDayTypesAsync(cancellationToken).ConfigureAwait(false);
+        }
         // First use: the register of day types starts with the usual types of the labour law (the migrator account has no data rights, so the migration cannot do it).
         await WriteAsync(async (write, transaction) => await InsertCommonAsync(write, transaction, [], cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         await using var again = new MySqlCommand($"SELECT {TypeColumns} FROM pontaj_tipuri_zi ORDER BY sort_order, id", connection);
@@ -162,8 +186,9 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         foreach (var common in CommonTypes)
         {
             await using var insert = Command(connection, transaction, """
-                INSERT IGNORE INTO pontaj_tipuri_zi (name, code, color, hours_mode, sort_order, is_common, active) VALUES (@n, @c, @col, @m, @o, 1, 1)
-                """, ("@n", common.Name), ("@c", common.Code), ("@col", common.Color), ("@m", common.Mode), ("@o", order + 1));
+                INSERT IGNORE INTO pontaj_tipuri_zi (name, code, color, hours_mode, sort_order, is_common, active, consumes_leave, creates_recovery) VALUES (@n, @c, @col, @m, @o, 1, 1, @cl, @cr)
+                """, ("@n", common.Name), ("@c", common.Code), ("@col", common.Color), ("@m", common.Mode), ("@o", order + 1),
+                ("@cl", DefaultConsumesLeave(common.Code)), ("@cr", DefaultCreatesRecovery(common.Code)));
             if (await insert.ExecuteNonQueryAsync(token).ConfigureAwait(false) == 1) { order++; added.Add(common.Name); }
         }
         return added.Count > 0;
@@ -194,8 +219,8 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 await using var next = Command(connection, transaction, "SELECT COALESCE(MAX(sort_order), 0) + 1 FROM pontaj_tipuri_zi");
                 var order = Convert.ToInt32(await next.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false));
                 await using var insert = Command(connection, transaction, """
-                    INSERT INTO pontaj_tipuri_zi (name, code, color, hours_mode, sort_order, is_common, active) VALUES (@n, @c, @col, @m, @o, 0, @a)
-                    """, ("@n", name), ("@c", code), ("@col", type.Color), ("@m", type.HoursMode), ("@o", order), ("@a", type.Active));
+                    INSERT INTO pontaj_tipuri_zi (name, code, color, hours_mode, sort_order, is_common, active, consumes_leave, creates_recovery) VALUES (@n, @c, @col, @m, @o, 0, @a, @cl, @cr)
+                    """, ("@n", name), ("@c", code), ("@col", type.Color), ("@m", type.HoursMode), ("@o", order), ("@a", type.Active), ("@cl", type.ConsumesLeave), ("@cr", type.CreatesRecovery));
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 return type with { Id = checked((int)insert.LastInsertedId), Name = name, Code = code, SortOrder = order, IsCommon = false };
             }
@@ -206,14 +231,14 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 before = ReadType(reader);
             }
             await using var update = Command(connection, transaction,
-                "UPDATE pontaj_tipuri_zi SET name=@n, code=@c, color=@col, hours_mode=@m, active=@a WHERE id=@id",
-                ("@n", name), ("@c", code), ("@col", type.Color), ("@m", type.HoursMode), ("@a", type.Active), ("@id", type.Id));
+                "UPDATE pontaj_tipuri_zi SET name=@n, code=@c, color=@col, hours_mode=@m, active=@a, consumes_leave=@cl, creates_recovery=@cr WHERE id=@id",
+                ("@n", name), ("@c", code), ("@col", type.Color), ("@m", type.HoursMode), ("@a", type.Active), ("@cl", type.ConsumesLeave), ("@cr", type.CreatesRecovery), ("@id", type.Id));
             await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            return before! with { Name = name, Code = code, Color = type.Color, HoursMode = type.HoursMode, Active = type.Active };
+            return before! with { Name = name, Code = code, Color = type.Color, HoursMode = type.HoursMode, Active = type.Active, ConsumesLeave = type.ConsumesLeave, CreatesRecovery = type.CreatesRecovery };
         }, cancellationToken).ConfigureAwait(false);
         var details = isNew
-            ? $"{saved.Name} ({saved.Code}); {PontajHoursModes.Label(saved.HoursMode)}"
-            : $"Denumire: {before!.Name} → {saved.Name}; cod: {before.Code} → {saved.Code}; culoare: {before.Color} → {saved.Color}; ore: {PontajHoursModes.Label(before.HoursMode)} → {PontajHoursModes.Label(saved.HoursMode)}";
+            ? $"{saved.Name} ({saved.Code}); {PontajHoursModes.Label(saved.HoursMode)}; scade din concediul de odihnă: {Yes(saved.ConsumesLeave)}; creează zi de recuperat: {Yes(saved.CreatesRecovery)}"
+            : $"Denumire: {before!.Name} → {saved.Name}; cod: {before.Code} → {saved.Code}; culoare: {before.Color} → {saved.Color}; ore: {PontajHoursModes.Label(before.HoursMode)} → {PontajHoursModes.Label(saved.HoursMode)}; scade din concediul de odihnă: {Yes(before.ConsumesLeave)} → {Yes(saved.ConsumesLeave)}; creează zi de recuperat: {Yes(before.CreatesRecovery)} → {Yes(saved.CreatesRecovery)}";
         await AuditAsync(isNew ? AuditActions.PontajDayTypeAdded : AuditActions.PontajDayTypeEdited, saved.Id.ToString(), saved.Name, details, cancellationToken).ConfigureAwait(false);
         return saved;
     }
@@ -312,6 +337,8 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         PontajDayType? type = null;
         var employees = new Dictionary<int, PontajEmployee>();
         var written = 0;
+        var createdBalances = new List<string>();
+        var removedBalances = new List<string>();
         await WriteAsync(async (connection, transaction) =>
         {
             await using (var read = Command(connection, transaction, $"SELECT {TypeColumns} FROM pontaj_tipuri_zi WHERE id=@id", ("@id", dayTypeId)))
@@ -321,6 +348,7 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
             await using (var read = Command(connection, transaction, $"SELECT {EmployeeColumns} FROM pontaj_angajati WHERE id IN ({string.Join(',', employeeIds.Select(id => id.ToString(CultureInfo.InvariantCulture)))})"))
             await using (var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) { var employee = ReadEmployee(reader); employees[employee.Id] = employee; }
+            var autoBalances = await ReadSourceBalancesAsync(connection, transaction, employeeIds, from, to, cancellationToken).ConfigureAwait(false);
             var nonWorking = new HashSet<DateOnly>();
             if (skipWeekendsAndHolidays)
             {
@@ -342,6 +370,24 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                         """, ("@e", employeeId), ("@d", SqlDate(day)), ("@t", dayTypeId), ("@h", dayHours), ("@n", note));
                     await upsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                     written++;
+                    // A day of the leave-of-absence type opens a balance to recover (one per employee and day); another type removes the open balance the day had.
+                    if (type.CreatesRecovery)
+                    {
+                        if (autoBalances.ContainsKey((employeeId, day))) continue;
+                        await using var balance = Command(connection, transaction, """
+                            INSERT INTO pontaj_solduri (employee_id, kind, entry_date, hours, state, description, source_date) VALUES (@e, 'de_recuperat', @d, @h, 'deschis', @t, @d)
+                            """, ("@e", employeeId), ("@d", SqlDate(day)), ("@h", employee.NormHours), ("@t", $"{type.Name} pontată"));
+                        await balance.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                        createdBalances.Add($"{employee.FullName} {D(day)}");
+                    }
+                    else if (autoBalances.TryGetValue((employeeId, day), out var existing))
+                    {
+                        if (existing.State != PontajBalanceKinds.Open)
+                            throw new PontajOperationException($"Ziua {D(day)} a fost pontată ca {type.Name.ToLowerInvariant()} și a fost recuperată; redeschide recuperarea din Solduri înainte să schimbi ziua.");
+                        await using var remove = Command(connection, transaction, "DELETE FROM pontaj_solduri WHERE id=@id", ("@id", existing.Id));
+                        await remove.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                        removedBalances.Add($"{employee.FullName} {D(day)}");
+                    }
                 }
             }
             return true;
@@ -349,6 +395,10 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         var names = string.Join(", ", employeeIds.Where(employees.ContainsKey).Select(id => employees[id].FullName));
         await AuditAsync(AuditActions.PontajDaysTimed, employeeIds[0].ToString(), names,
             $"{type!.Name} ({type.Code}), {D(from)} – {D(to)}, {written} zile{(type.HoursMode == PontajHoursModes.Worked && hours > 0 ? $", {H(hours)} ore" : "")}", cancellationToken).ConfigureAwait(false);
+        if (createdBalances.Count > 0) await AuditAsync(AuditActions.PontajRecoveryFromTimesheet, employeeIds[0].ToString(), string.Join(", ", employeeIds.Where(employees.ContainsKey).Select(id => employees[id].FullName)),
+            $"{type.Name}: {string.Join("; ", createdBalances)}", cancellationToken).ConfigureAwait(false);
+        if (removedBalances.Count > 0) await AuditAsync(AuditActions.PontajRecoveryFromTimesheetRemoved, employeeIds[0].ToString(), string.Join(", ", employeeIds.Where(employees.ContainsKey).Select(id => employees[id].FullName)),
+            $"Ziua pontată cu alt tip ({type.Name}): {string.Join("; ", removedBalances)}", cancellationToken).ConfigureAwait(false);
         return written;
     }
 
@@ -358,8 +408,18 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         if (employeeIds.Count == 0) throw new PontajOperationException("Alege cel puțin un angajat.");
         PontajRules.Days(from, to).Count();
         var removed = 0;
+        var removedBalances = new List<string>();
         await WriteAsync(async (connection, transaction) =>
         {
+            var autoBalances = await ReadSourceBalancesAsync(connection, transaction, employeeIds, from, to, cancellationToken).ConfigureAwait(false);
+            foreach (var ((employeeId, day), existing) in autoBalances)
+            {
+                if (existing.State != PontajBalanceKinds.Open)
+                    throw new PontajOperationException($"Ziua {D(day)} a fost pontată ca învoire și a fost recuperată; redeschide recuperarea din Solduri înainte să ștergi ziua.");
+                await using var remove = Command(connection, transaction, "DELETE FROM pontaj_solduri WHERE id=@id", ("@id", existing.Id));
+                await remove.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                removedBalances.Add($"{D(day)} (angajat {employeeId})");
+            }
             await using var delete = Command(connection, transaction,
                 $"DELETE FROM pontaj_zile WHERE work_date BETWEEN @from AND @to AND employee_id IN ({string.Join(',', employeeIds.Select(id => id.ToString(CultureInfo.InvariantCulture)))})",
                 ("@from", SqlDate(from)), ("@to", SqlDate(to)));
@@ -367,6 +427,21 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
             return true;
         }, cancellationToken).ConfigureAwait(false);
         await AuditAsync(AuditActions.PontajDaysCleared, employeeIds[0].ToString(), $"{employeeIds.Count} angajați", $"{D(from)} – {D(to)}, {removed} zile șterse", cancellationToken).ConfigureAwait(false);
+        if (removedBalances.Count > 0) await AuditAsync(AuditActions.PontajRecoveryFromTimesheetRemoved, employeeIds[0].ToString(), $"{employeeIds.Count} angajați",
+            $"Zile șterse din pontaj: {string.Join("; ", removedBalances)}", cancellationToken).ConfigureAwait(false);
+    }
+
+    // The balances to recover that were created from a day of the timesheet (the leave of absence) inside the period, by (employee, day).
+    private static async Task<Dictionary<(int Employee, DateOnly Day), (int Id, string State)>> ReadSourceBalancesAsync(MySqlConnection connection, MySqlTransaction transaction,
+        IReadOnlyList<int> employeeIds, DateOnly from, DateOnly to, CancellationToken token)
+    {
+        var result = new Dictionary<(int, DateOnly), (int, string)>();
+        await using var read = Command(connection, transaction,
+            $"SELECT id, employee_id, source_date, state FROM pontaj_solduri WHERE kind='de_recuperat' AND source_date BETWEEN @from AND @to AND employee_id IN ({string.Join(',', employeeIds.Select(id => id.ToString(CultureInfo.InvariantCulture)))}) FOR UPDATE",
+            ("@from", SqlDate(from)), ("@to", SqlDate(to)));
+        await using var reader = await read.ExecuteReaderAsync(token).ConfigureAwait(false);
+        while (await reader.ReadAsync(token).ConfigureAwait(false)) result[(reader.GetInt32(1), DateOnly.FromDateTime(reader.GetDateTime(2)))] = (reader.GetInt32(0), reader.GetString(3));
+        return result;
     }
 
     // ---- Balances ----
@@ -385,14 +460,14 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 list.Add(settlement);
             }
         await using var balanceCommand = Command(connection,
-            "SELECT id, employee_id, kind, entry_date, hours, state, description, linked_id FROM pontaj_solduri WHERE (@kind IS NULL OR kind=@kind) ORDER BY entry_date, id", ("@kind", kind));
+            "SELECT id, employee_id, kind, entry_date, hours, state, description, linked_id, source_date FROM pontaj_solduri WHERE (@kind IS NULL OR kind=@kind) ORDER BY entry_date, id", ("@kind", kind));
         await using var balances = await balanceCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var result = new List<PontajBalance>();
         while (await balances.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             var id = balances.GetInt32(0);
             result.Add(new(id, balances.GetInt32(1), balances.GetString(2), DateOnly.FromDateTime(balances.GetDateTime(3)), balances.GetDecimal(4), balances.GetString(5),
-                balances.GetString(6), balances.IsDBNull(7) ? null : balances.GetInt32(7), settlements.TryGetValue(id, out var own) ? own : []));
+                balances.GetString(6), balances.IsDBNull(7) ? null : balances.GetInt32(7), settlements.TryGetValue(id, out var own) ? own : [], ReadDate(balances, 8)));
         }
         return result;
     }
@@ -540,6 +615,136 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         }, cancellationToken).ConfigureAwait(false);
         await AuditAsync(AuditActions.PontajBalancesLinked, extra.Id.ToString(), name,
             $"Zi lucrată în plus {D(extra.Date)} ({H(extra.Hours)} ore) legată de zi de recuperat {D(toRecover.Date)} ({H(toRecover.Hours)} ore); ambele închise", cancellationToken).ConfigureAwait(false);
+    }
+
+    // ---- Leave ----
+
+    private const decimal DefaultLeaveDays = 21m;
+
+    private async Task<Dictionary<(int Employee, int Year), PontajLeaveRow>> ReadLeaveRowsAsync(MySqlConnection connection, MySqlTransaction? transaction, CancellationToken token)
+    {
+        var rows = new Dictionary<(int, int), PontajLeaveRow>();
+        await using var read = Command(connection, transaction, "SELECT employee_id, leave_year, entitlement_days, manual_used_days, manual_carry_days FROM pontaj_concediu_an");
+        await using var reader = await read.ExecuteReaderAsync(token).ConfigureAwait(false);
+        while (await reader.ReadAsync(token).ConfigureAwait(false))
+            rows[(reader.GetInt32(0), reader.GetInt32(1))] = new(reader.GetDecimal(2), reader.GetDecimal(3), reader.IsDBNull(4) ? null : reader.GetDecimal(4));
+        return rows;
+    }
+
+    public async Task<IReadOnlyList<PontajLeaveSummary>> GetLeaveAsync(int year, int? employeeId = null, CancellationToken cancellationToken = default)
+    {
+        await EnsureAsync("view", cancellationToken).ConfigureAwait(false);
+        if (year < 2000 || year > 2100) throw new PontajOperationException("Alege un an între 2000 și 2100.");
+        var employees = (await GetEmployeesAsync(cancellationToken).ConfigureAwait(false))
+            .Where(employee => (employeeId is { } only ? employee.Id == only : employee.Active) && (employee.HireDate is null || employee.HireDate.Value.Year <= year) && (employee.EndDate is null || employee.EndDate.Value.Year >= year)).ToList();
+        var types = await GetDayTypesAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<(int Employee, int Year), PontajLeaveRow> rows;
+        var excluded = new HashSet<(int, DateOnly)>();
+        var seeded = new List<string>();
+        await using (var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false))
+        {
+            rows = await ReadLeaveRowsAsync(connection, null, cancellationToken).ConfigureAwait(false);
+            // The employees that have no entitlement for the year yet (the ones added before the leave existed) get the one of the previous year, or the legal minimum of 21 days to be checked.
+            var missing = year <= DateTime.Today.Year ? employees.Where(employee => !rows.ContainsKey((employee.Id, year))).ToList() : [];
+            if (missing.Count > 0)
+            {
+                await WriteAsync(async (write, transaction) =>
+                {
+                    foreach (var employee in missing)
+                    {
+                        var days = rows.TryGetValue((employee.Id, year - 1), out var previous) ? previous.Entitlement : DefaultLeaveDays;
+                        await using var insert = Command(write, transaction, "INSERT IGNORE INTO pontaj_concediu_an (employee_id, leave_year, entitlement_days) VALUES (@e, @y, @d)",
+                            ("@e", employee.Id), ("@y", year), ("@d", days));
+                        await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                        rows[(employee.Id, year)] = new(days, 0m, null);
+                        seeded.Add($"{employee.FullName} {H(days)}");
+                    }
+                    return true;
+                }, cancellationToken).ConfigureAwait(false);
+            }
+            await using var read = Command(connection, null, "SELECT employee_id, work_date FROM pontaj_concediu_exclus");
+            await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) excluded.Add((reader.GetInt32(0), DateOnly.FromDateTime(reader.GetDateTime(1))));
+        }
+        if (seeded.Count > 0)
+            await AuditAsync(AuditActions.PontajLeaveEntitlementSet, "0", $"{seeded.Count} angajați", $"An {year}, zile de concediu stabilite implicit (de verificat): {string.Join("; ", seeded)}", cancellationToken).ConfigureAwait(false);
+        var firstYear = rows.Count == 0 ? year : Math.Min(year, rows.Keys.Min(key => key.Year));
+        var days2 = await GetDaysAsync(new DateOnly(firstYear, 1, 1), new DateOnly(year, 12, 31), null, cancellationToken).ConfigureAwait(false);
+        var calendar = new Dictionary<DateOnly, string>();
+        for (var y = firstYear; y <= year; y++) foreach (var day in await GetCalendarAsync(y, cancellationToken).ConfigureAwait(false)) calendar[day.Date] = day.Name;
+        var balances = await GetBalancesAsync(PontajBalanceKinds.ToRecover, cancellationToken).ConfigureAwait(false);
+        return PontajLeaveRules.Summarize(employees, year, rows, days2, types, calendar, excluded, balances);
+    }
+
+    public async Task<decimal?> GetLeaveEntitlementAsync(int employeeId, int year, CancellationToken cancellationToken = default)
+    {
+        await EnsureAsync("view", cancellationToken).ConfigureAwait(false);
+        await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
+        await using var command = Command(connection, "SELECT entitlement_days FROM pontaj_concediu_an WHERE employee_id=@e AND leave_year=@y", ("@e", employeeId), ("@y", year));
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is null or DBNull ? null : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+    }
+
+    public async Task SaveLeaveEntitlementAsync(int employeeId, int year, decimal days, CancellationToken cancellationToken = default)
+    {
+        var before = await GetLeaveEntitlementAsync(employeeId, year, cancellationToken).ConfigureAwait(false);
+        await EnsureAsync(before is null ? "add" : "edit", cancellationToken).ConfigureAwait(false);
+        var value = PontajLeaveRules.CheckDays(days, $"Zilele de concediu pe an trebuie să fie între 0 și {PontajLeaveRules.MaximumDays:0}.");
+        string name = "";
+        await WriteAsync(async (connection, transaction) =>
+        {
+            name = await EmployeeNameAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
+            await using var upsert = Command(connection, transaction, """
+                INSERT INTO pontaj_concediu_an (employee_id, leave_year, entitlement_days) VALUES (@e, @y, @d)
+                ON DUPLICATE KEY UPDATE entitlement_days=VALUES(entitlement_days)
+                """, ("@e", employeeId), ("@y", year), ("@d", value));
+            await upsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        if (before != value)
+            await AuditAsync(AuditActions.PontajLeaveEntitlementSet, employeeId.ToString(), name, $"An {year}: zile de concediu pe an {(before is null ? "-" : H(before.Value))} → {H(value)}", cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SaveLeaveManualAsync(int employeeId, int year, decimal usedDays, decimal? carriedDays, CancellationToken cancellationToken = default)
+    {
+        await EnsureAsync("edit", cancellationToken).ConfigureAwait(false);
+        if (year != DateTime.Today.Year) throw new PontajOperationException("Zilele introduse manual se pot modifica numai pentru anul în curs.");
+        var used = PontajLeaveRules.CheckDays(usedDays, $"Zilele efectuate trebuie să fie între 0 și {PontajLeaveRules.MaximumDays:0}.");
+        decimal? carried = carriedDays is { } value ? PontajLeaveRules.CheckDays(value, $"Zilele reportate trebuie să fie între 0 și {PontajLeaveRules.MaximumDays:0}.") : null;
+        string name = "";
+        PontajLeaveRow? before = null;
+        await WriteAsync(async (connection, transaction) =>
+        {
+            name = await EmployeeNameAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
+            await using (var read = Command(connection, transaction, "SELECT entitlement_days, manual_used_days, manual_carry_days FROM pontaj_concediu_an WHERE employee_id=@e AND leave_year=@y FOR UPDATE", ("@e", employeeId), ("@y", year)))
+            await using (var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) before = new(reader.GetDecimal(0), reader.GetDecimal(1), reader.IsDBNull(2) ? null : reader.GetDecimal(2));
+            if (before is null) throw new PontajOperationException("Stabilește mai întâi zilele de concediu pe an ale angajatului.");
+            await using var update = Command(connection, transaction, "UPDATE pontaj_concediu_an SET manual_used_days=@u, manual_carry_days=@c WHERE employee_id=@e AND leave_year=@y",
+                ("@u", used), ("@c", carried), ("@e", employeeId), ("@y", year));
+            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        if (before!.ManualUsed != used || before.ManualCarry != carried)
+            await AuditAsync(AuditActions.PontajLeaveManualSet, employeeId.ToString(), name,
+                $"An {year}: zile efectuate introduse manual {H(before.ManualUsed)} → {H(used)}; zile reportate introduse manual {(before.ManualCarry is null ? "calculate" : H(before.ManualCarry.Value))} → {(carried is null ? "calculate" : H(carried.Value))}", cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetLeaveExcludedAsync(int employeeId, DateOnly date, bool excluded, CancellationToken cancellationToken = default)
+    {
+        await EnsureAsync("edit", cancellationToken).ConfigureAwait(false);
+        string name = "";
+        await WriteAsync(async (connection, transaction) =>
+        {
+            name = await EmployeeNameAsync(connection, transaction, employeeId, cancellationToken).ConfigureAwait(false);
+            await using var command = Command(connection, transaction, excluded
+                ? "INSERT IGNORE INTO pontaj_concediu_exclus (employee_id, work_date) VALUES (@e, @d)"
+                : "DELETE FROM pontaj_concediu_exclus WHERE employee_id=@e AND work_date=@d", ("@e", employeeId), ("@d", SqlDate(date)));
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        await AuditAsync(excluded ? AuditActions.PontajLeaveExcluded : AuditActions.PontajLeaveIncluded, employeeId.ToString(), name,
+            $"Ziua lucrată {D(date)}: {(excluded ? "plătită, nu compensată cu zi de concediu" : "compensată cu o zi de concediu")}", cancellationToken).ConfigureAwait(false);
     }
 
     // ---- Calendar ----

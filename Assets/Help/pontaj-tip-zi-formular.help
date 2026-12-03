@@ -8,6 +8,8 @@ Fereastra în care adaugi un tip de zi nou sau modifici unul existent.
 - Denumire | câmp | Numele tipului de zi, de exemplu „Concediu de odihnă”.
 - Cod scurt | câmp | Codul de până la 10 caractere, tipărit în grila Pontaj lunar și în legendă; se salvează cu majuscule.
 - Comportament pentru ore | listă | Dacă tipul adună ore lucrate (ca „Zi lucrată”), este o zi întreagă fără ore sau o absență. Schimbarea lui pe un tip folosit modifică totalurile lunilor deja pontate.
+- Se scade din concediul de odihnă | comutator | Zilele lucrătoare pontate cu acest tip se scad din zilele de concediu ale angajatului.
+- Creează zi de recuperat | comutator | O zi pontată cu acest tip (de exemplu învoire) se trece singură în soldul angajatului ca zi de recuperat.
 - Paleta de culori | butoane | Culorile gata făcute; apasă una ca s-o alegi.
 - Altă culoare | selector | Deschide selectorul de culori ca să alegi orice culoare.
 - Previzualizare | etichetă | Așa arată codul tipului în grilă, cu culoarea aleasă.

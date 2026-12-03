@@ -8,11 +8,12 @@ Nomenclatorul angajaților pontați. Nu sunt utilizatori ai aplicației.
 ### Pagina
 - + Adaugă angajat | buton | Deschide formularul de angajat nou.
 - Caută | câmp | Caută după nume sau funcție.
+- Zile de concediu pe an | câmp | Dreptul anual de concediu al angajatului, obligatoriu; în anul angajării se calculează proporțional cu data angajării.
 - Activ | comutator | Un angajat inactiv dispare din grila lunilor următoare; istoricul rămâne.
 - Modifică angajatul | iconita:edit | Modifică datele angajatului.
 - Șterge angajatul | iconita:delete | Șterge angajatul; nu se poate dacă are zile pontate sau solduri.
 
 ## Flux: Cum adaug un angajat
 1. Apasă „+ Adaugă angajat”.
-2. Completează numele, funcția, norma pe zi și datele de angajare și încetare.
+2. Completează numele, funcția, norma pe zi, datele de angajare și încetare și zilele de concediu pe an (obligatorii).
 3. Apasă „Salvează”.

@@ -1,3 +1,16 @@
+## 0.6.38 | 03.12.2026
+### Diverse
+- Pontaj lunar: deasupra numărului fiecărei zile din grilă apare ziua săptămânii (L, M, Mi, J, V, S, D).
+
+## 0.6.37 | 03.12.2026
+### Funcționalități noi
+- Pontaj: concediul de odihnă pe an calendaristic. Angajatul are zile de concediu pe an (câmp obligatoriu, proporțional în anul angajării), iar pagina soldurilor lui arată dreptul, zilele reportate din anul trecut, cele câștigate prin muncă în weekend sau sărbători legale, cele efectuate și cele rămase, cu perioadele de concediu și zilele lucrate; zilele deja efectuate pot fi introduse manual pentru anul în curs.
+- Pontaj: o zi pontată ca învoire se trece singură în soldul angajatului ca zi de recuperat, iar dacă ziua se schimbă sau se șterge, soldul deschis dispare.
+- Pontaj → Sold angajat: pagină de pornire cu un tile pentru fiecare angajat activ (sold net și concediu rămas) și tabelul foștilor angajați; soldurile unui angajat (rezumat, de recuperat, lucrat în plus, concediu) sunt în taburi, iar butonul „Export Excel concedii” descarcă tabelul concediilor pe an.
+### Diverse
+- Pontaj: meniul are Pontaj lunar, Sold angajat, Foi de pontaj și Nomenclatoare (Angajați, Tipuri de zile, Zile nelucrătoare); tipurile de zile au comutatoarele „Se scade din concediul de odihnă” și „Creează zi de recuperat”.
+- Pontaj lunar: un clic pe o zi de weekend sau de sărbătoare cu un tip de ore lucrate o pontează ca zi lucrată; tragerea peste astfel de zile nu le modifică.
+
 ## 0.6.36 | 02.12.2026
 ### Funcționalități noi
 - Pontaj lunar: pontajul se face numai cu cursorul de mouse (tipul de zi din legendă sau radiera); formularul „Pontează zile” cu perioadă, angajați și butoane a fost scos, iar tabelul se completează din Nomenclator · Angajați.

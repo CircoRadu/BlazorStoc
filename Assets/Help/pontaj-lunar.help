@@ -9,6 +9,7 @@ Grila lunară de pontaj: angajații pe rânduri, zilele lunii pe coloane. Operat
 - ‹ › | butoane | Trec la luna anterioară sau următoare.
 ### Legendă
 - Tip de zi | butoane | Fiecare tip de zi din nomenclator. Alege-l: cursorul devine tipul ales (mai mic decât o celulă).
+- Zi lucrată în weekend sau sărbătoare | clic | Cu un tip de ore lucrate ales (de exemplu „Zi lucrată”), un clic pe o zi de weekend sau de sărbătoare o pontează; ziua dă o zi de concediu angajatului. Tragerea peste astfel de zile nu le modifică.
 - Radieră ✕ | buton | Prima unealtă din legendă (cu dreptul de ștergere): cu ea aleasă, clic sau tragere peste zilele unui angajat le șterge din pontaj.
 ### Grila
 - Celulă de zi | buton | Arată codul tipului de zi. Cu un tip ales, clic pe o zi sau tragere peste mai multe zile ale aceluiași angajat le pontează. Sâmbetele, duminicile și zilele nelucrătoare din calendar nu se modifică (apar precompletate).

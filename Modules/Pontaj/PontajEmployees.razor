@@ -10,7 +10,7 @@
 <PageTitle>Angajați pontaj · BlazorStoc</PageTitle>
 <div class="page-heading">
     <div><p class="eyebrow">PONTAJ · NOMENCLATOR</p><h1>Angajați</h1><p class="muted">Angajații pontați. Nu sunt utilizatori ai aplicației și nu au cont; îi folosește doar operatorul de pontaj.</p></div>
-    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || editing)" @onclick="() => Open(null)">+ Adaugă angajat</button> }</div>
+    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || editing)" @onclick="() => OpenAsync(null)">+ Adaugă angajat</button> }</div>
 </div>
 @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 @if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
@@ -27,6 +27,7 @@
                 <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="form.Norm" aria-label="Norma pe zi" /></label>
                 <label>Data angajării<input type="date" @bind="form.Hire" aria-label="Data angajării" /></label>
                 <label>Data încetării<input type="date" @bind="form.End" aria-label="Data încetării" /></label>
+                <label>Zile de concediu pe an (@LeaveYear)<input id="pontaj-employee-leave" type="number" step="0.5" min="0" max="60" @bind="form.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe an" /></label>
                 <label class="wide">Observații<input @bind="form.Notes" maxlength="1000" aria-label="Observații" /></label>
             </div>
             <div class="editor-actions">
@@ -53,7 +54,7 @@
                     <td>@(employee.HireDate is null ? "–" : Date(employee.HireDate.Value))</td><td>@(employee.EndDate is null ? "–" : Date(employee.EndDate.Value))</td>
                     <td><ToggleSwitch Compact="true" Value="employee.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {employee.FullName}")" ValueChanged="value => ToggleAsync(employee, value)" /></td>
                     <td>
-                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică angajatul {employee.FullName}")" title="Modifică angajatul" @onclick="() => Open(employee)"></button> }
+                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică angajatul {employee.FullName}")" title="Modifică angajatul" @onclick="() => OpenAsync(employee)"></button> }
                         @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge angajatul {employee.FullName}")" title="Șterge angajatul" @onclick="() => deleting = employee"></button> }
                     </td>
                 </tr>
@@ -86,7 +87,10 @@
         public DateTime? Hire { get; set; }
         public DateTime? End { get; set; }
         public string Notes { get; set; } = "";
+        public decimal? LeaveDays { get; set; }
     }
+
+    private static int LeaveYear => DateTime.Today.Year;
 
     private IReadOnlyList<PontajEmployee> employees = [];
     private EmployeeForm form = new();
@@ -98,6 +102,13 @@
         : [.. employees.Where(employee => employee.FullName.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) || employee.JobTitle.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase))];
 
     protected override async Task LoadAsync() => employees = await Repository.GetEmployeesAsync();
+
+    // The entitlement of the current year is kept in the leave table; an employee that has none yet starts empty (the field is required).
+    private async Task OpenAsync(PontajEmployee? employee)
+    {
+        Open(employee);
+        if (employee is not null) form.LeaveDays = await Repository.GetLeaveEntitlementAsync(employee.Id, LeaveYear);
+    }
 
     private void Open(PontajEmployee? employee)
     {
@@ -115,7 +126,12 @@
         var wasNew = form.Id == 0;
         var employee = new PontajEmployee(form.Id, form.LastName, form.FirstName, form.JobTitle, form.Norm,
             form.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, form.End is { } end ? DateOnly.FromDateTime(end) : null, form.Notes, form.Active, form.Version);
-        if (await RunAsync(() => Repository.SaveEmployeeAsync(employee), wasNew ? "Angajatul a fost adăugat." : "Angajatul a fost salvat.", reload: true)) editing = false;
+        if (form.LeaveDays is not { } leave) { Problem = "Completează zilele de concediu pe an."; return; }
+        if (await RunAsync(async () =>
+            {
+                var saved = await Repository.SaveEmployeeAsync(employee);
+                await Repository.SaveLeaveEntitlementAsync(saved.Id, LeaveYear, leave);
+            }, wasNew ? "Angajatul a fost adăugat." : "Angajatul a fost salvat.", reload: true)) editing = false;
     }
 
     private Task ToggleAsync(PontajEmployee employee, bool active) =>

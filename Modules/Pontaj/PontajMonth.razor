@@ -37,7 +37,7 @@
     else
     {
         <div class="table-scroll"><table class="pontaj-grid"><thead><tr><th>ANGAJAT</th>
-            @foreach (var day in monthDays) { <th class="@(IsOff(day) ? "pontaj-off" : "")" title="@PontajRules.WeekdayName(day)">@day.Day</th> }
+            @foreach (var day in monthDays) { <th class="@(IsOff(day) ? "pontaj-off" : "")" title="@PontajRules.WeekdayName(day)"><span class="pontaj-weekday">@PontajRules.WeekdayShort(day)</span>@day.Day</th> }
             <th class="pontaj-total">ORE</th></tr></thead><tbody>
         @foreach (var employee in employees)
         {
@@ -76,7 +76,7 @@
                     }
                 </tbody>
             </table>
-            <p class="muted"><small>Sâmbetele, duminicile și zilele nelucrătoare din calendarul firmei apar precompletate (ZL pentru weekend, tipul sărbătorii pentru sărbători legale) și nu se modifică cu pensula; pe sărbătoarea legală tooltip-ul zilei arată numele sărbătorii.</small></p>
+            <p class="muted"><small>Sâmbetele, duminicile și zilele nelucrătoare din calendarul firmei apar precompletate (ZL pentru weekend, tipul sărbătorii pentru sărbători legale) și nu se modifică prin tragere; un clic pe o singură zi cu un tip de ore lucrate (de exemplu „Zi lucrată”) o pontează ca zi lucrată în weekend sau sărbătoare, ceea ce dă o zi de concediu; pe sărbătoarea legală tooltip-ul zilei arată numele sărbătorii.</small></p>
         </ChildContent>
         <Footer><div class="editor-actions"><button type="button" class="refresh act-close" @onclick="CloseLegend">Închide</button></div></Footer>
     </AppDialog>
@@ -142,7 +142,8 @@
     [Microsoft.JSInterop.JSInvokable]
     public Task CancelBrush() => InvokeAsync(() => { brushTypeId = 0; StateHasChanged(); });
 
-    // The brush never times a weekend or a day of the calendar of the firm (not working days), neither on a click nor on a drag; those days stay as they are (shown filled in).
+    // A drag never times a weekend or a day of the calendar of the firm (not working days); those days stay as they are (shown filled in). A click on one such day with a type of worked hours times it
+    // on purpose (work on a weekend or a holiday, which earns a day of leave).
     [Microsoft.JSInterop.JSInvokable]
     public Task ApplyBrushAsync(int employeeId, int fromDay, int toDay) => InvokeAsync(async () =>
     {
@@ -159,9 +160,10 @@
             return;
         }
         var code = typeById.GetValueOrDefault(brushTypeId)?.Code;
-        await RunAsync(async () => written = await Repository.TimeDaysAsync([employeeId], from, to, brushTypeId, 0m, "", skipWeekendsAndHolidays: true), reload: true);
+        var workedOnPurpose = from == to && IsOff(from) && typeById.GetValueOrDefault(brushTypeId)?.HoursMode == PontajHoursModes.Worked;
+        await RunAsync(async () => written = await Repository.TimeDaysAsync([employeeId], from, to, brushTypeId, 0m, "", skipWeekendsAndHolidays: !workedOnPurpose), reload: true);
         if (Problem is null)
-            Notice = written == 0 ? "Nicio zi nu a fost pontată: sâmbăta, duminica și zilele nelucrătoare din calendar nu se pontează cu pensula (sau ziua este în afara angajării)." : written == 1 ? $"A fost pontată o zi ({code})." : $"Au fost pontate {written} zile ({code}).";
+            Notice = written == 0 ? "Nicio zi nu a fost pontată: sâmbăta, duminica și zilele nelucrătoare din calendar se pontează numai cu clic pe o singură zi și un tip de ore lucrate (sau ziua este în afara angajării)." : written == 1 ? $"A fost pontată o zi ({code})." : $"Au fost pontate {written} zile ({code}).";
         StateHasChanged();
     });
 

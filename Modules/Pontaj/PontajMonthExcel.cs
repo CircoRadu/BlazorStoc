@@ -108,7 +108,7 @@ public static class PontajMonthExcel
     private static string ColorName(string color) => PontajColors.IsHex(color) ? color.ToUpperInvariant() : PontajColors.Palette.FirstOrDefault(item => item.Value == color).Label ?? color;
 
     /// <summary>A minimal worksheet: cells with inline text or numbers, styles, column widths and a frozen header; written as OOXML.</summary>
-    private sealed class Sheet
+    internal sealed class Sheet
     {
         private readonly SortedDictionary<int, SortedDictionary<int, string>> rows = [];
         private readonly Dictionary<int, double> widths = [];

@@ -60,11 +60,12 @@ public static partial class Breadcrumbs
                 if (parts.Length == 1) return Chain(new("Pontaj"), new("Pontaj lunar"));
                 return parts[1] switch
                 {
-                    "solduri" => Chain(new("Pontaj"), new("Solduri"), new(parts.Length > 2 ? parts[2] switch { "de-recuperat" => "De recuperat", "lucrat-in-plus" => "Lucrat în plus", _ => "Sold pe angajat" } : "Sold pe angajat")),
+                    "solduri" when parts.Length > 2 && int.TryParse(parts[2], out _) => Chain(new("Pontaj"), new("Sold angajat", "/pontaj/solduri"), new("Soldurile angajatului")),
+                    "solduri" => Chain(new("Pontaj"), new("Sold angajat")),
                     "foi" => Chain(new("Pontaj"), new("Foi de pontaj")),
-                    "angajati" => Chain(new("Pontaj"), new("Nomenclator"), new("Angajați")),
-                    "tipuri-zile" => Chain(new("Pontaj"), new("Nomenclator"), new("Tipuri de zile")),
-                    "zile-nelucratoare" => Chain(new("Pontaj"), new("Nomenclator"), new("Zile nelucrătoare")),
+                    "angajati" => Chain(new("Pontaj"), new("Nomenclatoare", "/sectiune/pontaj-nomenclatoare"), new("Angajați")),
+                    "tipuri-zile" => Chain(new("Pontaj"), new("Nomenclatoare", "/sectiune/pontaj-nomenclatoare"), new("Tipuri de zile")),
+                    "zile-nelucratoare" => Chain(new("Pontaj"), new("Nomenclatoare", "/sectiune/pontaj-nomenclatoare"), new("Zile nelucrătoare")),
                     _ => Chain(new("Pontaj"))
                 };
             case "categorii": return Chain(new("Administrare"), new("Categorii"));
