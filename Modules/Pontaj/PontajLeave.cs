@@ -53,6 +53,9 @@ public static class PontajLeaveRules
         return decimal.Round(days, 2);
     }
 
+    /// <summary>The days without the trailing zeros of the database scale (21.00 becomes 21, 10.50 stays 10.5), for the fields of a form.</summary>
+    public static decimal Plain(decimal days) => days / 1.0000000000000000000000000000m;
+
     public static string DaysText(decimal days) => days.ToString("0.##", CultureInfo.GetCultureInfo("ro-RO"));
 
     /// <summary>Groups the leave days into periods: two days are in the same period when every day between them is a day off.</summary>

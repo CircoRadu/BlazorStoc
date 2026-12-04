@@ -89,10 +89,12 @@ else
         catch (Exception exception) when (exception is JSException or InvalidOperationException or TaskCanceledException or JSDisconnectedException) { }
     }
 
-    protected override void OnInitialized() { if (Modules is { } registry) registry.Changed += OnModulesChanged; }
+    // The registry the window subscribed to: kept here so that Dispose never asks the service provider again (the provider of a closing circuit is already disposed then).
+    private ModuleRegistry? subscribedTo;
+    protected override void OnInitialized() { if (Modules is { } registry) { subscribedTo = registry; registry.Changed += OnModulesChanged; } }
     // A module stopped or started in Setari -> Module: the buttons appear / disappear in the windows that are open right now.
     private void OnModulesChanged() { _ = InvokeAsync(() => { try { StateHasChanged(); } catch (ObjectDisposedException) { } }); }
-    public void Dispose() { if (Modules is { } registry) registry.Changed -= OnModulesChanged; }
+    public void Dispose() { if (subscribedTo is { } registry) registry.Changed -= OnModulesChanged; subscribedTo = null; }
 
     private RenderFragment Frame => @<div class="app-dialog-frame" data-app-dialog-frame @onclick:stopPropagation="OnBackdropClick.HasDelegate" @onmousedown:stopPropagation="OnBackdropMouseDown.HasDelegate">
         <div class="app-dialog-bar" data-app-dialog-bar>

@@ -15,8 +15,8 @@ public static partial class MariaExtendedChecks
         var since = DateTime.UtcNow;
         await Task.Delay(30);
         async Task<int> Events(string action) => (await audit.GetEventsAsync()).Count(item => item.TimestampUtc > since && item.EntityType == AuditEntities.Timesheet && item.Action == action);
-        var first = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtFoaieA" + suffix, "Ana", "", 8m, null, null, "", true, 0));
-        var second = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtFoaieB" + suffix, "Dan", "", 8m, null, null, "", true, 0));
+        var first = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtFoaieA" + suffix, "Ana", "Electrician", 8m, new DateOnly(2020, 1, 1), null, "", true, 0));
+        var second = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtFoaieB" + suffix, "Dan", "Electrician", 8m, new DateOnly(2020, 1, 1), null, "", true, 0));
         const int year = 2031, month = 5;
         try
         {
@@ -24,7 +24,7 @@ public static partial class MariaExtendedChecks
             var offExpected = PontajRules.OffDays(year, month, calendar);
             var result = await repository.GenerateSheetsAsync(year, month, [first.Id], "Ext Firma SRL");
             var sheets = (await repository.GetSheetsAsync()).Where(sheet => sheet.EmployeeId == first.Id || sheet.EmployeeId == second.Id).ToList();
-            Check(result == new PontajGenerateResult(1, 0) && sheets.Count == 1 && sheets[0].EmployeeName == first.FullName && sheets[0].CompanyName == "Ext Firma SRL"
+            Check(result == new PontajGenerateResult(1, 0) && sheets.Count == 1 && sheets[0].EmployeeName == first.NameWithJob && sheets[0].CompanyName == "Ext Firma SRL"
                 && sheets[0].OffDays.SequenceEqual(offExpected) && sheets[0].Number >= 1 && sheets[0].GeneratedBy.Length > 0, "A sheet is generated for the chosen employee with the firm, the number and the days off of the month");
             var oldId = sheets[0].Id;
             var again = await repository.GenerateSheetsAsync(year, month, [first.Id], "Ext Firma Noua SRL");

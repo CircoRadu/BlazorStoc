@@ -164,7 +164,7 @@ else if (beneficiary is not null)
     </div>
 
     <div class="section-tab-panel" id="subpanel-bf-consum" role="tabpanel" aria-labelledby="subtab-bf-consum" data-tab="consum" hidden="@(sectionTab != "consum")">
-    <NetConsumptionSection BeneficiaryId="Id" StartOpen="false" />
+    <BeneficiaryEquipmentSection BeneficiaryId="Id" BeneficiaryName="@beneficiary.Name" />
     </div>
 
     <div class="section-tab-panel" id="subpanel-bf-mentenanta" role="tabpanel" aria-labelledby="subtab-bf-mentenanta" data-tab="mentenanta" hidden="@(sectionTab != "mentenanta")">
@@ -254,7 +254,7 @@ else if (beneficiary is not null)
         catch (Exception exception) { Logger.LogDebug("The balance for the tab could not be read ({ErrorType}).", exception.GetType().Name); return null; }
     }
     // BUG-0038: the sections of the page are tabs (scripts/section-tabs.js keeps their <details> open); the balance of Elcomtur is the last one.
-    private static readonly (string Id, string Title)[] SectionTabs = [("puncte", "Puncte de lucru"), ("consum", "Consum rețea"), ("mentenanta", "Mentenanță"), ("analize", "Analize de risc"), ("taskuri", "Taskuri"), ("fisiere", "Fișiere beneficiar"), ("proiecte", "Proiecte"), ("balanta", "Balanță Elcomtur")];
+    private static readonly (string Id, string Title)[] SectionTabs = [("puncte", "Puncte de lucru"), ("consum", "Echipamente montate"), ("mentenanta", "Mentenanță"), ("analize", "Analize de risc"), ("taskuri", "Taskuri"), ("fisiere", "Fișiere beneficiar"), ("proiecte", "Proiecte"), ("balanta", "Balanță Elcomtur")];
     private string sectionTab = "puncte";
     private int? filesCount;
     // BUG-0055: the form of the risk analysis opens in its own tab, so the tab is shown first (the icon sits on a row of the work points tab).

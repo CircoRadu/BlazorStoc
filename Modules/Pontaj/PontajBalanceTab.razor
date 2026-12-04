@@ -139,7 +139,7 @@ else if (panel == Panel.Link && target is not null)
     private IReadOnlyList<PontajBalance> Filtered => [.. all.Where(item => item.Kind == kind && item.EmployeeId == EmployeeId && (filterState == "" || item.State == filterState))
         .OrderByDescending(item => item.IsOpen).ThenBy(item => item.Date)];
 
-    private string EmployeeName(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.FullName ?? "?";
+    private string EmployeeName(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.NameWithJob ?? "?";
     private decimal NormOf(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.NormHours ?? 8m;
 
     protected override async Task LoadAsync()

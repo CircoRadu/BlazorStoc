@@ -123,6 +123,7 @@ sealed class FakeInventoryStockMovementRepository(IReadOnlyDictionary<int, int> 
     public Task<ExitOperationDetails?> GetOperationAsync(int operationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task VoidExitOperationAsync(int operationId, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<ReturnableExit>> GetReturnableExitsAsync(int productId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ReturnableExit>>([]);
+    public Task<IReadOnlyList<BeneficiaryEquipment>> GetBeneficiaryEquipmentAsync(int beneficiaryId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<BeneficiaryEquipment>>([]);
     public Task<IReadOnlyList<NetConsumption>> GetNetConsumptionAsync(int? projectId, int? beneficiaryId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NetConsumption>>([]);
     public Task<IReadOnlyList<ExitLinePreview>> PreviewExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ExitOperationResult> CreateExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -162,6 +163,7 @@ sealed class FakeInventoryPickupMovementRepository(IReadOnlyDictionary<int, int>
     public Task<ExitOperationDetails?> GetOperationAsync(int operationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task VoidExitOperationAsync(int operationId, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<ReturnableExit>> GetReturnableExitsAsync(int productId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ReturnableExit>>([]);
+    public Task<IReadOnlyList<BeneficiaryEquipment>> GetBeneficiaryEquipmentAsync(int beneficiaryId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<BeneficiaryEquipment>>([]);
     public Task<IReadOnlyList<NetConsumption>> GetNetConsumptionAsync(int? projectId, int? beneficiaryId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NetConsumption>>([]);
     public Task<IReadOnlyList<ExitLinePreview>> PreviewExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ExitOperationResult> CreateExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();

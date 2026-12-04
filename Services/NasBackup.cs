@@ -335,8 +335,7 @@ public sealed class NasBackupCopier(IConfiguration configuration, IDataProtectio
         return new(true, "", files);
     }
 
-    // The packages named (and their checksum files) are removed from the share, wherever they are (root or a subfolder); nothing else is touched. Used only by the point zero of the stock import
-    // (Modules/EspImport). Copied = files removed; a share that forbids deleting is reported, never an exception.
+    // The packages named (and their checksum files) are removed from the share, wherever they are (root or a subfolder); nothing else is touched. Copied = files removed; a share that forbids deleting is reported, never an exception.
     public async Task<NasCopyResult> DeleteFilesAsync(IReadOnlyList<string> packageNames, CancellationToken cancellationToken = default)
     {
         if (access is not null) await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);

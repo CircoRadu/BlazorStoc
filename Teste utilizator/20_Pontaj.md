@@ -4,6 +4,20 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 
 ## Modificari de testat
 
+### 04.12.2026 - Fereastra angajatului: functii restranse, salvare globala, date de contact
+
+**Ce s-a adaugat:** la modificarea unui angajat functiile sunt restranse; informatiile se vad la deschidere, iar editarea porneste doar din iconita de editare; fereastra are telefon, e-mail, data nasterii, butonul "Salveaza" global si zilele de concediu fara zecimale inutile; subsolul are "+ Adauga alta functie" pe primul rand.
+
+**Ce face acum:** Pontaj -> Nomenclatoare -> Angajati.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Iconita de modificare pe un angajat | Toate functiile sunt inchise, fara campuri editabile |
+| 2 | Apesi pe o functie | Se vad doar informatiile (functie, norma, date, zile de concediu, observatii) si iconita de editare |
+| 3 | Apesi iconita de editare | Apar campurile, "Salveaza" si "Renunta"; iconita dispare |
+| 4 | Modifici telefonul si apesi "Salveaza" global din subsol | Se salveaza si fara sa deschizi o functie |
+| 5 | Zilele de concediu | Apar ca 21, nu 21,00 |
+
+
 ### 29.11.2026 - Modul nou Pontaj
 
 **Ce s-a adaugat:** intrare noua in meniul principal, cu opt ferestre; permisiunea "Pontaj (operator pontaj)" in Tipuri de utilizatori; angajatii pontati sunt separati de utilizatorii aplicatiei.

@@ -62,7 +62,6 @@ public static class MenuCatalog
         new("setari.anaf", "Setări", "ANAF", "/setari?tab=anaf", "⌕", "setari-anaf.view"),
         new("setari.preluare-activityapp", "Setări", "Preluare date ActivityApp", "/setari?tab=preluare-activityapp", "⇅", "setari-import-activityapp.view"),
         new("setari.preluare-elcomtur", "Setări", "Preluare date Elcomtur", "/setari?tab=preluare-elcomtur", "⇩", "setari-import-elcomtur.view"),
-        new("setari.preluare-espstoc", "Setări", "Preluare stoc ESPStoc", "/setari?tab=preluare-espstoc", "⇆", "setari-import-espstoc.view"),
         new("setari.notificari", "Setări", "Notificări", "/setari?tab=notificari", "✉", "setari-notificari.view"),
         new("setari.harta", "Setări", "Hartă", "/setari?tab=harta", "⌖", "setari-harta.view"),
         new("setari.facturi", "Setări", "Facturi", "/setari?tab=facturi", "▤", "setari-facturi.view"),

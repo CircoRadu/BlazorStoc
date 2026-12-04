@@ -89,8 +89,8 @@ else
     protected override async Task LoadAsync()
     {
         summary = (await Repository.GetLeaveAsync(year, EmployeeId)).FirstOrDefault();
-        manualUsed = summary?.ManualUsed ?? 0m;
-        manualCarry = summary is { CarriedManual: true } ? summary.Carried : null;
+        manualUsed = PontajLeaveRules.Plain(summary?.ManualUsed ?? 0m);
+        manualCarry = summary is { CarriedManual: true } ? PontajLeaveRules.Plain(summary.Carried) : null;
     }
 
     private async Task YearChangedAsync(ChangeEventArgs args)

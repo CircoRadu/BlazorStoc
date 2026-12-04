@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.9.7",
-                                    "hash":  "11deff60be22a693631ef63038c6a10df928c5c9aa5c7333400d6250ee8e6680",
+                                    "version":  "1.10.2",
+                                    "hash":  "dfb74163ff827046d14ff751953c012844325c3d27b06d6724d0de5d2b480b20",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -598,6 +598,31 @@
                                                         "version":  "1.9.7",
                                                         "date":  "03.12.2026",
                                                         "note":  "Acțiunile noi de concediu și de zile de recuperat din pontaj în filtrul jurnalului"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.8",
+                                                        "date":  "04.12.2026",
+                                                        "note":  "Filtre de jurnal pentru orele pontate si soldurile create din ele"
+                                                    },
+                                                    {
+                                                        "version":  "1.9.9",
+                                                        "date":  "04.12.2026",
+                                                        "note":  "Filtru: actiunile Blocare/Deblocare pachet backup"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.0",
+                                                        "date":  "04.12.2026",
+                                                        "note":  "Operatii noi in filtrul de audit: Integritate aplicatie (nepotrivire detectata, verificare indisponibila, din nou conforma)"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.1",
+                                                        "date":  "04.12.2026",
+                                                        "note":  "Operatii noi de audit pentru integritate: avertizare, reparare din pachet, revenire la versiunea anterioara, mod sigur"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.2",
+                                                        "date":  "04.12.2026",
+                                                        "note":  "Scoase din filtrul jurnalului entitatea si operatiile preluarii ESPStoc (punct zero), eliminata din aplicatie"
                                                     }
                                                 ]
                                 },
@@ -932,8 +957,8 @@
                                                             ]
                                             },
                     "ProjectReports":  {
-                                           "version":  "1.1.3",
-                                           "hash":  "bcb35d23673b1728211df809becc1ee1693c702301c761884dce39dd97332cb5",
+                                           "version":  "1.1.4",
+                                           "hash":  "63e0b982e2dd7997d068bd8763910ac7afacb8bec3a3af74e41344cf26c05984",
                                            "history":  [
                                                            {
                                                                "version":  "1.0.0",
@@ -959,6 +984,11 @@
                                                                "version":  "1.1.3",
                                                                "date":  "02.12.2026",
                                                                "note":  "Echipamente in proiect: tabel compact (table-compact), centrat, cu chenare"
+                                                           },
+                                                           {
+                                                               "version":  "1.1.4",
+                                                               "date":  "04.12.2026",
+                                                               "note":  "Echipamente in proiect: tabel restrans ancorat stanga (aliniere dupa titlul cardului)"
                                                            }
                                                        ]
                                        },
@@ -1070,8 +1100,8 @@
                                                   ]
                                   },
                     "Vehicles":  {
-                                     "version":  "1.1.0",
-                                     "hash":  "6fc2456fe4eab4c8b59ea454ac0f2c15a9841bd203138abac73183737d01e8e0",
+                                     "version":  "1.1.1",
+                                     "hash":  "4b60accdf12ad83494ef1ba53779b325565e20a0776fd0e80b9f385dfd66a22f",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -1107,6 +1137,11 @@
                                                          "version":  "1.1.0",
                                                          "date":  "21.11.2026",
                                                          "note":  "Actiune ?actiune=adauga-vehicul: tile-ul Adauga vehicul de pe dashboard deschide formularul de vehicul nou"
+                                                     },
+                                                     {
+                                                         "version":  "1.1.1",
+                                                         "date":  "04.12.2026",
+                                                         "note":  "Spatiu 5 px in jurul iconitei de editare a datelor de expirare"
                                                      }
                                                  ]
                                  },
@@ -1434,27 +1469,6 @@
                                                       }
                                                   ]
                                   },
-                    "EspImport":  {
-                                      "version":  "0.2.1",
-                                      "hash":  "36cba491a07b128b7ffb9d2d4f3e727fbecd330bd8b12abeaad9502a48e8e5f5",
-                                      "history":  [
-                                                      {
-                                                          "version":  "0.1.0",
-                                                          "date":  "11.11.2026",
-                                                          "note":  "Versiune de pornire (inceputul versionarii modulelor)"
-                                                      },
-                                                      {
-                                                          "version":  "0.2.0",
-                                                          "date":  "11.11.2026",
-                                                          "note":  "Produsele fara parametri alesi se pot prelua inghetate (create sau lasate fara parametri, primesc doar cantitatea initiala; nicio alta miscare pana sunt completate)"
-                                                      },
-                                                      {
-                                                          "version":  "0.2.1",
-                                                          "date":  "11.11.2026",
-                                                          "note":  "Insignele (cu probleme, de verificat, inghetate, omise) deschid lista produselor lor"
-                                                      }
-                                                  ]
-                                  },
                     "Announcements":  {
                                           "version":  "1.3.3",
                                           "hash":  "150a5a1d6399e4660d6074944211bd6376cb2234a31f8734ef5cb5afaa351234",
@@ -1533,8 +1547,8 @@
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.9.0",
-                                   "hash":  "c8d31ad612f583faef1cd51d04db9489970f0e48088f81618a75ecbce0e92c84",
+                                   "version":  "1.15.6",
+                                   "hash":  "e9737232d0846dad9b1dfd2556960bccf2960d2c33dac8d561f0732e426d03fe",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1635,6 +1649,91 @@
                                                        "version":  "1.9.0",
                                                        "date":  "03.12.2026",
                                                        "note":  "Concediu de odihnă pe an (drept, reportate, câștigate din weekend/sărbători, efectuate, introduse manual), zile de recuperat create din învoire, solduri pe angajat cu taburi, nomenclatoare grupate"
+                                                   },
+                                                   {
+                                                       "version":  "1.10.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Calendar: Boboteaza si Sfantul Ioan in lista sarbatorilor legale; popup pentru zi nelucratoare; Excel lunar cu firma in titlu si legenda doar cu tipurile folosite; imprimare din popup-ul foii; dashboard Sold angajat unitar"
+                                                   },
+                                                   {
+                                                       "version":  "1.11.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Ore lucrate modificabile manual dintr-un popup (creion pe celula, 0,25-12 ore), diferenta fata de norma intra in solduri (in plus / de recuperat), iconita radiera pentru stergerea zilei, nume cu functia in pontaj"
+                                                   },
+                                                   {
+                                                       "version":  "1.12.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Un angajat cu mai multe functii (contracte): fiecare functie are rand propriu in pontaj; migrarea 110 goleste datele de pontaj, raman angajatii; radiera si in legenda"
+                                                   },
+                                                   {
+                                                       "version":  "1.12.1",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Sageti mari la schimbarea lunii (34 px) in buton cu aceeasi inaltime ca Export Excel, aliniate pe mediana textului lunii"
+                                                   },
+                                                   {
+                                                       "version":  "1.12.2",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Legenda cu chipurile in coloana din dreapta butonului (prima coloana doar cosul de gunoi), cursor cu culorile chipurilor, cos de gunoi in loc de radiera"
+                                                   },
+                                                   {
+                                                       "version":  "1.12.3",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Functia sub numele angajatului in foaia lunara, cos de gunoi pe celula"
+                                                   },
+                                                   {
+                                                       "version":  "1.13.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Export Excel pe luna: A4 landscape, antet repetat pe fiecare pagina, fonturi 14/13/12, firma + data exportului, functia sub nume, legenda sub tabel fara coloana de culoare"
+                                                   },
+                                                   {
+                                                       "version":  "1.13.1",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Coloana Nr. crt. in foaia lunara si in Excel"
+                                                   },
+                                                   {
+                                                       "version":  "1.13.2",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Legenda din exportul Excel: explicatia pe celula unita, text integral"
+                                                   },
+                                                   {
+                                                       "version":  "1.14.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Angajati: fereastra cu sectiuni pliabile pe functie, vizualizare"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.0",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Angajat: telefon, e-mail, data nasterii"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.1",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Angajat: nume, prenume, functie, data angajarii obligatorii; data incetarii contractului"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.2",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Angajat: concediu pe anul curent"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.3",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Fereastra angajatului: buton global Salveaza"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.4",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Fereastra angajatului: subsol pe doua randuri"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.5",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Zile de concediu fara zecimale inutile in campuri"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.6",
+                                                       "date":  "04.12.2026",
+                                                       "note":  "Fereastra angajatului: functiile pornesc restranse, la deschidere se vad doar informatiile, editarea doar dupa iconita de editare"
                                                    }
                                                ]
                                }

@@ -66,6 +66,21 @@ public static class DisplayChecks
             check(css.Contains($"var(--ui-{name},", StringComparison.Ordinal), $"Display: the stylesheet applies the scale --ui-{name}");
         foreach (var cssClass in new[] { "ui-scale-title", "ui-scale-text", "ui-scale-tab", "ui-scale-cell", "ui-scale-header", "ui-scale-button", "ui-scale-field", "ui-scale-topbar", "ui-scale-dialog", "ui-scale-menu", "ui-scale-image", "ui-scale-icon" })
             check(css.Contains("." + cssClass, StringComparison.Ordinal), $"Display: the global class .{cssClass} exists in the registry of the stylesheet");
+        // The panels that float next to their button share ONE class (.floating-panel) and one script that keeps them whole in the window (BUG-0057).
+        check(css.Contains(".floating-panel {", StringComparison.Ordinal) && css.Contains("max-height: calc(100vh - 16px)", StringComparison.Ordinal), "Floating panels: the stylesheet limits the class .floating-panel to the window");
+        check(SourceFile("wwwroot/floating-panel.js") is { } script && script.Contains("translate", StringComparison.Ordinal) && SourceFile("Components/App.razor")!.Contains("floating-panel.js", StringComparison.Ordinal), "Floating panels: the script that keeps them in the window is loaded by the app");
+        foreach (var file in new[] { "Components/Shared/TableGearHost.razor", "Components/Shared/TableDisplayGear.razor", "Components/Shared/AccountMenu.razor" })
+            check(SourceFile(file)?.Contains("floating-panel", StringComparison.Ordinal) == true, $"Floating panels: {file} uses the global class");
+    }
+
+    private static string? SourceFile(string relative)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var path = Path.Combine(directory.FullName, relative);
+            if (File.Exists(path) && File.Exists(Path.Combine(directory.FullName, "BlazorStoc.csproj"))) return File.ReadAllText(path);
+        }
+        return null;
     }
 
     private static string? StyleSheet(string file = "app.css")

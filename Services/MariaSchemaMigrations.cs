@@ -10,7 +10,7 @@ namespace BlazorStoc.Services;
 // Since migration 43 the migrations that are part of the database are also listed in the table schema_migrations (MariaSchemaLedger,
 // written with the application account because the migrator has no data rights): it says which migrations are still to be applied, the
 // version of the schema and, through the checksum of each file, whether an applied migration was edited afterwards. A migration is
-// never edited once it was released (a change is a new migration) and has at least one "-- column:" line.
+// never edited once it was released (a change is a new migration) and has at least one "-- column:" line (except a migration that only creates triggers, like 112: a trigger is not visible to the application account).
 // Checksum is the SHA-256 of the migration file with the line ends normalised to LF.
 public sealed record MariaMigration(int Version, string Description, IReadOnlyList<string> Statements,
     IReadOnlyList<(string Table, string Column)> ExpectedColumns, string Checksum = "");

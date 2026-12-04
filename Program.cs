@@ -15,6 +15,9 @@ if (args is ["--ocr-worker", var ocrJobFolder]) return await BlazorStoc.Modules.
 // it talks over the standard streams and reads the same configuration (and so the same database and folders) as the application.
 if (args is [BlazorStoc.Modules.Backup.BackupWorkerRules.Argument, ..var backupWorkerArguments]) return await BlazorStoc.Modules.Backup.BackupWorker.RunAsync(backupWorkerArguments);
 
+// Safe mode of the integrity check (Startup/SafeMode.cs): started by the supervisor when the installed version does not match its signed manifest; serves one status page and nothing else.
+if (BlazorStoc.Startup.SafeMode.Requested) return await BlazorStoc.Startup.SafeMode.RunAsync(args);
+
 var builder = WebApplication.CreateBuilder(args);
 StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 // The passwords of the MariaDB accounts come from private files outside the repository (see Startup/PrivateConfiguration).
@@ -44,6 +47,7 @@ builder.Services
     .AddChangeTracking()
     .AddHostResilience()
     .AddRunTracking(builder.Configuration)
+    .AddAppIntegrity()
     .AddApplicationUpdate(builder.Configuration);
 var app = builder.Build();
 modules.AttachLogger(app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BlazorStoc.Modules"));
@@ -257,7 +261,7 @@ app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext conte
     try
     {
         await repository.RecordSheetAsync(AuditActions.PontajMonthExported, $"{BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}", token);
-        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthExcel.BuildAsync(repository, an.Value, luna.Value, token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthExcel.BuildAsync(repository, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
         return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"pontaj-{an}-{luna:00}.xlsx");
     }
     catch (AccessDeniedException) { return Results.Forbid(); }

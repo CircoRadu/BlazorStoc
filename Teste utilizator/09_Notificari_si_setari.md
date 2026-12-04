@@ -4,6 +4,19 @@ Fluxul: Setari (administrator: ANAF, notificari, harta, Facturi) -> sabloane de 
 
 ## Modificari de testat
 
+### 04.12.2026 - Setari -> Backup: lacat pe pachete; preluarea ESPStoc eliminata
+
+**Ce s-a adaugat:** fiecare pachet de backup are un lacat: cele mai noi 4 sunt blocate automat (lacat estompat, rosu), un administrator poate bloca manual orice pachet (rosu, culoare plina), iar un pachet deblocat are lacat verde. Un pachet blocat nu se sterge nici automat, nici manual. Fila "Preluare stoc ESPStoc" a fost scoasa din Setari.
+
+**Ce face acum:**
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Setari -> Backup, lista de pachete | Primele 4 au lacat rosu estompat; restul lacat verde |
+| 2 | Apesi lacatul unui pachet verde | Devine rosu plin (blocat manual); stergerea lui este refuzata |
+| 3 | Apesi din nou lacatul | Revine verde |
+| 4 | Setari | Nu mai exista "Preluare stoc ESPStoc" |
+
+
 ### 10.11.2026 - Setari: Baza de date (fila Spatiu, sectiuni restranse), Preluare ANAF, detaliul propunerilor si erorilor in popup
 **Ce s-a adaugat:** (1) Setari -> Baza de date: fila noua "Spatiu" (cat ocupa aplicatia pe disc, defalcat pe baza de date, imagini, fisiere adaugate, backup-uri, fisierele aplicatiei, altele; spatiul liber al partitiei; "Recalculeaza"); sectiunile din Stare si Conexiune sunt restranse implicit si lipite fara goluri; (2) Setari -> Preluare date ANAF: cele 5 sectiuni sunt restranse implicit; (3) Setari -> Dezvoltare -> Erori / Propuneri: detaliul se deschide intr-un popup (vizualizare cu butoanele Editeaza si Exporta; editare cu Salveaza / Renunta), iar pe fiecare rand sunt iconitele vizualizare, editare, export (ZIP) si stergere; (4) tabelele de erori si propuneri se actualizeaza singure cand se adauga, se schimba sau se sterge o intrare.
 **Ce face acum:** totalul "Ocupat de aplicatie" din fila Spatiu este suma categoriilor si coincide cu cifra de pe partitie; iconita de editare deschide popup-ul direct in editare, iconita de export descarca ZIP-ul randului fara sa deschida nimic; o editare cu modificari nesalvate cere confirmare la inchidere.

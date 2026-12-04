@@ -91,11 +91,16 @@ public static class BackupSettingsRules
     /// The packages the retention removes: older than the threshold and not among the newest <see cref="KeepNewest"/>. A package made while the time could not be
     /// verified (its date may be wrong) is never removed automatically, nor counted: only an administrator deletes it by hand.
     /// </summary>
-    public static IReadOnlyList<BackupPackage> Expired(IReadOnlyList<BackupPackage> packages, int days, DateTime nowUtc) =>
-        [.. packages.Where(package => !package.TimeUnverified).OrderByDescending(package => package.CreatedAtUtc).Skip(KeepNewest).Where(package => package.CreatedAtUtc < nowUtc.AddDays(-days))];
+    public static IReadOnlyList<BackupPackage> Expired(IReadOnlyList<BackupPackage> packages, int days, DateTime nowUtc, IReadOnlySet<string>? manualLocks = null) =>
+        [.. packages.Where(package => !package.TimeUnverified).OrderByDescending(package => package.CreatedAtUtc).Skip(KeepNewest)
+            .Where(package => package.CreatedAtUtc < nowUtc.AddDays(-days) && (manualLocks is null || !manualLocks.Contains(package.FileName)))];
+
+    /// <summary>The names of the newest <see cref="KeepNewest"/> packages: locked by the rule, never removed.</summary>
+    public static IReadOnlySet<string> NewestNames(IEnumerable<(string FileName, DateTime CreatedAtUtc)> packages) =>
+        packages.OrderByDescending(package => package.CreatedAtUtc).Take(KeepNewest).Select(package => package.FileName).ToHashSet(StringComparer.Ordinal);
     /// <summary>The same rule for the packages on the NAS (the share, with or without a local copy): older than the threshold of the NAS and not among the newest <see cref="KeepNewest"/> of the share; a package with an unverified time is left alone.</summary>
     public static IReadOnlyList<BackupCatalogRow> ExpiredOnNas(IReadOnlyList<BackupCatalogRow> rows, int days, DateTime nowUtc) =>
-        [.. rows.Where(row => row.OnNas && row.TimeSource != TrustedClock.SourceUnverified).OrderByDescending(row => row.CreatedAtUtc).Skip(KeepNewest).Where(row => row.CreatedAtUtc < nowUtc.AddDays(-days))];
+        [.. rows.Where(row => row.OnNas && row.TimeSource != TrustedClock.SourceUnverified).OrderByDescending(row => row.CreatedAtUtc).Skip(KeepNewest).Where(row => row.CreatedAtUtc < nowUtc.AddDays(-days) && !row.ManualLock)];
 }
 
 public interface IBackupSettingsRepository
@@ -277,8 +282,12 @@ public static class BackupRetention
     {
         var directory = MariaAssetPaths.DatabaseBackups(configuration);
         var local = await BackupPackageStore.ListAsync(directory, cancellationToken).ConfigureAwait(false);
+        // The packages locked by hand are never removed; when the locks cannot be read nothing is removed (a lock must not be lost to a read error).
+        IReadOnlySet<string> locks;
+        try { locks = BackupLocks.Read(directory); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return new([], "Lacătele pachetelor nu au putut fi citite, deci ștergerea pachetelor vechi este amânată."); }
         var now = DateTime.UtcNow;
-        var expired = retentionDays > 0 ? BackupSettingsRules.Expired(local, retentionDays, now) : [];
+        var expired = retentionDays > 0 ? BackupSettingsRules.Expired(local, retentionDays, now, locks) : [];
         var nasThreshold = nasCopyEnabled ? nasRetentionDays : 0;
         if (expired.Count == 0 && nasThreshold <= 0) return new([], null);
         var clock = await (clockCheck?.Invoke(cancellationToken) ?? BackupTimeCheck.RunAsync(configuration, cancellationToken, forBackup: false)).ConfigureAwait(false);
@@ -286,7 +295,7 @@ public static class BackupRetention
         if (!nasCopyEnabled) return new(expired, null);
         var share = await copier.ListShareAsync(cancellationToken).ConfigureAwait(false);
         if (!share.Ok) return new([], "NAS-ul nu a putut fi citit, deci ștergerea pachetelor vechi este amânată.");
-        var onNas = nasThreshold > 0 ? BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(local, share.Files), nasThreshold, now) : [];
+        var onNas = nasThreshold > 0 ? BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(local, share.Files, locks), nasThreshold, now) : [];
         return new([.. expired.Where(package => share.Files.Any(file => file.FileName == package.FileName && file.SizeBytes == package.SizeBytes))], null, onNas);
     }
 

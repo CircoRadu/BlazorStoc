@@ -193,10 +193,65 @@ public static partial class MariaExtendedChecks
             var summary = await audit.SummaryAsync(DateTime.UtcNow.Date);
             Check(summary.Total == before.Total + 8 && summary.Today >= before.Today + 8 && summary.Actors >= before.Actors, "The summary counts the journal on the server");
         }
-        finally
+        // (the probe events "Ext Jurnal ..." stay in the test database: audit_events refuses DELETE since migration 112, for every account that has no TRIGGER privilege to remove the guard)
+        finally { }
+    }
+
+    // Migration 112: audit_events is append-only. The statements are run with the migrator of the test database (the test account has no TRIGGER privilege, which is the point: it cannot remove the
+    // guard), then the application account proves it: INSERT works, UPDATE and DELETE are refused with SQLSTATE 45000 and the clear message, and the row is unchanged.
+    private static async Task AuditAppendOnlyAsync(IConfiguration configuration, MySqlConnection probe)
+    {
+        await using var migrator = await OpenMigratorForTestAsync(configuration);
+        if (migrator is null) { Console.WriteLine("Audit append-only: skipped (no MARIA_TEST_MIGRATOR_CONFIG_PATH: the trigger cannot be created with the test account)."); return; }
+        try
         {
-            try { await ExecuteAsync(probe, "DELETE FROM audit_events WHERE target LIKE @t", ("@t", "Ext Jurnal %")); } catch (MySqlException) { }
+            foreach (var statement in MariaSchemaMigrations.All.Single(item => item.Version == 112).Statements)
+            {
+                await using var command = new MySqlCommand(statement, migrator) { CommandTimeout = 60 };
+                await command.ExecuteNonQueryAsync();
+            }
         }
+        catch (MySqlException exception) when (exception.Message.Contains("TRIGGER command denied", StringComparison.OrdinalIgnoreCase))
+        {
+            // The test migrator of an older setup lacks TRIGGER on the test database (tools\setup-dev-environment.ps1 grants it to a new one): an administrator of the database server grants it once.
+            Console.WriteLine("Audit append-only: SKIPPED (the test migrator has no TRIGGER privilege on the test database: GRANT TRIGGER ON blazorstoc_test.* TO the test migrator, then run again).");
+            return;
+        }
+        var id = Guid.NewGuid().ToString();
+        var inserted = await ExecuteAsync(probe, "INSERT INTO audit_events (id,timestamp_utc,actor_username,actor_role,entity_type,action,target,details,motif,entity_id) VALUES (@id,@t,'ext','ext','ext','Ext append-only','Ext Jurnal append-only','d','','')",
+            ("@id", id), ("@t", DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")));
+        Check(inserted == 1, "Audit append-only: INSERT into audit_events still works for the application account");
+        string? updateState = null, updateMessage = null, deleteState = null, deleteMessage = null;
+        try { await ExecuteAsync(probe, "UPDATE audit_events SET details='changed' WHERE id=@id", ("@id", id)); } catch (MySqlException exception) { updateState = exception.SqlState; updateMessage = exception.Message; }
+        try { await ExecuteAsync(probe, "DELETE FROM audit_events WHERE id=@id", ("@id", id)); } catch (MySqlException exception) { deleteState = exception.SqlState; deleteMessage = exception.Message; }
+        Check(updateState == "45000" && updateMessage!.Contains("doar pentru adaugare") && deleteState == "45000" && deleteMessage!.Contains("doar pentru adaugare"),
+            "Audit append-only: UPDATE and DELETE on audit_events are refused with SQLSTATE 45000 and a clear message");
+        await using var look = new MySqlCommand("SELECT details FROM audit_events WHERE id=@id", probe);
+        look.Parameters.AddWithValue("@id", id);
+        Check((await look.ExecuteScalarAsync()) as string == "d", "Audit append-only: the refused UPDATE/DELETE left the row exactly as it was");
+        // The production account of the application has no TRIGGER privilege (so it cannot remove the guard). The test account of this machine does have it (the backup tests need it), so the privilege is read
+        // here instead of tried: it is only asserted where the account is the production kind.
+        var grants = new List<string>();
+        await using (var show = new MySqlCommand("SHOW GRANTS FOR CURRENT_USER()", probe))
+        await using (var reader = await show.ExecuteReaderAsync())
+            while (await reader.ReadAsync()) grants.Add(reader.GetString(0));
+        var hasTrigger = grants.Any(grant => grant.Contains("TRIGGER", StringComparison.OrdinalIgnoreCase) || grant.Contains("ALL PRIVILEGES", StringComparison.OrdinalIgnoreCase));
+        if (hasTrigger) Console.WriteLine("Audit append-only: the test account has TRIGGER here (production does not), so \"the application cannot remove the guard\" is not asserted on this machine.");
+        else
+        {
+            string? dropState = null;
+            try { await ExecuteAsync(probe, "DROP TRIGGER IF EXISTS trg_audit_no_delete"); } catch (MySqlException exception) { dropState = exception.SqlState; }
+            Check(dropState is not null, "Audit append-only: the application account cannot remove the guard (no TRIGGER privilege)");
+        }
+        await ExecuteAsync(migrator, "DROP TRIGGER IF EXISTS `trg_audit_no_update`");
+        foreach (var statement in MariaSchemaMigrations.All.Single(item => item.Version == 112).Statements)
+        {
+            await using var command = new MySqlCommand(statement, migrator) { CommandTimeout = 60 };
+            await command.ExecuteNonQueryAsync();
+        }
+        string? againState = null;
+        try { await ExecuteAsync(probe, "UPDATE audit_events SET details='changed' WHERE id=@id", ("@id", id)); } catch (MySqlException exception) { againState = exception.SqlState; }
+        Check(againState == "45000", "Audit append-only: after the guard is created again the UPDATE is refused again");
     }
 
     private static async Task ChangeEventsAsync(IConfiguration configuration, IAccessControl admin, IAuditTrail audit)

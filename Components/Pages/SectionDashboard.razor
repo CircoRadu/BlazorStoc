@@ -4,7 +4,6 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using BlazorStoc.Services
 @inject BlazorStoc.Modules.ModuleRegistry Modules
-@inject IUserDashboardRepository DashboardChoice
 @inject AuthenticationStateProvider AuthState
 @inject IAuthorizationService Authorization
 @inject NavigationManager Navigation
@@ -31,7 +30,7 @@ else if (ready)
     }
     else
     {
-        <div class="dashboard-placed" style="@PageStyle()"><div class="dash-zones"><section class="dash-zone section-zone" aria-label="@current.Title">
+        <DashboardSurface Label="@current.Title" Class="section-zone">
         <section class="main-menu-grid dash-row" data-section-tiles style="grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dash-tw,240px)),1fr))">
             @foreach (var child in allowed)
             {
@@ -45,7 +44,7 @@ else if (ready)
                     <ModuleTile @key="child.Href" ModuleId="@child.ModuleId" Policy="@child.Policy" Href="@child.Href" Icon="@child.Icon" Title="@child.Title" Category="@current.Title" Description="@text" />
                 }
             }
-        </section></section></div></div>
+        </section></DashboardSurface>
     }
 }
 
@@ -56,7 +55,6 @@ else if (ready)
 
     private SectionPage? current;
     private List<SectionChild> allowed = [];
-    private DashboardSizes sizes = DashboardSizes.Standard;
     private bool ready;
 
     protected override async Task OnParametersSetAsync()
@@ -77,11 +75,6 @@ else if (ready)
             Navigation.NavigateTo(allowed[0].Href, replace: true);
             return;
         }
-        try { sizes = DashboardLayout.From(await DashboardChoice.GetAsync()).Sizes; }
-        catch (Exception) { sizes = DashboardSizes.Standard; }
         ready = true;
     }
-
-    // The sizes the user chose for the tiles of the main page apply here too.
-    private string PageStyle() => (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + $"--dash-cgap:{sizes.ColumnGapOrDefault}px;--dash-gap:{sizes.GapOrDefault}px";
 }

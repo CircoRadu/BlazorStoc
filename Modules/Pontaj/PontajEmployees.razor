@@ -10,32 +10,107 @@
 <PageTitle>Angajați pontaj · BlazorStoc</PageTitle>
 <div class="page-heading">
     <div><p class="eyebrow">PONTAJ · NOMENCLATOR</p><h1>Angajați</h1><p class="muted">Angajații pontați. Nu sunt utilizatori ai aplicației și nu au cont; îi folosește doar operatorul de pontaj.</p></div>
-    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || editing)" @onclick="() => OpenAsync(null)">+ Adaugă angajat</button> }</div>
+    <div class="heading-actions">@if (CanAdd) { <button class="primary" disabled="@Busy" @onclick="() => OpenAsync(null, false)">+ Adaugă angajat</button> }</div>
 </div>
 @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 @if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
 
-@if (editing)
+@if (dialogOpen)
 {
-    <section class="catalog">
-        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Angajat nou" : "Modifică angajatul")</h2></div>
-        <div class="catalog-body">
-            <div class="pontaj-form">
-                <label>Nume<input @bind="form.LastName" maxlength="100" aria-label="Nume" /></label>
-                <label>Prenume<input @bind="form.FirstName" maxlength="100" aria-label="Prenume" /></label>
-                <label>Funcție<input @bind="form.JobTitle" maxlength="150" aria-label="Funcție" /></label>
-                <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="form.Norm" aria-label="Norma pe zi" /></label>
-                <label>Data angajării<input type="date" @bind="form.Hire" aria-label="Data angajării" /></label>
-                <label>Data încetării<input type="date" @bind="form.End" aria-label="Data încetării" /></label>
-                <label>Zile de concediu pe an (@LeaveYear)<input id="pontaj-employee-leave" type="number" step="0.5" min="0" max="60" @bind="form.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe an" /></label>
-                <label class="wide">Observații<input @bind="form.Notes" maxlength="1000" aria-label="Observații" /></label>
+    <AppDialog TitleId="pontaj-employee-title" HelpTopic="pontaj-angajat-fereastra" HelpAbout="Vizualizarea și modificarea unui angajat" PanelClass="template-popup pontaj-employee-dialog" Size="AppDialogSize.M" OnClose="CloseDialog">
+        <TitleContent><span id="pontaj-employee-title">@DialogTitle</span></TitleContent>
+        <ChildContent>
+            @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+            @if (viewing)
+            {
+                <div class="pontaj-view">
+                    <span class="muted">Angajat</span><span>@($"{lastName} {firstName}".Trim())</span>
+                    <span class="muted">Telefon</span><span>@(phone.Length == 0 ? "–" : phone)</span>
+                    <span class="muted">E-mail</span><span>@(email.Length == 0 ? "–" : email)</span>
+                    <span class="muted">Data nașterii</span><span>@(birth is null ? "–" : Date(DateOnly.FromDateTime(birth.Value)))</span>
+                </div>
+                @foreach (var position in positions)
+                {
+                    <section class="pontaj-position" @key="position">
+                        <div class="pontaj-position-head static"><span class="pontaj-position-title">@PositionTitle(position)</span></div>
+                        <div class="pontaj-view pontaj-position-body">
+                            <span class="muted">Funcție</span><span>@(position.JobTitle.Length == 0 ? "–" : position.JobTitle)</span>
+                            <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
+                            <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
+                            <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
+                            <span class="muted">Zile de concediu pe anul curent (@LeaveYear)</span><span>@(position.LeaveDays is null ? "–" : Hours(position.LeaveDays.Value))</span>
+                            <span class="muted">Activ</span><span>@(position.Active ? "Da" : "Nu")</span>
+                            <span class="muted">Observații</span><span>@(position.Notes.Length == 0 ? "–" : position.Notes)</span>
+                        </div>
+                    </section>
+                }
+            }
+            else
+            {
+                <div class="pontaj-form">
+                    <label>Nume<input id="pontaj-employee-last" @bind="lastName" maxlength="100" required aria-required="true" aria-label="Nume" /></label>
+                    <label>Prenume<input @bind="firstName" maxlength="100" required aria-required="true" aria-label="Prenume" /></label>
+                    <label>Telefon<input type="tel" id="pontaj-employee-phone" @bind="phone" maxlength="50" aria-label="Telefon" /></label>
+                    <label>E-mail<input type="email" id="pontaj-employee-email" @bind="email" maxlength="200" aria-label="E-mail" /></label>
+                    <label>Data nașterii<input type="date" id="pontaj-employee-birth" @bind="birth" aria-label="Data nașterii" /></label>
+                </div>
+                @for (var index = 0; index < positions.Count; index++)
+                {
+                    var position = positions[index];
+                    var at = index;
+                    <section class="pontaj-position @(position.Expanded ? "open" : "")" @key="position">
+                        <div class="pontaj-position-head">
+                            <button type="button" class="pontaj-position-toggle" aria-expanded="@position.Expanded" @onclick="() => position.Expanded = !position.Expanded">
+                                <span class="pontaj-position-chevron" aria-hidden="true"></span><span class="pontaj-position-title">@PositionTitle(position)</span>
+                            </button>
+                            @if (CanEdit && position.Id != 0 && !position.Editing) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Editează funcția {at + 1}")" title="Editează funcția" @onclick="() => ExpandOnly(position)"></button> }
+                            @if (positions.Count > 1 && (position.Id == 0 || CanDelete)) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge funcția {at + 1}")" title="Șterge funcția" @onclick="() => RemovePosition(position)"></button> }
+                        </div>
+                        @if (position.Expanded && !position.Editing)
+                        {
+                            <div class="pontaj-view pontaj-position-body">
+                                <span class="muted">Funcție</span><span>@(position.JobTitle.Length == 0 ? "–" : position.JobTitle)</span>
+                                <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
+                                <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
+                                <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
+                                <span class="muted">Zile de concediu pe anul curent (@LeaveYear)</span><span>@(position.LeaveDays is null ? "–" : Hours(position.LeaveDays.Value))</span>
+                                <span class="muted">Observații</span><span>@(position.Notes.Length == 0 ? "–" : position.Notes)</span>
+                            </div>
+                        }
+                        else if (position.Expanded)
+                        {
+                            <div class="pontaj-position-body">
+                                <div class="pontaj-form">
+                                    <label>Funcție<input @bind="position.JobTitle" maxlength="150" required aria-required="true" aria-label="Funcție" /></label>
+                                    <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="position.Norm" required aria-required="true" aria-label="Norma pe zi" /></label>
+                                    <label>Data angajării<input type="date" @bind="position.Hire" required aria-required="true" aria-label="Data angajării" /></label>
+                                    <label>Data încetării contractului<input type="date" @bind="position.End" aria-label="Data încetării contractului" /></label>
+                                    <label>Zile de concediu pe anul curent (@LeaveYear)<input type="number" step="0.5" min="0" max="60" @bind="position.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe anul curent" /></label>
+                                    <label class="wide">Observații<input @bind="position.Notes" maxlength="1000" aria-label="Observații" /></label>
+                                </div>
+                                <div class="editor-actions">
+                                    <button class="primary" disabled="@Busy" @onclick="() => SaveAsync(position)">Salvează</button>
+                                    <button class="refresh act-close" disabled="@Busy" @onclick="() => CancelPosition(position)">Renunță</button>
+                                </div>
+                            </div>
+                        }
+                    </section>
+                }
+            }
+        </ChildContent>
+        <Footer>
+            @if (!viewing && CanAdd)
+            {
+                <div class="editor-actions pontaj-footer-row">
+            @if (!viewing && CanAdd) { <button class="refresh act-confirm" id="pontaj-employee-add-position" disabled="@(Busy || positions.Any(item => item.Id == 0))" title="@(positions.Any(item => item.Id == 0) ? "Salvează sau renunță mai întâi la funcția nouă" : "Adaugă o funcție (contract) aceluiași angajat; numele rămâne același")" @onclick="AddPosition">+ Adaugă altă funcție</button> }
+                </div>
+            }
+            <div class="editor-actions pontaj-footer-row">
+            @if (!viewing) { <button class="primary" id="pontaj-employee-save-all" disabled="@Busy" title="Salvează numele, datele de contact și toate funcțiile modificate" @onclick="SaveAllAsync">Salvează</button> }
+            <button class="refresh act-close" disabled="@Busy" @onclick="CloseDialog">Închide</button>
             </div>
-            <div class="editor-actions">
-                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
-                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
-            </div>
-        </div>
-    </section>
+        </Footer>
+    </AppDialog>
 }
 
 <section class="catalog">
@@ -46,7 +121,7 @@
     else
     {
         <Paged Items="Filtered" Id="pontaj-employees-size" Context="rows">
-            <div class="table-scroll"><table><thead><tr><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            <div class="table-scroll"><table><thead><tr><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE CONTRACT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var employee in rows)
             {
                 <tr @key="employee.Id">
@@ -54,7 +129,8 @@
                     <td>@(employee.HireDate is null ? "–" : Date(employee.HireDate.Value))</td><td>@(employee.EndDate is null ? "–" : Date(employee.EndDate.Value))</td>
                     <td><ToggleSwitch Compact="true" Value="employee.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {employee.FullName}")" ValueChanged="value => ToggleAsync(employee, value)" /></td>
                     <td>
-                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică angajatul {employee.FullName}")" title="Modifică angajatul" @onclick="() => OpenAsync(employee)"></button> }
+                        <button type="button" class="row-icon view" disabled="@Busy" aria-label="@($"Vizualizează angajatul {employee.FullName}")" title="Vizualizează angajatul" @onclick="() => OpenAsync(employee, true)"></button>
+                        @if (CanEdit) { <button type="button" class="row-icon edit" disabled="@Busy" aria-label="@($"Modifică angajatul {employee.FullName}")" title="Modifică angajatul" @onclick="() => OpenAsync(employee, false)"></button> }
                         @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge angajatul {employee.FullName}")" title="Șterge angajatul" @onclick="() => deleting = employee"></button> }
                     </td>
                 </tr>
@@ -63,6 +139,14 @@
         </Paged>
     }
 </section>
+
+@if (removing is not null)
+{
+    <DeleteConfirmationDialog @key="removing" Title="Ștergi funcția?" Subject="Funcția" ObjectLabel="@PositionTitle(removing)"
+                              Description="O funcție cu zile pontate sau solduri nu poate fi ștearsă; dezactivează-o în acest caz."
+                              ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem"
+                              Confirmed="RemoveConfirmedAsync" Cancelled="CancelRemove" />
+}
 
 @if (deleting is not null)
 {
@@ -75,64 +159,189 @@
 </PageBoundary>
 
 @code {
-    private sealed class EmployeeForm
+    private sealed class PositionForm
     {
         public int Id { get; set; }
         public int Version { get; set; }
         public bool Active { get; set; } = true;
-        public string LastName { get; set; } = "";
-        public string FirstName { get; set; } = "";
         public string JobTitle { get; set; } = "";
         public decimal Norm { get; set; } = 8m;
         public DateTime? Hire { get; set; }
         public DateTime? End { get; set; }
         public string Notes { get; set; } = "";
         public decimal? LeaveDays { get; set; }
+        public decimal? OriginalLeave { get; set; }
+        public bool Expanded { get; set; }
+        public bool Editing { get; set; }
     }
 
     private static int LeaveYear => DateTime.Today.Year;
 
     private IReadOnlyList<PontajEmployee> employees = [];
-    private EmployeeForm form = new();
     private PontajEmployee? deleting;
-    private bool editing;
+    private PositionForm? removing;
     private string query = "";
+
+    // The window of one employee (all of the positions of the person): view (read only) or edit.
+    private bool dialogOpen, viewing;
+    private int? personKey;
+    private string lastName = "", firstName = "", phone = "", email = "";
+    private DateTime? birth;
+    private List<PositionForm> positions = [];
 
     private IReadOnlyList<PontajEmployee> Filtered => string.IsNullOrWhiteSpace(query) ? employees
         : [.. employees.Where(employee => employee.FullName.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) || employee.JobTitle.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase))];
 
+    private string DialogTitle => viewing ? $"Angajat · {lastName} {firstName}".Trim() : personKey is null ? "Angajat nou" : "Modifică angajatul";
+
+    private string PositionTitle(PositionForm position) =>
+        $"Funcția {positions.IndexOf(position) + 1} · {(position.JobTitle.Length == 0 ? "fără funcție" : position.JobTitle)} · {Hours(position.Norm)} h{(position.Id == 0 ? " · nouă" : "")}";
+
     protected override async Task LoadAsync() => employees = await Repository.GetEmployeesAsync();
 
-    // The entitlement of the current year is kept in the leave table; an employee that has none yet starts empty (the field is required).
-    private async Task OpenAsync(PontajEmployee? employee)
-    {
-        Open(employee);
-        if (employee is not null) form.LeaveDays = await Repository.GetLeaveEntitlementAsync(employee.Id, LeaveYear);
-    }
-
-    private void Open(PontajEmployee? employee)
+    private async Task OpenAsync(PontajEmployee? employee, bool view)
     {
         Problem = null; Notice = null;
-        form = employee is null ? new() : new()
+        viewing = view;
+        if (employee is null)
         {
-            Id = employee.Id, Version = employee.Version, Active = employee.Active, LastName = employee.LastName, FirstName = employee.FirstName, JobTitle = employee.JobTitle,
-            Norm = employee.NormHours, Hire = employee.HireDate?.ToDateTime(TimeOnly.MinValue), End = employee.EndDate?.ToDateTime(TimeOnly.MinValue), Notes = employee.Notes
-        };
-        editing = true;
+            personKey = null; lastName = ""; firstName = ""; phone = ""; email = ""; birth = null;
+            positions = [new PositionForm { Expanded = true, Editing = true }];
+            dialogOpen = true;
+            return;
+        }
+        var group = employees.Where(item => item.PersonKey == employee.PersonKey).OrderBy(item => item.Id).ToList();
+        personKey = employee.PersonKey; lastName = employee.LastName; firstName = employee.FirstName; phone = employee.Phone; email = employee.Email; birth = employee.BirthDate?.ToDateTime(TimeOnly.MinValue);
+        positions = [];
+        foreach (var item in group)
+        {
+            var position = FromEmployee(item);
+            position.LeaveDays = position.OriginalLeave = await Repository.GetLeaveEntitlementAsync(item.Id, LeaveYear) is { } entitlement ? PontajLeaveRules.Plain(entitlement) : null;
+            position.Expanded = false;
+            positions.Add(position);
+        }
+        dialogOpen = true;
     }
 
-    private async Task SaveAsync()
+    private static PositionForm FromEmployee(PontajEmployee employee) => new()
     {
-        var wasNew = form.Id == 0;
-        var employee = new PontajEmployee(form.Id, form.LastName, form.FirstName, form.JobTitle, form.Norm,
-            form.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, form.End is { } end ? DateOnly.FromDateTime(end) : null, form.Notes, form.Active, form.Version);
-        if (form.LeaveDays is not { } leave) { Problem = "Completează zilele de concediu pe an."; return; }
-        if (await RunAsync(async () =>
-            {
-                var saved = await Repository.SaveEmployeeAsync(employee);
-                await Repository.SaveLeaveEntitlementAsync(saved.Id, LeaveYear, leave);
-            }, wasNew ? "Angajatul a fost adăugat." : "Angajatul a fost salvat.", reload: true)) editing = false;
+        Id = employee.Id, Version = employee.Version, Active = employee.Active, JobTitle = employee.JobTitle, Norm = employee.NormHours,
+        Hire = employee.HireDate?.ToDateTime(TimeOnly.MinValue), End = employee.EndDate?.ToDateTime(TimeOnly.MinValue), Notes = employee.Notes
+    };
+
+    private void CloseDialog() { dialogOpen = false; Problem = null; removing = null; }
+
+    private void ExpandOnly(PositionForm position)
+    {
+        foreach (var item in positions) item.Expanded = item == position;
+        position.Editing = true;
     }
+
+    // A new position of the same person: the name stays, the other positions collapse.
+    private void AddPosition()
+    {
+        foreach (var item in positions) item.Expanded = false;
+        positions.Add(new PositionForm { Expanded = true, Editing = true });
+        Problem = null; Notice = null;
+    }
+
+    private async Task SaveAsync(PositionForm position)
+    {
+        if (await SaveCoreAsync(position)) { position.Expanded = false; position.Editing = false; }
+    }
+
+    // The global "Salvează": the name and the contact data of the person plus every position that is new or changed; when only the person data changed, the first position carries them.
+    private async Task SaveAllAsync()
+    {
+        var changed = positions.Where(IsChanged).ToList();
+        if (changed.Count == 0 && PersonChanged() && positions.FirstOrDefault(item => item.Id != 0) is { } carrier) changed.Add(carrier);
+        if (changed.Count == 0) { Problem = null; Notice = "Nu există modificări de salvat."; return; }
+        foreach (var position in changed)
+            if (!await SaveCoreAsync(position)) { position.Expanded = true; position.Editing = true; return; }
+        Notice = "Angajatul a fost salvat.";
+        CloseDialog();
+    }
+
+    private bool IsChanged(PositionForm position)
+    {
+        if (position.Id == 0) return true;
+        if (employees.FirstOrDefault(item => item.Id == position.Id) is not { } current) return true;
+        return current.JobTitle != position.JobTitle || current.NormHours != position.Norm || current.Notes != position.Notes
+            || current.HireDate != (position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null) || current.EndDate != (position.End is { } end ? DateOnly.FromDateTime(end) : null)
+            || position.LeaveDays != position.OriginalLeave;
+    }
+
+    private bool PersonChanged() =>
+        positions.FirstOrDefault(item => item.Id != 0) is { } first && employees.FirstOrDefault(item => item.Id == first.Id) is { } current
+        && (current.LastName != lastName || current.FirstName != firstName || current.Phone != phone || current.Email != email
+            || current.BirthDate != (birth is { } born ? DateOnly.FromDateTime(born) : null));
+
+    private async Task<bool> SaveCoreAsync(PositionForm position)
+    {
+        if (string.IsNullOrWhiteSpace(lastName)) { Problem = "Completează numele angajatului."; return false; }
+        if (string.IsNullOrWhiteSpace(firstName)) { Problem = "Completează prenumele angajatului."; return false; }
+        if (string.IsNullOrWhiteSpace(position.JobTitle)) { Problem = "Completează funcția angajatului."; return false; }
+        if (position.Hire is null) { Problem = "Completează data angajării."; return false; }
+        if (position.LeaveDays is not { } leave) { Problem = "Completează zilele de concediu pe anul curent."; return false; }
+        var wasNew = position.Id == 0;
+        var employee = new PontajEmployee(position.Id, lastName, firstName, position.JobTitle, position.Norm,
+            position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, position.End is { } end ? DateOnly.FromDateTime(end) : null, position.Notes, position.Active, position.Version,
+            wasNew ? personKey : employees.FirstOrDefault(item => item.Id == position.Id)?.PersonId,
+            phone, email, birth is { } born ? DateOnly.FromDateTime(born) : null);
+        PontajEmployee? saved = null;
+        if (!await RunAsync(async () =>
+            {
+                saved = await Repository.SaveEmployeeAsync(employee);
+                await Repository.SaveLeaveEntitlementAsync(saved.Id, LeaveYear, leave);
+            }, wasNew ? "Funcția a fost adăugată." : "Angajatul a fost salvat.", reload: true) || saved is null) return false;
+        position.Id = saved.Id; position.OriginalLeave = leave;
+        personKey ??= saved.PersonKey;
+        RefreshVersions();
+        return true;
+    }
+
+    // The name is kept equal on all positions by the repository, so the versions are read again after every save.
+    private void RefreshVersions()
+    {
+        foreach (var position in positions.Where(item => item.Id != 0))
+            if (employees.FirstOrDefault(item => item.Id == position.Id) is { } current) position.Version = current.Version;
+    }
+
+    private void CancelPosition(PositionForm position)
+    {
+        if (position.Id == 0)
+        {
+            positions.Remove(position);
+            if (positions.Count == 0) { CloseDialog(); return; }
+        }
+        else if (employees.FirstOrDefault(item => item.Id == position.Id) is { } current)
+        {
+            var index = positions.IndexOf(position);
+            var restored = FromEmployee(current); restored.LeaveDays = restored.OriginalLeave = position.OriginalLeave;
+            positions[index] = restored;
+        }
+        Problem = null;
+    }
+
+    private void RemovePosition(PositionForm position)
+    {
+        if (position.Id == 0) { positions.Remove(position); return; }
+        removing = position;
+    }
+
+    private async Task RemoveConfirmedAsync(string reason)
+    {
+        if (removing is null) return;
+        var target = employees.FirstOrDefault(item => item.Id == removing.Id);
+        if (target is null) { removing = null; return; }
+        if (await RunAsync(() => Repository.DeleteEmployeeAsync(target), "Funcția a fost ștearsă.", reload: true))
+        {
+            positions.Remove(removing); removing = null;
+            RefreshVersions();
+        }
+    }
+
+    private void CancelRemove() { removing = null; Problem = null; }
 
     private Task ToggleAsync(PontajEmployee employee, bool active) =>
         RunAsync(() => Repository.SetEmployeeActiveAsync(employee, active), active ? "Angajatul a fost reactivat." : "Angajatul a fost dezactivat.", reload: true);

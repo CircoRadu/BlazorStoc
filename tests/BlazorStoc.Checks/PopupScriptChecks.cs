@@ -57,6 +57,21 @@ public static class PopupScriptChecks
                 $"AppDialog: {name} has no observer of the page and no code that places the bar (the bar is declarative)");
         }
 
+        // ---- closing a circuit: the service provider is released before the open windows are, and a window must not ask it for anything then ----
+        {
+            var (closingRegistry, closingActions) = Registered();
+            Exception? closing = null;
+            try
+            {
+                using var context = Context(closingRegistry, closingActions);
+                var cut = context.Render<AppDialog>(p => p.Add(x => x.Title, "Titlu").Add(x => x.ChildContent, (RenderFragment)(b => b.AddContent(0, "corp"))));
+                if (context.Services is IDisposable provider) provider.Dispose();
+                cut.Instance.GetType().GetMethod("Dispose")!.Invoke(cut.Instance, null);
+            }
+            catch (Exception exception) { closing = exception is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : exception; }
+            check(closing is null, "AppDialog: disposing a window after its service provider was released asks the provider for nothing" + (closing is null ? "" : $" ({closing.GetType().Name})"));
+        }
+
         // ---- the buttons of the bar follow the state of the modules, also in a window that is already open ----
         var (registry, actions) = Registered();
         using (var context = Context(registry, actions))

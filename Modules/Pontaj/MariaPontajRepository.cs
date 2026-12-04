@@ -47,11 +47,11 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
 
     // ---- Employees ----
 
-    private const string EmployeeColumns = "id, last_name, first_name, job_title, daily_norm_hours, hire_date, end_date, notes, active, version";
+    private const string EmployeeColumns = "id, last_name, first_name, job_title, daily_norm_hours, hire_date, end_date, notes, active, version, person_id, phone, email, birth_date";
 
     private static PontajEmployee ReadEmployee(MySqlDataReader reader) =>
         new(reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetDecimal(4), ReadDate(reader, 5), ReadDate(reader, 6),
-            reader.GetString(7), reader.GetBoolean(8), reader.GetInt32(9));
+            reader.GetString(7), reader.GetBoolean(8), reader.GetInt32(9), reader.IsDBNull(10) ? null : reader.GetInt32(10), reader.GetString(11), reader.GetString(12), ReadDate(reader, 13));
 
     public async Task<IReadOnlyList<PontajEmployee>> GetEmployeesAsync(CancellationToken cancellationToken = default)
     {
@@ -69,31 +69,46 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         var isNew = employee.Id == 0;
         await EnsureAsync(isNew ? "add" : "edit", cancellationToken).ConfigureAwait(false);
         var lastName = PontajRules.Required(employee.LastName, "Completează numele angajatului.", 100);
-        var firstName = PontajRules.Optional(employee.FirstName, 100);
-        var job = PontajRules.Optional(employee.JobTitle, 150);
+        var firstName = PontajRules.Required(employee.FirstName, "Completează prenumele angajatului.", 100);
+        var job = PontajRules.Required(employee.JobTitle, "Completează funcția angajatului.", 150);
+        if (employee.HireDate is null) throw new PontajOperationException("Completează data angajării.");
         var notes = PontajRules.Optional(employee.Notes, 1000);
+        var phone = PontajRules.Optional(employee.Phone, 50);
+        var email = PontajRules.Optional(employee.Email, 200);
+        if (email.Length > 0 && !PontajRules.IsEmail(email)) throw new PontajOperationException("Adresa de e-mail nu este validă.");
+        if (employee.BirthDate is { } born && (born > DateOnly.FromDateTime(DateTime.Today) || born.Year < 1900)) throw new PontajOperationException("Data nașterii nu este validă.");
         if (employee.NormHours is <= 0 or > 24) throw new PontajOperationException("Norma pe zi trebuie să fie între 0,25 și 24 de ore.");
         if (employee.HireDate is { } hired && employee.EndDate is { } ended && ended < hired)
-            throw new PontajOperationException("Data încetării nu poate fi înaintea datei angajării.");
+            throw new PontajOperationException("Data încetării contractului nu poate fi înaintea datei angajării.");
         var saved = await WriteAsync(async (connection, transaction) =>
         {
             if (isNew)
             {
+                // Another position of a person already in the register: the person key is that of its first position (set on the first position too, when it has none yet).
+                if (employee.PersonId is { } personKey)
+                {
+                    await using var mark = Command(connection, transaction, "UPDATE pontaj_angajati SET person_id=id WHERE id=@p AND person_id IS NULL", ("@p", personKey));
+                    await mark.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                }
                 await using var insert = Command(connection, transaction, """
-                    INSERT INTO pontaj_angajati (last_name, first_name, job_title, daily_norm_hours, hire_date, end_date, notes, active, version)
-                    VALUES (@l, @f, @j, @n, @h, @e, @notes, @a, 0)
+                    INSERT INTO pontaj_angajati (last_name, first_name, job_title, daily_norm_hours, hire_date, end_date, notes, active, version, person_id, phone, email, birth_date)
+                    VALUES (@l, @f, @j, @n, @h, @e, @notes, @a, 0, @person, @phone, @email, @born)
                     """, ("@l", lastName), ("@f", firstName), ("@j", job), ("@n", employee.NormHours), ("@h", SqlDate(employee.HireDate)), ("@e", SqlDate(employee.EndDate)),
-                    ("@notes", notes), ("@a", employee.Active));
+                    ("@notes", notes), ("@a", employee.Active), ("@person", employee.PersonId), ("@phone", phone), ("@email", email), ("@born", SqlDate(employee.BirthDate)));
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-                return employee with { Id = checked((int)insert.LastInsertedId), LastName = lastName, FirstName = firstName, JobTitle = job, Notes = notes, Version = 0 };
+                return employee with { Id = checked((int)insert.LastInsertedId), LastName = lastName, FirstName = firstName, JobTitle = job, Notes = notes, Phone = phone, Email = email, Version = 0 };
             }
             await using var update = Command(connection, transaction, """
-                UPDATE pontaj_angajati SET last_name=@l, first_name=@f, job_title=@j, daily_norm_hours=@n, hire_date=@h, end_date=@e, notes=@notes, active=@a, version=version+1
+                UPDATE pontaj_angajati SET last_name=@l, first_name=@f, job_title=@j, daily_norm_hours=@n, hire_date=@h, end_date=@e, notes=@notes, active=@a, phone=@phone, email=@email, birth_date=@born, version=version+1
                 WHERE id=@id AND version=@v
                 """, ("@l", lastName), ("@f", firstName), ("@j", job), ("@n", employee.NormHours), ("@h", SqlDate(employee.HireDate)), ("@e", SqlDate(employee.EndDate)),
-                ("@notes", notes), ("@a", employee.Active), ("@id", employee.Id), ("@v", employee.Version));
+                ("@notes", notes), ("@a", employee.Active), ("@id", employee.Id), ("@v", employee.Version), ("@phone", phone), ("@email", email), ("@born", SqlDate(employee.BirthDate)));
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1) throw new PontajOperationException(PontajRules.ConcurrentMessage);
-            return employee with { LastName = lastName, FirstName = firstName, JobTitle = job, Notes = notes, Version = employee.Version + 1 };
+            // The name, the phone, the e-mail and the date of birth are the same on all the positions of the person.
+            await using var sameName = Command(connection, transaction, "UPDATE pontaj_angajati SET last_name=@l, first_name=@f, phone=@phone, email=@email, birth_date=@born, version=version+1 WHERE person_id=@p AND id<>@id AND NOT (last_name=@l AND first_name=@f AND phone=@phone AND email=@email AND birth_date <=> @born)",
+                ("@l", lastName), ("@f", firstName), ("@p", employee.PersonKey), ("@id", employee.Id), ("@phone", phone), ("@email", email), ("@born", SqlDate(employee.BirthDate)));
+            await sameName.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return employee with { LastName = lastName, FirstName = firstName, JobTitle = job, Notes = notes, Phone = phone, Email = email, Version = employee.Version + 1 };
         }, cancellationToken).ConfigureAwait(false);
         var details = $"{saved.FullName}; funcție „{saved.JobTitle}”; normă {H(saved.NormHours)} ore; angajat {(saved.HireDate is null ? "-" : D(saved.HireDate.Value))}; încetare {(saved.EndDate is null ? "-" : D(saved.EndDate.Value))}";
         await AuditAsync(isNew ? AuditActions.PontajEmployeeAdded : AuditActions.PontajEmployeeEdited, saved.Id.ToString(), saved.FullName, details, cancellationToken).ConfigureAwait(false);
@@ -339,6 +354,7 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
         var written = 0;
         var createdBalances = new List<string>();
         var removedBalances = new List<string>();
+        var createdHoursBalances = new List<string>();
         await WriteAsync(async (connection, transaction) =>
         {
             await using (var read = Command(connection, transaction, $"SELECT {TypeColumns} FROM pontaj_tipuri_zi WHERE id=@id", ("@id", dayTypeId)))
@@ -350,7 +366,6 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) { var employee = ReadEmployee(reader); employees[employee.Id] = employee; }
             var autoBalances = await ReadSourceBalancesAsync(connection, transaction, employeeIds, from, to, cancellationToken).ConfigureAwait(false);
             var nonWorking = new HashSet<DateOnly>();
-            if (skipWeekendsAndHolidays)
             {
                 await using var read = Command(connection, transaction, "SELECT calendar_date FROM pontaj_calendar WHERE calendar_date BETWEEN @from AND @to", ("@from", SqlDate(from)), ("@to", SqlDate(to)));
                 await using var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -363,7 +378,7 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                 {
                     if (!employee.IsEmployedOn(day)) continue;
                     if (skipWeekendsAndHolidays && (PontajRules.IsWeekend(day) || nonWorking.Contains(day))) continue;
-                    var dayHours = type.HoursMode == PontajHoursModes.Worked ? (hours > 0 ? PontajRules.CheckHours(hours) : employee.NormHours) : 0m;
+                    var dayHours = type.HoursMode == PontajHoursModes.Worked ? (hours > 0 ? PontajRules.CheckWorkedHours(hours) : employee.NormHours) : 0m;
                     await using var upsert = Command(connection, transaction, """
                         INSERT INTO pontaj_zile (employee_id, work_date, day_type_id, hours, notes) VALUES (@e, @d, @t, @h, @n)
                         ON DUPLICATE KEY UPDATE day_type_id=VALUES(day_type_id), hours=VALUES(hours), notes=VALUES(notes)
@@ -380,13 +395,12 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
                         await balance.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                         createdBalances.Add($"{employee.FullName} {D(day)}");
                     }
-                    else if (autoBalances.TryGetValue((employeeId, day), out var existing))
+                    else
                     {
-                        if (existing.State != PontajBalanceKinds.Open)
-                            throw new PontajOperationException($"Ziua {D(day)} a fost pontată ca {type.Name.ToLowerInvariant()} și a fost recuperată; redeschide recuperarea din Solduri înainte să schimbi ziua.");
-                        await using var remove = Command(connection, transaction, "DELETE FROM pontaj_solduri WHERE id=@id", ("@id", existing.Id));
-                        await remove.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-                        removedBalances.Add($"{employee.FullName} {D(day)}");
+                        // Hours worked above / below the norm of a working day go to the balance of the employee (extra / to recover); other days drop the balance the day had.
+                        var difference = type.HoursMode == PontajHoursModes.Worked && !PontajRules.IsWeekend(day) && !nonWorking.Contains(day) ? dayHours - employee.NormHours : 0m;
+                        var note2 = await SyncHoursBalanceAsync(connection, transaction, employee, day, difference, autoBalances.GetValueOrDefault((employeeId, day)), type.Name, cancellationToken).ConfigureAwait(false);
+                        if (note2 is not null) (difference == 0 ? removedBalances : createdHoursBalances).Add(note2);
                     }
                 }
             }
@@ -399,6 +413,8 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
             $"{type.Name}: {string.Join("; ", createdBalances)}", cancellationToken).ConfigureAwait(false);
         if (removedBalances.Count > 0) await AuditAsync(AuditActions.PontajRecoveryFromTimesheetRemoved, employeeIds[0].ToString(), string.Join(", ", employeeIds.Where(employees.ContainsKey).Select(id => employees[id].FullName)),
             $"Ziua pontată cu alt tip ({type.Name}): {string.Join("; ", removedBalances)}", cancellationToken).ConfigureAwait(false);
+        if (createdHoursBalances.Count > 0) await AuditAsync(AuditActions.PontajHoursBalance, employeeIds[0].ToString(), string.Join(", ", employeeIds.Where(employees.ContainsKey).Select(id => employees[id].FullName)),
+            $"{type.Name}: {string.Join("; ", createdHoursBalances)}", cancellationToken).ConfigureAwait(false);
         return written;
     }
 
@@ -415,7 +431,7 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
             foreach (var ((employeeId, day), existing) in autoBalances)
             {
                 if (existing.State != PontajBalanceKinds.Open)
-                    throw new PontajOperationException($"Ziua {D(day)} a fost pontată ca învoire și a fost recuperată; redeschide recuperarea din Solduri înainte să ștergi ziua.");
+                    throw new PontajOperationException($"Ziua {D(day)} are un sold deja recuperat sau compensat; redeschide-l din Solduri înainte să ștergi ziua.");
                 await using var remove = Command(connection, transaction, "DELETE FROM pontaj_solduri WHERE id=@id", ("@id", existing.Id));
                 await remove.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
                 removedBalances.Add($"{D(day)} (angajat {employeeId})");
@@ -432,16 +448,80 @@ public sealed partial class MariaPontajRepository(IConfiguration configuration, 
     }
 
     // The balances to recover that were created from a day of the timesheet (the leave of absence) inside the period, by (employee, day).
-    private static async Task<Dictionary<(int Employee, DateOnly Day), (int Id, string State)>> ReadSourceBalancesAsync(MySqlConnection connection, MySqlTransaction transaction,
+    public async Task SetDayHoursAsync(int employeeId, DateOnly day, decimal hours, CancellationToken cancellationToken = default)
+    {
+        await EnsureAsync("edit", cancellationToken).ConfigureAwait(false);
+        var newHours = PontajRules.CheckWorkedHours(hours);
+        PontajEmployee? employee = null;
+        decimal oldHours = 0;
+        string? balanceNote = null;
+        var difference = 0m;
+        await WriteAsync(async (connection, transaction) =>
+        {
+            await using (var read = Command(connection, transaction, $"SELECT {EmployeeColumns} FROM pontaj_angajati WHERE id=@id", ("@id", employeeId)))
+            await using (var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) employee = ReadEmployee(reader);
+            if (employee is null) throw new PontajOperationException("Angajatul nu există.");
+            string mode = "";
+            await using (var read = Command(connection, transaction, """
+                SELECT z.hours, t.hours_mode FROM pontaj_zile z JOIN pontaj_tipuri_zi t ON t.id=z.day_type_id WHERE z.employee_id=@e AND z.work_date=@d FOR UPDATE
+                """, ("@e", employeeId), ("@d", SqlDate(day))))
+            await using (var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) { oldHours = reader.GetDecimal(0); mode = reader.GetString(1); }
+            if (mode != PontajHoursModes.Worked) throw new PontajOperationException("Orele se modifică numai pe o zi pontată cu un tip de ore lucrate.");
+            var off = PontajRules.IsWeekend(day);
+            if (!off)
+            {
+                await using var read = Command(connection, transaction, "SELECT 1 FROM pontaj_calendar WHERE calendar_date=@d", ("@d", SqlDate(day)));
+                off = await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null;
+            }
+            difference = off ? 0m : newHours - employee.NormHours;
+            var existing = (await ReadSourceBalancesAsync(connection, transaction, [employeeId], day, day, cancellationToken).ConfigureAwait(false)).GetValueOrDefault((employeeId, day));
+            balanceNote = await SyncHoursBalanceAsync(connection, transaction, employee, day, difference, existing, "Zi lucrată", cancellationToken).ConfigureAwait(false);
+            await using var update = Command(connection, transaction, "UPDATE pontaj_zile SET hours=@h WHERE employee_id=@e AND work_date=@d", ("@h", newHours), ("@e", employeeId), ("@d", SqlDate(day)));
+            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+        await AuditAsync(AuditActions.PontajHoursEdited, employeeId.ToString(), employee!.FullName, $"{D(day)}: {H(oldHours)} → {H(newHours)} ore (norma {H(employee.NormHours)})", cancellationToken).ConfigureAwait(false);
+        if (balanceNote is not null)
+            await AuditAsync(difference == 0 ? AuditActions.PontajHoursBalanceRemoved : AuditActions.PontajHoursBalance, employeeId.ToString(), employee.FullName, balanceNote, cancellationToken).ConfigureAwait(false);
+    }
+
+    // A day has at most one such balance: to recover (leave of absence or hours under the norm) or extra (hours over the norm).
+    private static async Task<Dictionary<(int Employee, DateOnly Day), (int Id, string State, string Kind, decimal Hours)>> ReadSourceBalancesAsync(MySqlConnection connection, MySqlTransaction transaction,
         IReadOnlyList<int> employeeIds, DateOnly from, DateOnly to, CancellationToken token)
     {
-        var result = new Dictionary<(int, DateOnly), (int, string)>();
+        var result = new Dictionary<(int, DateOnly), (int, string, string, decimal)>();
         await using var read = Command(connection, transaction,
-            $"SELECT id, employee_id, source_date, state FROM pontaj_solduri WHERE kind='de_recuperat' AND source_date BETWEEN @from AND @to AND employee_id IN ({string.Join(',', employeeIds.Select(id => id.ToString(CultureInfo.InvariantCulture)))}) FOR UPDATE",
+            $"SELECT id, employee_id, source_date, state, kind, hours FROM pontaj_solduri WHERE source_date BETWEEN @from AND @to AND employee_id IN ({string.Join(',', employeeIds.Select(id => id.ToString(CultureInfo.InvariantCulture)))}) FOR UPDATE",
             ("@from", SqlDate(from)), ("@to", SqlDate(to)));
         await using var reader = await read.ExecuteReaderAsync(token).ConfigureAwait(false);
-        while (await reader.ReadAsync(token).ConfigureAwait(false)) result[(reader.GetInt32(1), DateOnly.FromDateTime(reader.GetDateTime(2)))] = (reader.GetInt32(0), reader.GetString(3));
+        while (await reader.ReadAsync(token).ConfigureAwait(false)) result[(reader.GetInt32(1), DateOnly.FromDateTime(reader.GetDateTime(2)))] = (reader.GetInt32(0), reader.GetString(3), reader.GetString(4), reader.GetDecimal(5));
         return result;
+    }
+
+    /// <summary>Brings the balance made from a day of the timesheet in line with the hours of the day: positive difference = extra worked, negative = to recover, zero = none.
+    /// Returns a line for the journal, or null when nothing changed. A balance already recovered / compensated blocks the change.</summary>
+    private static async Task<string?> SyncHoursBalanceAsync(MySqlConnection connection, MySqlTransaction transaction, PontajEmployee employee, DateOnly day, decimal difference,
+        (int Id, string State, string Kind, decimal Hours) existing, string typeName, CancellationToken token)
+    {
+        var kind = difference > 0 ? PontajBalanceKinds.ExtraWorked : PontajBalanceKinds.ToRecover;
+        var amount = Math.Abs(difference);
+        if (existing.Id != 0 && difference != 0 && existing.Kind == kind && existing.Hours == amount) return null;
+        if (existing.Id == 0 && difference == 0) return null;
+        if (existing.Id != 0)
+        {
+            if (existing.State != PontajBalanceKinds.Open)
+                throw new PontajOperationException($"Ziua {D(day)} are un sold deja {(existing.Kind == PontajBalanceKinds.ToRecover ? "recuperat" : "compensat")}; redeschide-l din Solduri înainte să schimbi ziua.");
+            await using var remove = Command(connection, transaction, "DELETE FROM pontaj_solduri WHERE id=@id", ("@id", existing.Id));
+            await remove.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+        }
+        if (difference == 0) return $"{employee.FullName} {D(day)}: {H(existing.Hours)} ore {(existing.Kind == PontajBalanceKinds.ToRecover ? "de recuperat" : "în plus")} anulate";
+        await using var insert = Command(connection, transaction, """
+            INSERT INTO pontaj_solduri (employee_id, kind, entry_date, hours, state, description, source_date) VALUES (@e, @k, @d, @h, 'deschis', @t, @d)
+            """, ("@e", employee.Id), ("@k", kind), ("@d", SqlDate(day)), ("@h", amount), ("@t", $"{typeName}: ore pontate față de normă"));
+        await insert.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+        return $"{employee.FullName} {D(day)}: {H(amount)} ore {(difference > 0 ? "în plus" : "de recuperat")}";
     }
 
     // ---- Balances ----

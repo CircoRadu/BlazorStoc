@@ -72,14 +72,25 @@ export function sync(typeId, chipId) {
     const chip = brush ? document.getElementById(chipId) : null;
     if (!chip) { g.style.cursor = ''; return; }
     const style = getComputedStyle(chip);
-    const canvas = document.createElement('canvas');
-    canvas.width = 26; canvas.height = 18;   // smaller than a cell of the grid (34 x 30 px), so the cursor never hides the neighbours
-    const ctx = canvas.getContext('2d');
-    const path = () => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(1, 1, 24, 16, 4); else ctx.rect(1, 1, 24, 16); };
-    path(); ctx.fillStyle = '#ffffff'; ctx.fill();
-    path(); ctx.fillStyle = style.backgroundColor; ctx.fill();
-    path(); ctx.lineWidth = 1.5; ctx.strokeStyle = style.color; ctx.stroke();
-    ctx.fillStyle = style.color; ctx.font = "700 10px sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(chip.dataset.code || chip.innerText.trim(), 13, 9.5);
-    g.style.cursor = 'url(' + canvas.toDataURL('image/png') + ') 13 9, crosshair';
+    // The cursor is drawn at the density of the screen (1x and 2x bitmaps, the browser takes the right one), so its colours stay as full as the chips of the legend and not washed out by scaling.
+    const draw = scale => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 26 * scale; canvas.height = 18 * scale;   // smaller than a cell of the grid (34 x 30 px), so the cursor never hides the neighbours
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        const path = () => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(1, 1, 24, 16, 4); else ctx.rect(1, 1, 24, 16); };
+        path(); ctx.fillStyle = '#ffffff'; ctx.fill();
+        path(); ctx.fillStyle = style.backgroundColor; ctx.fill();
+        path(); ctx.lineWidth = 1; ctx.strokeStyle = style.color; ctx.stroke();
+        ctx.fillStyle = style.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (chip.id === 'pontaj-chip-eraser') {   // the tool that deletes is drawn as a trash can (lid, handle, body with two lines), not as a letter
+            ctx.save(); ctx.translate(13, 9.5); ctx.lineWidth = 1.5; ctx.strokeStyle = style.color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(-6, -4.5); ctx.lineTo(6, -4.5); ctx.moveTo(-2, -4.5); ctx.lineTo(-2, -6.5); ctx.lineTo(2, -6.5); ctx.lineTo(2, -4.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-4.5, -4.5); ctx.lineTo(-3.8, 6); ctx.lineTo(3.8, 6); ctx.lineTo(4.5, -4.5); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-1.3, -1); ctx.lineTo(-1.3, 3.2); ctx.moveTo(1.3, -1); ctx.lineTo(1.3, 3.2); ctx.stroke();
+            ctx.restore();
+        } else { ctx.font = "700 12px " + (style.fontFamily || 'sans-serif'); ctx.fillText(chip.dataset.code || chip.innerText.trim(), 13, 9.5); }
+        return canvas.toDataURL('image/png');
+    };
+    g.style.cursor = 'image-set(url(' + draw(1) + ') 1x, url(' + draw(2) + ') 2x) 13 9, crosshair';
 }

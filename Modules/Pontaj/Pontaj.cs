@@ -86,9 +86,15 @@ public static class PontajBalanceKinds
 }
 
 public sealed record PontajEmployee(int Id, string LastName, string FirstName, string JobTitle, decimal NormHours, DateOnly? HireDate, DateOnly? EndDate,
-    string Notes, bool Active, int Version)
+    string Notes, bool Active, int Version, int? PersonId = null, string Phone = "", string Email = "", DateOnly? BirthDate = null)
 {
+    /// <summary>The positions (contracts) of one person share this key: the id of the first one.</summary>
+    public int PersonKey => PersonId ?? Id;
+
     public string FullName => $"{LastName} {FirstName}".Trim();
+
+    /// <summary>The name with the position, for lists where one person can appear once per position (one record per employment contract).</summary>
+    public string NameWithJob => string.IsNullOrWhiteSpace(JobTitle) ? FullName : $"{FullName} · {JobTitle.Trim()}";
 
     /// <summary>The employee is listed on a month while active and employed on at least one of its days.</summary>
     public bool IsListedIn(int year, int month)
@@ -153,11 +159,23 @@ public static class PontajRules
         return text;
     }
 
+    public static bool IsEmail(string value) => System.Text.RegularExpressions.Regex.IsMatch(value, @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
     public static string Optional(string? value, int max)
     {
         var text = (value ?? "").Trim();
         if (text.Length > max) throw new PontajOperationException($"Textul poate avea cel mult {max} de caractere.");
         return text;
+    }
+
+    /// <summary>Most hours worked on one day: the labour code requires 12 consecutive hours of rest between two working days (a 12-hour day is the longest possible one).</summary>
+    public const decimal MaximumWorkedHoursPerDay = 12m;
+
+    public static decimal CheckWorkedHours(decimal hours)
+    {
+        if (hours <= 0 || hours > MaximumWorkedHoursPerDay)
+            throw new PontajOperationException($"Orele lucrate într-o zi trebuie să fie între 0,25 și {MaximumWorkedHoursPerDay:0} (maximul legal: 12 ore de odihnă între două zile de lucru).");
+        return decimal.Round(hours, 2);
     }
 
     public static decimal CheckHours(decimal hours, bool allowZero = false)
@@ -246,7 +264,7 @@ public static class PontajRules
 
         (DateOnly Date, string Name)[] All() =>
         [
-            (new(year, 1, 1), "Anul Nou"), (new(year, 1, 2), "A doua zi de Anul Nou"), (new(year, 1, 24), "Ziua Unirii Principatelor Române"),
+            (new(year, 1, 1), "Anul Nou"), (new(year, 1, 2), "A doua zi de Anul Nou"), (new(year, 1, 6), "Boboteaza"), (new(year, 1, 7), "Sfântul Ioan Botezătorul"), (new(year, 1, 24), "Ziua Unirii Principatelor Române"),
             (easter.AddDays(-2), "Vinerea Mare"), (easter, "Paștele ortodox"), (easter.AddDays(1), "A doua zi de Paște"),
             (new(year, 5, 1), "Ziua Muncii"), (new(year, 6, 1), "Ziua Copilului"),
             (pentecost, "Rusaliile"), (pentecost.AddDays(1), "A doua zi de Rusalii"),
@@ -292,6 +310,8 @@ public interface IPontajRepository
     Task<int> TimeDaysAsync(IReadOnlyList<int> employeeIds, DateOnly from, DateOnly to, int dayTypeId, decimal hours, string notes, bool skipWeekendsAndHolidays,
         CancellationToken cancellationToken = default);
     Task ClearDaysAsync(IReadOnlyList<int> employeeIds, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    /// <summary>Sets by hand the hours worked on a day already timed with a worked-hours type; the difference from the norm goes to the balance (extra / to recover).</summary>
+    Task SetDayHoursAsync(int employeeId, DateOnly day, decimal hours, CancellationToken cancellationToken = default);
 
     // Balances
     Task<IReadOnlyList<PontajBalance>> GetBalancesAsync(string? kind = null, CancellationToken cancellationToken = default);

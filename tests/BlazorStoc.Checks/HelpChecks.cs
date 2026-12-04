@@ -219,6 +219,9 @@ public static class HelpChecks
         "categorii-parametri", "schimbare-parola",
         // Wizard "Generează bon de consum" (20.11.2026, PROP-0045): the pictures are made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "bon-consum",
+        // Window "Ore lucrate" of the monthly timesheet (04.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
+        "pontaj-ore-zi",
+        "pontaj-angajat-fereastra",
         // New 21.11.2026 (module Anunturi): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
         "setari-anunturi", "anunt-popup",
         // New 30.10.2026: the pictures are made on request (docs/HELP_DE_REGENERAT.md).
@@ -242,7 +245,7 @@ public static class HelpChecks
         // New 09.11.2026: tasks of users on beneficiaries (module Taskuri); the pictures are made on request (docs/HELP_DE_REGENERAT.md).
         "taskuri-adauga", "taskurile-mele", "task-formular", "task-detalii", "notificari-taskuri",
         // New 14.11.2026: topics of the settings sections and the Elcomtur page written from the interface; the pictures are made on request (docs/HELP_DE_REGENERAT.md).
-        "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-espstoc", "setari-catalog", "setari-firma", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
+        "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-catalog", "setari-firma", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
         // New 16.11.2026: user display settings (PROP-0034); the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "setari-afisare",
         // New 20.11.2026: personalisation of the main page (PROP-0048); the picture is made on request.
@@ -257,6 +260,7 @@ public static class HelpChecks
     {
         "setari-facturi-generare|Selectează zona CUI",
         "setari-backup|Copiază pe NAS",
+        "setari-backup|Lacăt",
         "setari-baza-conexiune|Rezultatul ultimei operații",
         "analize-risc-editor|Anulează, Închide",
         // The demo has no saved ANAF version, so the table of versions is empty; the result count of the products list needs a state the demo list does not show.

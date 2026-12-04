@@ -22,7 +22,7 @@ public static partial class MariaExtendedChecks
         var worked = types.First(type => type.Code == "L");
         Check(rest.ConsumesLeave && !rest.CreatesRecovery && absence.CreatesRecovery && !absence.ConsumesLeave && !worked.ConsumesLeave && !worked.CreatesRecovery,
             "The usual day types carry their flags: the rest leave consumes leave, the leave of absence creates a day to recover");
-        var employee = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtConcediu" + suffix, "Ion", "", 6m, null, null, "", true, 0));
+        var employee = await repository.SaveEmployeeAsync(new PontajEmployee(0, "ExtConcediu" + suffix, "Ion", "Electrician", 6m, new DateOnly(2020, 1, 1), null, "", true, 0));
         var year = DateTime.Today.Year;
         const int farYear = 2032;
         var tuesday = new DateOnly(farYear, 3, 2);

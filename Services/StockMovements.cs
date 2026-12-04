@@ -81,9 +81,6 @@ public sealed class StockMovementInput
     // Exits that would take pieces reserved by other projects: ReservationAck = continue without touching the reservations; or lower the reservation of a project
     // (quantity, default what is needed) with a short reason. Neither = the exit is refused with a warning (ReservationWarningException).
     public bool ReservationAck { get; set; }
-    // Only the stock import (Modules/EspImport) sets this, for the initial entry of a product taken frozen: a product of a subcategory with required parameters that lacks them is
-    // otherwise refused any movement. The product stays blocked for every other movement until it is completed.
-    public bool SkipParameterCheck { get; set; }
     public int? ReduceReservationProjectId { get; set; }
     public int? ReduceReservationQuantity { get; set; }
     public string ReduceReservationReason { get; set; } = "";
@@ -154,6 +151,8 @@ public sealed record NetConsumption(int ProductId, string ProductName, int Exite
 {
     public int Net => Exited - Returned;
 }
+// Equipment fitted at a beneficiary (PROP-0058): the net quantity of a product on one project of the beneficiary (ProjectId 0 = exits without a project).
+public sealed record BeneficiaryEquipment(int ProjectId, string ProjectName, int ProductId, string ProductName, string Subcategory, int Net);
 
 // A product that is in the "De regularizat" state: the stock of the warehouse (or of a vehicle) is negative after exits over the stock.
 // Since = date of the oldest exit over the stock that has not been covered yet; Cause = the cause of the latest such exit that has one.
@@ -225,6 +224,8 @@ public interface IStockMovementRepository
     Task<IReadOnlyList<ReturnableExit>> GetReturnableExitsAsync(int productId, CancellationToken cancellationToken = default);
     // Net consumption of a project, or of a beneficiary (all its projects and exits without a project).
     Task<IReadOnlyList<NetConsumption>> GetNetConsumptionAsync(int? projectId, int? beneficiaryId, CancellationToken cancellationToken = default);
+    // The equipment fitted at a beneficiary, per project and product (exits minus returns, only what is still fitted).
+    Task<IReadOnlyList<BeneficiaryEquipment>> GetBeneficiaryEquipmentAsync(int beneficiaryId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ExitLinePreview>> PreviewExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default);
     Task<ExitOperationResult> CreateExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<RegularizationItem>> GetToRegularizeAsync(RegularizationQuery? query = null, CancellationToken cancellationToken = default);
@@ -597,7 +598,6 @@ public static class StockMovementRules
             ProjectComponentId = kind == StockMovementKind.Exit ? (projectId is not null ? input.ProjectComponentId : null) : input.ProjectComponentId,
             OutsideOffer = kind == StockMovementKind.Exit && projectId is not null && input.OutsideOffer,
             ReservationAck = kind == StockMovementKind.Exit && input.ReservationAck,
-            SkipParameterCheck = kind == StockMovementKind.Entry && input.SkipParameterCheck,
             ReduceReservationProjectId = kind == StockMovementKind.Exit ? input.ReduceReservationProjectId : null,
             ReduceReservationQuantity = kind == StockMovementKind.Exit ? input.ReduceReservationQuantity : null,
             ReduceReservationReason = kind == StockMovementKind.Exit ? (input.ReduceReservationReason ?? "").Trim() : "",

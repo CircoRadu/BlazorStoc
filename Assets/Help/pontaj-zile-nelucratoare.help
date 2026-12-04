@@ -6,7 +6,7 @@ Sărbătorile legale și zilele libere ale firmei, pe an.
 
 ## Elemente
 ### Pagina
-- Generează sărbătorile | buton | Adaugă sărbătorile legale ale anului, fără să le modifice pe cele existente; lista trebuie verificată.
+- Generează lista sărbători legale | buton | Adaugă sărbătorile legale ale anului, fără să le modifice pe cele existente; lista trebuie verificată.
 - + Adaugă zi nelucrătoare | buton | Adaugă o zi liberă a firmei.
 - An | listă | Anul afișat.
 - Modifică ziua | iconita:edit | Modifică data, denumirea sau tipul.
@@ -14,5 +14,5 @@ Sărbătorile legale și zilele libere ale firmei, pe an.
 
 ## Flux: Cum pregătesc calendarul unui an
 1. Alege anul.
-2. Apasă „Generează sărbătorile”.
+2. Apasă „Generează lista sărbători legale”.
 3. Verifică lista și adaugă zilele libere ale firmei cu „+ Adaugă zi nelucrătoare”.

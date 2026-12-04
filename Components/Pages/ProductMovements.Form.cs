@@ -40,7 +40,7 @@ public partial class ProductMovements
     private async Task SetKindAsync(StockMovementKind kind)
     {
         if (form.Kind == kind) return;
-        form = NewForm(); useProject = false; addSuggestion = null; addTracker?.Rebase();
+        form = NewForm(); useProject = false; addSuggestion = null;
         form.Kind = kind; formError = null;
         if (kind == StockMovementKind.Entry)
         {
@@ -48,6 +48,8 @@ public partial class ProductMovements
             form.Description = StockMovementRules.ApplySuggestion(form.Description, addSuggestion, null); addSuggestion = null;
         }
         else { await EnsureBeneficiariesAsync(); await EnsureVehiclesAsync(); }
+        // The baseline of the leave warning is the clean form of the new tab (taken after the kind is set), so leaving without typing asks nothing.
+        addTracker?.Rebase();
     }
 
     private async Task EnsureVehiclesAsync()
@@ -112,21 +114,24 @@ public partial class ProductMovements
             if (form.Kind == StockMovementKind.Entry && originPicker?.IsVehicleReturn == true && originPicker.ReturnVehicleId is { } returnVehicle)
             {
                 await Movements.TransferFromVehicleAsync(new VehicleTransfer(returnVehicle, null, [new VehicleTransferLine(product.Id, form.Quantity!.Value)], form.Description, form.Date), lifetime.Token);
-                form.Description = ""; form.Quantity = null; addSuggestion = null; addTracker?.Rebase();
+                form.Description = ""; form.Quantity = null; addSuggestion = null;
                 notice = "Returul din vehicul a fost înregistrat: produsul este din nou în depozit.";
                 pageNumber = 1; await LoadPageAsync();
                 await originPicker.RefreshAsync();
+                addTracker?.Rebase();
                 return;
             }
             var result = await Movements.CreateAsync(product.Id, form, lifetime.Token);
             stock = result.Stock; product = product with { Quantity = stock };
-            form.Description = ""; form.Quantity = null; addSuggestion = null; ApplySuggestion(false); addTracker?.Rebase();
+            form.Description = ""; form.Quantity = null; addSuggestion = null; ApplySuggestion(false);
             notice = $"Mișcarea a fost adăugată. Stoc curent: {stock} buc.";
             invoiceWarning = null; exitWarning = null; reservationWarning = null; duplicateReason = ""; form.DuplicateReason = ""; form.InvoiceQuantity = null; form.Reference = null;
             new ReservationChoice().ApplyTo(form);
             reservationVersion++;
             if (form.Kind == StockMovementKind.Entry) { suggestionTrigger++; form.ProjectComponentId = null; entryChoiceKey++; }
             if (originPicker is not null) await originPicker.RefreshAsync();
+            // The baseline of the leave warning is taken last, after everything the save changed in the form, so a saved movement leaves nothing "unsaved".
+            addTracker?.Rebase();
             pageNumber = 1; await LoadPageAsync();
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
@@ -137,6 +142,11 @@ public partial class ProductMovements
         catch (Exception ex) { Logger.LogError("Movement creation failed ({ErrorType}).", ex.GetType().Name); formError = "Mișcarea nu a putut fi salvată. Verifică datele introduse și reîncearcă."; }
         finally { saving = false; }
     }
+
+    // Opening a tab of the origin (Intrare liberă, Factură, Retur ...) sets the entry reason in the form by itself: if nothing was typed before, the leave warning stays quiet after it.
+    private bool originTabWasClean;
+    private void OriginTabChanging() => originTabWasClean = addTracker?.IsModified != true;
+    private void OriginTabChanged() { if (originTabWasClean) addTracker?.Rebase(); }
 
     private async Task OriginChanged()
     {
@@ -214,7 +224,15 @@ public partial class ProductMovements
         finally { saving = false; }
     }
 
-    private string AddSnapshot() => FormSnapshot.Of(form, useProject);
+    // What the leave warning compares: only the values the user typed or chose (date, quantity, description, beneficiary, project, vehicles, invoice, supplier, reason, reference ...).
+    // The kind of the movement, the destination, the source and the description proposed automatically are defaults of the form, not values: leaving with only those asks nothing.
+    private string AddSnapshot()
+    {
+        var typedDescription = !string.IsNullOrEmpty(addSuggestion) && form.Description == addSuggestion ? "" : form.Description;
+        var freeReason = form.FreeType == FreeEntryType.ReturnFromProject ? null : form.FreeType;
+        return FormSnapshot.Values(form.Date, form.Quantity, typedDescription, form.BeneficiaryId, form.ProjectId, form.VehicleId, form.SourceVehicleId, form.InvoiceId,
+            freeReason, form.FreeSupplierId, form.Reference, form.ReturnOfMovementId, form.ProjectComponentId, form.OutsideOffer, form.InvoiceQuantity, form.DuplicateReason, useProject);
+    }
 
     // Both are called by the leave dialog (another component), so the page asks for its own re-render to show the form or dialog closed.
     private async Task DiscardAddAsync() { form = NewForm(); useProject = false; addSuggestion = null; formError = null; addTracker?.Rebase(); await InvokeAsync(StateHasChanged); }

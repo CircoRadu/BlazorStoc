@@ -26,7 +26,8 @@ Aici faci și programezi copii de siguranță, vezi pachetele existente, ștergi
 - Restaurează baza de date | buton | Restaurează un pachet ales: baza de date, imaginile și fișierele (cere confirmare). Un pachet făcut înainte ca backup-urile să includă imaginile restaurează numai baza de date și lasă imaginile de acum neschimbate; mesajul de după restaurare spune ce s-a întâmplat cu fișierele.
 - Tabelul | tabel | Tip, denumire, data, operator, dimensiune și locație (server/NAS); „ora neverificată” sau „ora de pe internet” explică data pachetului. Marcajul rotund selectează un pachet. | sel: .table-scroll
 - Copiază pe NAS | iconita:nas | Copiază pachetul de pe server pe NAS. | sel: .row-icon.nas | img: pagina
-- Șterge pachetul | iconita:delete | Doar pachetele de inventar se pot șterge manual de pe server; cele programate, la cerere, pre-restaurare și pre-actualizare nu se șterg din aplicație. | sel: .row-icon.delete
+- Șterge pachetul | iconita:delete | Doar pachetele de inventar care nu sunt blocate se pot șterge manual de pe server; cele programate, la cerere, pre-restaurare și pre-actualizare nu se șterg din aplicație. | sel: .row-icon.delete
+- Lacăt | iconita:lock | Un pachet blocat nu se șterge nici automat (de pe server sau de pe NAS), nici manual. Cele mai noi 4 pachete sunt blocate de regulă (lacăt închis, estompat). Apăsat, lacătul blochează pachetul și manual (lacăt închis, culoare normală): rămâne blocat și după ce iese din cele mai noi 4, până îl deblochezi tu. Un pachet deblocat are lacăt deschis și se blochează cu un clic. Doar administratorul schimbă lacătul; fiecare schimbare intră în jurnal. Pachetele cu ora neverificată nu au lacăt. | sel: .row-icon.lock, .row-icon.unlock
 
 ## Flux: Cum programez backup-ul zilnic
 1. Pornește „Backup programat automat” și alege ora.

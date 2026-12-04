@@ -13,7 +13,7 @@
     <div class="heading-actions">
         @if (CanAdd)
         {
-            <button class="refresh act-reload" disabled="@Busy" @onclick="GenerateAsync" title="Adaugă sărbătorile legale ale anului, fără să le modifice pe cele existente">Generează sărbătorile @year</button>
+            <button class="refresh act-reload" disabled="@Busy" @onclick="GenerateAsync" title="Adaugă sărbătorile legale ale anului, fără să le modifice pe cele existente">Generează lista sărbători legale @year</button>
             <button class="primary" disabled="@(Busy || editing)" @onclick="() => Open(null)">+ Adaugă zi nelucrătoare</button>
         }
     </div>
@@ -23,27 +23,27 @@
 
 @if (editing)
 {
-    <section class="catalog">
-        <div class="catalog-heading"><h2>@(form.Id == 0 ? "Zi nelucrătoare nouă" : "Modifică ziua nelucrătoare")</h2></div>
-        <div class="catalog-body">
-            <div class="pontaj-form">
+    <AppDialog TitleId="pontaj-day-title" HelpTopic="pontaj-zile-nelucratoare" HelpAbout="Adăugarea sau modificarea unei zile nelucrătoare" PanelClass="template-popup pontaj-day-dialog" Size="AppDialogSize.M" OnClose="CloseEditor">
+        <TitleContent><span id="pontaj-day-title">@(form.Id == 0 ? "Zi nelucrătoare nouă" : "Modifică ziua nelucrătoare")</span></TitleContent>
+        <ChildContent>
+            <div class="pontaj-form pontaj-day-form">
+                <label class="wide">Denumire<input @bind="form.Name" maxlength="150" aria-label="Denumire" /></label>
                 <label>Data<input type="date" @bind="form.Date" aria-label="Data" /></label>
-                <label>Denumire<input @bind="form.Name" maxlength="150" aria-label="Denumire" /></label>
                 <label>Tip de zi<select @bind="form.TypeId" aria-label="Tip de zi">@foreach (var type in types.Where(item => item.Active || item.Id == form.TypeId)) { <option value="@type.Id">@type.Name (@type.Code)</option> }</select></label>
             </div>
-            <div class="editor-actions">
-                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
-                <button class="refresh act-close" disabled="@Busy" @onclick="() => editing = false">Renunță</button>
-            </div>
-        </div>
-    </section>
+        </ChildContent>
+        <Footer><div class="editor-actions">
+            <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+            <button class="refresh act-close" disabled="@Busy" @onclick="CloseEditor">Renunță</button>
+        </div></Footer>
+    </AppDialog>
 }
 
 <section class="catalog">
     <div class="catalog-heading"><h2>Calendar @year <span class="count-badge">@days.Count</span></h2></div>
     <div class="filters"><label>An<select aria-label="An" value="@year" @onchange="YearChangedAsync">@foreach (var item in Years) { <option value="@item">@item</option> }</select></label></div>
     @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă calendarul</h3></div> }
-    else if (days.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Calendarul anului @year este gol</h3><p>Folosește „Generează sărbătorile @year” pentru sărbătorile legale ale anului.</p></div> }
+    else if (days.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Calendarul anului @year este gol</h3><p>Folosește „Generează lista sărbători legale @year” pentru sărbătorile legale ale anului.</p></div> }
     else
     {
         <Paged Items="days" Id="pontaj-calendar-size" Context="rows">
@@ -75,6 +75,8 @@
 </PageBoundary>
 
 @code {
+    private void CloseEditor() => editing = false;
+
     private sealed class DayForm
     {
         public int Id { get; set; }

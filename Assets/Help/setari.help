@@ -25,7 +25,6 @@ Configurările aplicației, rezervate administratorului; un utilizator fără ac
 - Subsecțiunile | filă | Unele secțiuni au subsecțiuni, afișate sub numele secțiunii deschise. | img: subsectiuni | sel: .settings-subtab
 ### Secțiuni adăugate
 - Preluare date Elcomtur | tile | Preluarea automată, zilnică, a backup-ului Elcomtur de pe un director (NAS): firma preluată, ora verificării și alerta de backup lipsă.
-- Preluare stoc ESPStoc | tile | Preluarea stocului din aplicația veche ESPStoc și stabilirea punctului zero al gestiunii.
 - Dezvoltare | tile | Rapoartele de eroare și propunerile de modificări trimise de utilizatori; tile-ul și sub-filele Erori și Propuneri arată numărul celor nerezolvate / active. Se vede numai dezvoltatorilor.
 - Catalog | tile | Adâncimea maximă a arborelui de subcategorii (1–15, implicit 10); doar administrator.
 - Autentificare | tile | Autentificarea în doi pași din exterior: modul, rețeaua internă și tabelul autentificatoarelor; doar administrator.

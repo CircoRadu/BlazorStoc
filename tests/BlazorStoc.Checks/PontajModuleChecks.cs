@@ -26,11 +26,11 @@ public static class PontajModuleChecks
         check(PontajRules.OrthodoxEaster(2025) == new DateOnly(2025, 4, 20) && PontajRules.OrthodoxEaster(2026) == new DateOnly(2026, 4, 12) && PontajRules.OrthodoxEaster(2027) == new DateOnly(2027, 5, 2),
             "Pontaj: the Orthodox Easter is computed (20.04.2025, 12.04.2026, 02.05.2027)");
         var holidays = PontajRules.LegalHolidays(2026).ToDictionary(item => item.Date, item => item.Name);
-        check(holidays.Count == 14 && holidays.ContainsKey(new DateOnly(2026, 4, 10)) && holidays.ContainsKey(new DateOnly(2026, 4, 13)) && holidays.ContainsKey(new DateOnly(2026, 5, 31)),
+        check(holidays.Count == 16 && holidays[new DateOnly(2026, 1, 6)] == "Boboteaza" && holidays[new DateOnly(2026, 1, 7)] == "Sfântul Ioan Botezătorul" && holidays.ContainsKey(new DateOnly(2026, 4, 10)) && holidays.ContainsKey(new DateOnly(2026, 4, 13)) && holidays.ContainsKey(new DateOnly(2026, 5, 31)),
             "Pontaj: the legal holidays of 2026 include Good Friday, Easter Monday and Pentecost");
         check(holidays[new DateOnly(2026, 6, 1)].Contains("Ziua Copilului") && holidays[new DateOnly(2026, 6, 1)].Contains("Rusalii"),
             "Pontaj: two holidays on the same day (1 June 2026) are one calendar day with both names");
-        check(PontajRules.LegalHolidays(2027).Count == 15, "Pontaj: a year without a coinciding date has 15 legal holidays");
+        check(PontajRules.LegalHolidays(2027).Count == 17, "Pontaj: a year without a coinciding date has 17 legal holidays");
     }
 
     private static void Balances(Action<bool, string> check)
@@ -98,14 +98,29 @@ public static class PontajModuleChecks
         var found = grid is null ? [] : Enumerable.Range(1, grid.LastRow).SelectMany(row => Enumerable.Range(1, grid.LastColumn).Select(column => (row, column, text: grid.Text(row, column)))).ToList();
         var totalHeader = found.FirstOrDefault(cell => cell.text == "Ore lucrate");
         var symbolHeader = found.FirstOrDefault(cell => cell.text == "Simbol");
-        var legend = found.Where(cell => cell.column >= symbolHeader.column && cell.row > symbolHeader.row).ToList();
-        check(grid is not null && totalHeader.column > 0 && symbolHeader.column == totalHeader.column + 3 && symbolHeader.row == totalHeader.row
-              && !found.Any(cell => cell.column > totalHeader.column && cell.column < symbolHeader.column && cell.text.Length > 0)
-              && found.Any(cell => cell.text == "Popescu Ana") && found.Any(cell => cell.text == "L 6") && found.Count(cell => cell.text == "L" && cell.column < totalHeader.column) >= 1
-              && grid!.Number(found.First(cell => cell.text == "Popescu Ana").row, totalHeader.column) == 14d
-              && legend.Any(cell => cell.text == "L") && legend.Any(cell => cell.text == "CO") && legend.Any(cell => cell.text == "Verde") && legend.Any(cell => cell.text == "Albastru")
+        var legend = found.Where(cell => cell.row > symbolHeader.row).ToList();
+        check(grid is not null && totalHeader.column > 0 && symbolHeader.column == 2 && symbolHeader.row > totalHeader.row + 1 && found.Any(cell => cell.text == "Nr." && cell.column == 1) && grid!.Number(totalHeader.row + 1, 1) == 1d
+              && !found.Any(cell => cell.column > totalHeader.column && cell.text.Length > 0)
+              && found.Any(cell => cell.text.StartsWith("Popescu Ana")) && found.Any(cell => cell.text == "L 6") && found.Count(cell => cell.text == "L" && cell.column < totalHeader.column) >= 1
+              && grid!.Number(found.First(cell => cell.text.StartsWith("Popescu Ana")).row, totalHeader.column) == 14d
+              && legend.Any(cell => cell.text == "L") && legend.Any(cell => cell.text == "CO") && !found.Any(cell => cell.text is "Culoare" or "Verde" or "Albastru")
               && legend.Any(cell => cell.text.StartsWith("Concediu de odihnă — ")),
-            "Pontaj Excel: the grid has the employee and the coded days, the total hours, two empty columns and then the types of day with symbol, colour and explanation");
+            "Pontaj Excel: the grid has the employee and the coded days and the total hours, and the legend (symbol and explanation, no colour column) is under the table");
+        // The title starts with the company; the legend lists only the types of day that appear in the month.
+        var unused = new PontajDayType(99, "Tip nefolosit", "ZZ", "roz", PontajHoursModes.Worked, 9, false, true);
+        using var titled = new MemoryStream(PontajMonthExcel.Build(2026, 3, [.. types, unused], [employee], days, calendar, "SC Firma SRL"));
+        var titledGrid = BlazorStoc.Services.XlsxReader.Read(titled).Sheet("Pontaj");
+        var titledCells = titledGrid is null ? [] : Enumerable.Range(1, titledGrid.LastRow).SelectMany(row => Enumerable.Range(1, titledGrid.LastColumn).Select(column => titledGrid.Text(row, column))).ToList();
+        check(titledCells.Contains("SC Firma SRL") && titledCells.Contains("Pontaj Martie 2026") && titledCells.Any(text => text.StartsWith("Generat la ")) && titledCells.IndexOf("SC Firma SRL") < titledCells.FindIndex(text => text.StartsWith("Generat la "))
+              && !titledCells.Contains("ZZ") && titledCells.Contains("L") && titledCells.Contains("CO"),
+            "Pontaj Excel: the file starts with the name of the company, then the date of the export, then the title; the legend lists only the types of day used in that month");
+        using var raw = new System.IO.Compression.ZipArchive(new MemoryStream(PontajMonthExcel.Build(2026, 3, types, [employee with { JobTitle = "Electrician" }], days, calendar, "SC Firma SRL")));
+        string Part(string path) { using var reader = new StreamReader(raw.GetEntry(path)!.Open()); return reader.ReadToEnd(); }
+        var sheetXml = Part("xl/worksheets/sheet1.xml"); var workbookXml = Part("xl/workbook.xml"); var stylesXml = Part("xl/styles.xml");
+        check(sheetXml.Contains("paperSize=\"9\"") && sheetXml.Contains("orientation=\"landscape\"") && sheetXml.Contains("fitToWidth=\"1\"") && workbookXml.Contains("_xlnm.Print_Titles") && workbookXml.Contains("$5:$5")
+              && stylesXml.Contains("<sz val=\"13\"/>") && stylesXml.Contains("<sz val=\"12\"/>") && stylesXml.Contains("<sz val=\"14\"/>") && sheetXml.Contains("<sz val=\"11\"/>") && sheetXml.Contains("Electrician"),
+            "Pontaj Excel: A4 landscape, header of the table repeated on every page, fonts 14 (company) / 13 (header) / 12 (table) and the job title under the name in font 11");
+        check(System.Text.RegularExpressions.Regex.Matches(sheetXml, @"<mergeCell ref=""C\d+:AH\d+""/>").Count >= 2, "Pontaj Excel: the explanation of the legend (header and rows) is one merged cell over the columns of the days and the total");
         check(PontajColors.Tint("#ff0000") == ("FFD9D9", "990000") && PontajColors.Tint("verde").Background.Length == 6, "Pontaj Excel: the cells take the tint and the text colour of the type of day");
     }
 

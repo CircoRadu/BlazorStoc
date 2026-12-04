@@ -36,9 +36,7 @@ Scop: sa gasesti fisierele unui modul fara cautari exploratorii. Directoare igno
 - Dublurile din memorie (`DemoProductRepository`, `DemoUserRepository`, `DemoBeneficiaryRepository`, `DemoProductParameterRepository`, `DemoProductImageStore`) sunt numai pentru suita in memorie si stau in `tests/BlazorStoc.Checks/Demo/`, nu in aplicatie.
 - Testele: Program.cs are un singur rand (FullRun.RunAsync); suita e in FullRun.cs + FullRun.<subiect>.cs, ajutoarele in TestSupport.cs; StructureChecks (grupul structure) pazeste rutele paginilor si functiile pure scoase din metodele lungi.
 
-Import unic din baza veche ESP_Stoc: `tests/BlazorStoc.EspImport` (simulare implicit, `--apply` scrie; citeste `artifacts/esp-import/produse_import.csv`).
 
-Preluare stoc ESPStoc (11.11.2026, branch claude/import-espstoc; inlocuieste importul unic de mai sus): modulul `Modules/EspImport/` (id `import-espstoc`): `EspExport.cs` (cititor in flux al exportului .sql/.zip, doar categorie/subcategorie/produs/imagine), `EspPlanner.cs` (planul pur: subcategorii, potrivirea codurilor, parametri propusi din coada codului, produse existente incomplete, dubluri), `EspImportService.cs` (analiza, alegeri, aplicarea punctului zero), `EspPointZero.cs` (stergerile intr-o tranzactie, starea in `app_metadata` cheia `espstoc.point_zero`, golirea jurnalului), `EspImportPanel.razor` (tabul din Setari); stergerea fisierelor de pe NAS: `NasBackupCopier.DeleteFilesAsync` (`Services/NasBackup.cs`); permisiunea `setari-import-espstoc.*` (doar Administrator); verificari `EspImportChecks` (grupul `espimport`). Proiectul de design: `docs/PROPUNERE_IMPORT_ESPSTOC.md`.
 
 ## Module (Modules/)
 

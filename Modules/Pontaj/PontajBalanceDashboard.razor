@@ -23,7 +23,8 @@
     else
     {
         <div class="catalog-body">
-            <section class="main-menu-grid dash-row pontaj-balance-tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))">
+            <DashboardSurface Label="Angajați activi">
+            <section class="main-menu-grid dash-row pontaj-balance-tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dash-tw,260px)),1fr))">
             @foreach (var item in Active)
             {
                 var leave = LeaveOf(item.Employee.Id);
@@ -36,6 +37,7 @@
                 </a>
             }
             </section>
+            </DashboardSurface>
         </div>
     }
 </section>

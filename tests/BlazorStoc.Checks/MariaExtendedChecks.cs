@@ -47,6 +47,8 @@ public static partial class MariaExtendedChecks
             await Section("Elcomtur: import of the backup, balances of the beneficiaries, journal", () => ElcomturAsync(configuration, admin, audit, probe));
             await Section("Elcomtur automatic import: directory, mask, firm, integrity, retention, schedule, notifications", () => ElcomturAutoAsync(configuration, admin, audit, probe));
             await Section("Pontaj sheets: generation, replacement, deletion, journal", () => PontajSheetsAsync(configuration, admin, audit, probe));
+            await Section("Pontaj positions: one person with two positions, each with its own row, norm and days", () => PontajPositionsAsync(configuration, admin, audit, probe));
+            await Section("Pontaj hours: hours of a worked day by hand, limits, balances of extra / to recover hours, journal", () => PontajHoursAsync(configuration, admin, audit, probe));
             await Section("Pontaj leave: flags of the day types, entitlement, manual values, weekend days, balances from the leave of absence, journal", () => PontajLeaveAsync(configuration, admin, audit, probe));
             await Section("Company settings: name of the firm, default, validation, journal", () => CompanySettingsAsync(configuration, admin, audit, probe));
             await Section("Beneficiary files: free files, listing with sections, rename without extension, delete, journal", () => BeneficiaryFilesAsync(configuration, admin, audit, probe));
@@ -74,6 +76,7 @@ public static partial class MariaExtendedChecks
             await Section("Family return: a branch with its own family under the parent that has it, merged on decision", () => FamilyReturnsUnderParentAsync(configuration, admin, audit));
             await Section("Leaf promotion: a leaf becomes a category, the new name is checked first, definitions stay, journal", () => LeafPromotionAsync(configuration, admin, audit));
             await Section("Journal: server-side filtering, paging, window, ranges, removals, summary", () => AuditQueryAsync(configuration, audit, probe));
+            await Section("Journal: audit_events is append-only (migration 112 triggers)", () => AuditAppendOnlyAsync(configuration, probe));
             await Section("Change events", () => ChangeEventsAsync(configuration, admin, audit));
             await Section("Expiry notifications: templates, engine, take over, reminder", () => NotificationsAsync(configuration, admin, audit, probe));
             await Section("Notification settings: clean-up of old resolved notifications", () => NotificationSettingsAsync(configuration, admin, audit, probe));

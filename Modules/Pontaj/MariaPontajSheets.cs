@@ -50,7 +50,7 @@ public sealed partial class MariaPontajRepository
                     VALUES (@e, @y, @m, @name, @n, @c, @o, @by, @at)
                     ON DUPLICATE KEY UPDATE employee_name=VALUES(employee_name), list_number=VALUES(list_number), company_name=VALUES(company_name), off_days=VALUES(off_days),
                         generated_by=VALUES(generated_by), generated_utc=VALUES(generated_utc)
-                    """, ("@e", employee.Id), ("@y", year), ("@m", month), ("@name", employee.FullName), ("@n", number), ("@c", company), ("@o", off), ("@by", by),
+                    """, ("@e", employee.Id), ("@y", year), ("@m", month), ("@name", employee.NameWithJob), ("@n", number), ("@c", company), ("@o", off), ("@by", by),
                     ("@at", MariaTimeText.Format(DateTime.UtcNow)));
                 await upsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }

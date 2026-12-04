@@ -140,9 +140,14 @@ public static class NasBackupChecks
               && BackupSettingsRules.Expired(ten.Take(4).ToList(), 1, DateTime.UtcNow).Count == 0,
             "Backup retention: only packages older than the threshold go, and the newest four are always kept");
         var mixed = new[] { Pkg("n1.zip", BackupKind.Manual, 1), Pkg("n2.zip", BackupKind.Scheduled, 2), Pkg("n3.zip", BackupKind.InventoryPickup, 3), Pkg("n4.zip", BackupKind.Manual, 4),
-            Pkg("old-restore.zip", BackupKind.PreRestore, 100), Pkg("old-pickup.zip", BackupKind.InventoryPickup, 101) };
-        check(BackupSettingsRules.Expired(mixed, 30, DateTime.UtcNow).Select(item => item.FileName).Order().SequenceEqual(["old-pickup.zip", "old-restore.zip"]),
-            "Backup retention: pre-restore packages are removed like every other kind when old enough");
+            Pkg("old-restore.zip", BackupKind.PreRestore, 100), Pkg("old-pickup.zip", BackupKind.InventoryPickup, 101), Pkg("old-update.zip", BackupKind.PreUpdate, 102) };
+        check(BackupSettingsRules.Expired(mixed, 30, DateTime.UtcNow).Select(item => item.FileName).Order().SequenceEqual(["old-pickup.zip", "old-restore.zip", "old-update.zip"]),
+            "Backup retention: pre-restore and pre-update packages are removed like every other kind when old enough");
+        // The same rules apply to the pre-update packages on the NAS: a package only on the share is read from its name, counted and removed after the threshold of the NAS.
+        var updateName = $"{BackupRules.KindLabel(BackupKind.PreUpdate)} 05.01.2026 02-00-01 Administrator radu.zip";
+        var preUpdateRows = BackupCatalog.Merge([], [.. Enumerable.Range(0, 4).Select(index => new NasShareFile($"{BackupRules.KindLabel(BackupKind.Scheduled)} 0{index + 1}.12.2026 02-00-01 Administrator sistem.zip", 10, DateTime.UtcNow.AddDays(-index))), new NasShareFile(updateName, 10, DateTime.UtcNow.AddDays(-300))]);
+        check(preUpdateRows.Any(row => row.Kind == BackupKind.PreUpdate) && BackupSettingsRules.ExpiredOnNas(preUpdateRows, 90, DateTime.UtcNow).Select(row => row.FileName).SequenceEqual([updateName]),
+            "Backup retention on the NAS: a pre-update package is removed after the threshold of the NAS like every other kind");
         var unverifiedSet = new[] { Pkg("n1.zip", BackupKind.Manual, 1), Pkg("n2.zip", BackupKind.Scheduled, 2), Pkg("n3.zip", BackupKind.Manual, 3), Pkg("n4.zip", BackupKind.Manual, 4),
             Pkg("old-ok.zip", BackupKind.Manual, 100), Pkg("old-unverified.zip", BackupKind.Scheduled, 101) with { TimeSource = TrustedClock.SourceUnverified } };
         check(BackupSettingsRules.Expired(unverifiedSet, 30, DateTime.UtcNow).Select(item => item.FileName).SequenceEqual(["old-ok.zip"])
@@ -167,6 +172,31 @@ public static class NasBackupChecks
               && BackupSettingsRules.Validate(new(false, "02:00", 2, true, 30, NasRetentionEnabled: false, NasRetentionDays: 1)) is null
               && !BackupSettings.Empty.NasRetentionEnabled,
             "NAS retention: the threshold of the NAS is at least 4 days and never lower than the one of the server, only when the removal on the NAS is on; off by default");
+        // The lock of a package: the newest four are locked by the rule, an administrator locks others by hand (a .lock file next to the package); a locked package is not removed and cannot be deleted.
+        var handLocked = new HashSet<string> { "p5.zip", "p9.zip" };
+        var expiredWithLocks = BackupSettingsRules.Expired(ten, 30, DateTime.UtcNow, handLocked).Select(item => item.FileName).Order().ToList();
+        check(expiredWithLocks.SequenceEqual(["p4.zip", "p6.zip", "p7.zip", "p8.zip"]), "Backup lock: a package locked by hand is never removed by the retention of the server");
+        var pickups = Enumerable.Range(0, 6).Select(index => Pkg($"i{index}.zip", BackupKind.InventoryPickup, index * 10)).ToList();
+        var lockRows = BackupCatalog.Merge(pickups, null, new HashSet<string> { "i5.zip" });
+        check(lockRows.Where(row => row.FileName is "i0.zip" or "i1.zip" or "i2.zip" or "i3.zip").All(row => row.AutoLock && !row.ManualLock && !row.CanDelete)
+              && lockRows.Single(row => row.FileName == "i4.zip") is { AutoLock: false, ManualLock: false, CanDelete: true }
+              && lockRows.Single(row => row.FileName == "i5.zip") is { AutoLock: false, ManualLock: true, CanDelete: false },
+            "Backup lock: the newest four are locked by the rule, a package locked by hand too, and a locked package has no delete");
+        check(BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(ten, nasFiles, new HashSet<string> { "p8.zip" }), 65, DateTime.UtcNow).Select(row => row.FileName).SequenceEqual(["p7.zip", "p9.zip"]),
+            "Backup lock: a package locked by hand is never removed from the NAS either");
+        var lockFolder = Path.Combine(Path.GetTempPath(), "bs-locks-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            BackupLocks.Set(lockFolder, "a.zip", "radu");
+            File.WriteAllBytes(BackupLocks.PathOf(lockFolder, "b.zip"), [0xFF, 0x00, 0x13]);   // a damaged lock file still locks
+            File.WriteAllText(Path.Combine(lockFolder, "c.zip"), "x");
+            var read = BackupLocks.Read(lockFolder);
+            BackupLocks.Clear(lockFolder, "a.zip");
+            check(read.SetEquals(["a.zip", "b.zip"]) && BackupLocks.Read(lockFolder).SetEquals(["b.zip"]) && BackupLocks.Read(Path.Combine(lockFolder, "missing")).Count == 0
+                  && BackupLocks.IsLocked(lockFolder, [], "b.zip") && !BackupLocks.IsLocked(lockFolder, [], "c.zip") && BackupLocks.IsLocked(lockFolder, ten, "p1.zip") && !BackupLocks.IsLocked(lockFolder, ten, "p6.zip"),
+                "Backup lock: the lock is a file next to the package (existence decides, even a damaged one), cleared by deleting it, and the newest four are locked without a file");
+        }
+        finally { try { Directory.Delete(lockFolder, true); } catch (IOException) { } }
         var serverNow = new DateTime(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);
         var fiveMinutes = TimeSpan.FromMinutes(5);
         var ntpReply = new byte[48];

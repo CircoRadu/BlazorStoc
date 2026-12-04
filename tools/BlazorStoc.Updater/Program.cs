@@ -5,6 +5,8 @@ using BlazorStoc.Updater;
 //   -- on a build machine --
 //   keygen [--key-dir <folder>] [--replace]        makes the signing key of this machine (DPAPI, current user) and prints its fingerprint
 //   fingerprint [--key-dir <folder>]               prints the fingerprint of the key of this machine
+//   key-export --out <file> [--overwrite] [--key-dir <folder>]   a copy of the signing key, encrypted with a passphrase typed at the console (for the offline backup of the key)
+//   key-import --in <file> [--replace] [--key-dir <folder>]      puts such a copy back on a machine (protected for the current Windows user); asks for the passphrase
 //   pack --app <published folder> --describe <file> --out <file.bsu> [--min-from <version>] [--notes-file <file>] [--platform win-x64] [--runtime net9.0] [--key-dir <folder>]
 //   verify <file.bsu> [--trusted <fingerprint>[,<fingerprint>...]]
 //   -- on the server (--install-root <folder>, or the folder that holds updater/) --
@@ -19,6 +21,10 @@ using BlazorStoc.Updater;
 //   task register | remove | status                the scheduled task of the application (needs an administrator to register or remove)
 //   install <file.bsu> [--actor <name>] [--reason <text>] [--trust <fingerprint>] [--reinstall] [--allow-downgrade] [--health-timeout <seconds>]
 //   rollback [--restore-db <backup file name>] [--actor <name>] [--reason <text>]
+//   verify-install [--version <v>] [--no-retries] [--now <iso>]   checks the files of the installed version against its signed manifest and the trusted keys (what the supervisor runs before it starts the application);
+//        exit 0 matches (or an older version without signature), 10 mismatch but still in the warning period, 20 mismatch: act, 30 a file cannot be read (not a change), 1 error
+//   repair [--version <v>]                         puts the files of the version back from its signed package in updates/applied (extracted aside, verified, then moved into place); exit 21 no package
+//   fallback                                       switches to the previous version when it passes the same check and has the same schema; exit 22 none
 //   status                                         the installed versions, the last update, the signers trusted, what /health says
 //   trust list | add <fingerprint> [--note <text>] | remove <fingerprint>
 // Exit codes: 0 ok; 1 error; 2 the package is not valid; 3 valid but the signer is not trusted (verify); 4 install refused (nothing changed); 5 install rolled back (the old version answers; the rollback command itself returns 0);
@@ -45,6 +51,23 @@ public static class Cli
                     Console.WriteLine($"Signing key made in {keys.Folder}");
                     Console.WriteLine($"Fingerprint: {SigningKeyStore.Display(fingerprint)}");
                     return 0;
+                case "key-export":
+                {
+                    var target = options.Require("out");
+                    if (File.Exists(target) && !options.Has("overwrite")) throw new ArgumentException($"{target} exists; give another file or --overwrite.");
+                    var passphrase = ReadPassphrase("Passphrase for the exported key (at least 12 characters, not stored anywhere): ", confirm: true);
+                    await File.WriteAllTextAsync(target, keys.ExportEncrypted(passphrase), new System.Text.UTF8Encoding(false));
+                    Console.WriteLine($"Exported to {target} (encrypted). Fingerprint: {SigningKeyStore.Display(SigningKeyStore.Fingerprint(keys.LoadPublic()))}");
+                    Console.WriteLine("Keep the file offline and the passphrase apart from it; whoever has both can sign packages your servers trust.");
+                    return 0;
+                }
+                case "key-import":
+                {
+                    var passphrase = ReadPassphrase("Passphrase of the exported key: ", confirm: false);
+                    var imported = keys.ImportEncrypted(await File.ReadAllTextAsync(options.Require("in")), passphrase, options.Has("replace"));
+                    Console.WriteLine($"Key imported into {keys.Folder}. Fingerprint: {SigningKeyStore.Display(imported)}");
+                    return 0;
+                }
                 case "fingerprint":
                     Console.WriteLine(keys.Exists ? SigningKeyStore.Display(SigningKeyStore.Fingerprint(keys.LoadPublic())) : "(no signing key on this machine)");
                     return keys.Exists ? 0 : 1;
@@ -67,6 +90,12 @@ public static class Cli
                     return await InstallAsync(Positional(args, "install needs the package file"), options, engineFactory, location);
                 case "rollback":
                     return await RollbackAsync(options, engineFactory, location);
+                case "verify-install":
+                    return await VerifyInstallAsync(options, location);
+                case "repair":
+                    return await RepairAsync(options, location);
+                case "fallback":
+                    return await FallbackAsync(options, location);
                 case "status":
                     return await StatusAsync(options, location);
                 case "run-requests":
@@ -88,6 +117,27 @@ public static class Cli
             Console.Error.WriteLine($"Error: {exception.Message}");
             return 1;
         }
+    }
+
+    /// <summary>A passphrase read from the console without showing it (never from an argument, which would stay in the history).</summary>
+    private static string ReadPassphrase(string prompt, bool confirm)
+    {
+        if (Console.IsInputRedirected) throw new ArgumentException("The passphrase is typed at the console; it cannot be piped.");
+        string Read(string text)
+        {
+            Console.Write(text);
+            var buffer = new System.Text.StringBuilder();
+            while (Console.ReadKey(intercept: true) is var key && key.Key != ConsoleKey.Enter)
+            {
+                if (key.Key == ConsoleKey.Backspace) { if (buffer.Length > 0) buffer.Length--; }
+                else if (!char.IsControl(key.KeyChar)) buffer.Append(key.KeyChar);
+            }
+            Console.WriteLine();
+            return buffer.ToString();
+        }
+        var first = Read(prompt);
+        if (confirm && Read("Again: ") != first) throw new ArgumentException("The two passphrases differ.");
+        return first;
     }
 
     private static string Positional(string[] args, string message) => args.Length > 1 && !args[1].StartsWith("--") ? args[1] : throw new ArgumentException(message);
@@ -465,7 +515,7 @@ public static class Cli
         Console.WriteLine($"Installation: {layout.Root}");
         Console.WriteLine($"Running version (current.txt): {layout.Current ?? "-"}   previous: {layout.Previous ?? "-"}");
         Console.WriteLine($"On disk: {string.Join(", ", layout.InstalledVersions())}");
-        var trusted = new TrustedKeys(layout.TrustedKeysFile).Load();
+        var trusted = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile).Load();
         Console.WriteLine($"Trusted signers: {trusted.Count}");
         var status = new UpdateEngine(layout, new SupervisorHost(layout, settings, new FileUpdateLog(layout.LogsFolder)), new ProcessReleaseTools(layout, settings, new FileUpdateLog(layout.LogsFolder)),
             new FileUpdateLog(layout.LogsFolder), UpdateOptions.Default).ReadStatus();
@@ -478,7 +528,7 @@ public static class Cli
     private static int Trust(string[] args, Options options, IInstallLocationStore location)
     {
         var layout = Layout(options, location);
-        var keys = new TrustedKeys(layout.TrustedKeysFile);
+        var keys = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile);
         var action = args.Length > 1 ? args[1] : "list";
         switch (action)
         {
@@ -498,9 +548,119 @@ public static class Cli
         }
     }
 
+    // ---- integrity of the installed version (the supervisor calls these before it starts the application) ----
+
+    private static (InstallLayout Layout, string[] Trusted) IntegrityContext(Options options, IInstallLocationStore location)
+    {
+        var layout = Layout(options, location);
+        return (layout, [.. new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile).Fingerprints()]);
+    }
+
+    private static async Task<int> VerifyInstallAsync(Options options, IInstallLocationStore location)
+    {
+        var (layout, trusted) = IntegrityContext(options, location);
+        var version = options.Get("version") ?? layout.Current ?? throw new ArgumentException("No version is installed (current.txt).");
+        var now = options.Get("now") is { } text ? DateTime.Parse(text, null, System.Globalization.DateTimeStyles.RoundtripKind).ToUniversalTime() : DateTime.UtcNow;
+        var result = await ReleaseIntegrity.VerifyAsync(layout, version, trusted, options.Has("no-retries") ? [] : null);
+        Console.WriteLine($"STATE: {result.State} (version {version})");
+        foreach (var problem in result.Problems) Console.WriteLine($"PROBLEM: {problem}");
+        foreach (var file in result.BadFiles) Console.WriteLine($"BADFILE: {file}");
+        var details = string.Join(" | ", result.Problems.Take(5));
+        switch (result.State)
+        {
+            case IntegrityState.Ok: return 0;
+            case IntegrityState.Unsigned: Console.WriteLine("NOTE: not checked (no signature stored for this version)."); return 0;
+            case IntegrityState.Unreadable:
+                IntegrityEvents.Append(layout, "Integritate aplicație: verificare indisponibilă", version, details);
+                return 30;
+            default:
+                if (now < ReleaseIntegrity.EnforceFromUtc)
+                {
+                    IntegrityEvents.Append(layout, IntegrityEvents.WarningOnly, version, $"{result.State}: {details}; de la {ReleaseIntegrity.EnforceFromUtc:dd.MM.yyyy} supervizorul va repara/reveni la versiunea anterioară");
+                    return 10;
+                }
+                IntegrityEvents.Append(layout, IntegrityEvents.Mismatch, version, $"{result.State}: {details}");
+                return 20;
+        }
+    }
+
+    private static async Task<int> RepairAsync(Options options, IInstallLocationStore location)
+    {
+        var (layout, trusted) = IntegrityContext(options, location);
+        var version = options.Get("version") ?? layout.Current ?? throw new ArgumentException("No version is installed (current.txt).");
+        var before = await ReleaseIntegrity.VerifyAsync(layout, version, trusted, []);
+        if (before.State == IntegrityState.Ok) { Console.WriteLine("Nothing to repair: the files match."); return 0; }
+        string? package = null;
+        if (Directory.Exists(layout.AppliedFolder))
+            foreach (var candidate in new DirectoryInfo(layout.AppliedFolder).GetFiles("*.bsu").OrderByDescending(item => item.LastWriteTimeUtc))
+            {
+                var check = await PackageVerifier.VerifyAsync(candidate.FullName, trusted);
+                if (check.Installable && check.Manifest?.Version == version) { package = candidate.FullName; break; }
+            }
+        if (package is null) { Console.WriteLine($"No signed package of version {version} in {layout.AppliedFolder} (trusted signer, valid, same version): cannot repair."); return 21; }
+        var folder = layout.ReleaseFolder(version);
+        var partial = folder + ".partial";
+        var old = folder + ".old-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+        if (Directory.Exists(partial)) Directory.Delete(partial, recursive: true);
+        var manifest = (await PackageVerifier.VerifyAsync(package, trusted)).Manifest!;
+        await PackageExtractor.ExtractAsync(package, manifest, partial);
+        var after = await ReleaseIntegrity.VerifyFolderAsync(partial, version, trusted, []);
+        if (after.State != IntegrityState.Ok) { Directory.Delete(partial, recursive: true); Console.WriteLine($"The package did not extract to a matching version ({after.State}): nothing changed."); return 1; }
+        Move(folder, old);
+        try { Move(partial, folder); }
+        catch { Move(old, folder); throw; }
+        Console.WriteLine($"REPAIRED: version {version} put back from {Path.GetFileName(package)}; the old folder is kept as {Path.GetFileName(old)} until the next update cleans it.");
+        IntegrityEvents.Append(layout, IntegrityEvents.Repaired, version, $"pachet {Path.GetFileName(package)}; fișiere: {string.Join(", ", before.BadFiles.Take(10))}{(before.BadFiles.Count > 10 ? $" (+{before.BadFiles.Count - 10})" : "")}");
+        return 0;
+    }
+
+    private static async Task<int> FallbackAsync(Options options, IInstallLocationStore location)
+    {
+        var (layout, trusted) = IntegrityContext(options, location);
+        var current = layout.Current ?? throw new ArgumentException("No version is installed (current.txt).");
+        var currentManifest = ReadManifest(layout, current);
+        var candidates = new List<string>();
+        if (layout.Previous is { } previous && previous != current) candidates.Add(previous);
+        candidates.AddRange(layout.InstalledVersions().Where(version => version != current && System.Version.Parse(version) < System.Version.Parse(current) && !candidates.Contains(version)));
+        foreach (var candidate in candidates)
+        {
+            var result = await ReleaseIntegrity.VerifyAsync(layout, candidate, trusted);
+            if (result.State != IntegrityState.Ok) { Console.WriteLine($"{candidate}: {result.State}, not used."); continue; }
+            var manifest = ReadManifest(layout, candidate);
+            if (currentManifest is null || manifest is null || manifest.SchemaVersion != currentManifest.SchemaVersion)
+            {
+                Console.WriteLine($"{candidate}: its database schema ({manifest?.SchemaVersion.ToString() ?? "?"}) is not known to be the same as the one of {current} ({currentManifest?.SchemaVersion.ToString() ?? "?"}), not used.");
+                continue;
+            }
+            layout.SetPrevious(null);
+            layout.SetCurrent(candidate);
+            Console.WriteLine($"FALLBACK: {candidate}");
+            IntegrityEvents.Append(layout, IntegrityEvents.RolledBack, candidate, $"de la {current} (nepotrivire, nereparabilă din pachet) la {candidate}, verificată la fel");
+            return 0;
+        }
+        Console.WriteLine("No earlier version passes the check with the same database schema.");
+        return 22;
+    }
+
+    private static PackageManifest? ReadManifest(InstallLayout layout, string version)
+    {
+        try { return JsonSerializer.Deserialize<PackageManifest>(File.ReadAllBytes(layout.ManifestFile(version)), PackageManifest.Json); }
+        catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Renames a folder; a scanner may hold it for a moment, so it is tried again for about ten seconds.</summary>
+    private static void Move(string source, string destination)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { Directory.Move(source, destination); return; }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && attempt < 20) { Thread.Sleep(500); }
+        }
+    }
+
     private static int Usage()
     {
-        Console.Error.WriteLine("BlazorStoc.Updater keygen | fingerprint | pack | make-installer | verify | init | refresh | install <file.bsu> | rollback | status | run-requests | task | trust list|add|remove  (see the top of Program.cs)");
+        Console.Error.WriteLine("BlazorStoc.Updater keygen | fingerprint | pack | make-installer | verify | init | refresh | install <file.bsu> | rollback | verify-install | repair | fallback | status | run-requests | task | trust list|add|remove  (see the top of Program.cs)");
         return 1;
     }
 

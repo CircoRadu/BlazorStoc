@@ -22,7 +22,6 @@ public static class AuditEntities
     public const string DatabaseBackup = "CopieSiguranta";
     public const string ActivityImport = "PreluareActivityApp";
     public const string Elcomtur = "PreluareElcomtur";
-    public const string EspImport = "PreluareEspStoc";
     public const string JournalSettings = "SetariJurnal";
     public const string CompanySettings = "SetariFirma";
     public const string BugReport = "RaportareEroare";
@@ -145,6 +144,9 @@ public static class AuditActions
     public const string PontajLeaveIncluded = "Zi lucrată marcată compensată cu zi de concediu";
     public const string PontajRecoveryFromTimesheet = "Zi de recuperat creată din pontaj";
     public const string PontajRecoveryFromTimesheetRemoved = "Zi de recuperat anulată din pontaj";
+    public const string PontajHoursEdited = "Modificare ore pontate";
+    public const string PontajHoursBalance = "Sold creat din orele pontate";
+    public const string PontajHoursBalanceRemoved = "Sold anulat din orele pontate";
     // Expiry notifications: each operation names exactly what happened.
     public const string CreateNotificationTemplate = "Adăugare șablon notificare";
     public const string EditNotificationTemplate = "Modificare șablon notificare";
@@ -323,6 +325,15 @@ public static class AuditActions
     public const string SetBackupSettings = "Modificare setări backup";
     public const string RetentionDelete = "Ștergere automată pachet backup vechi";
     public const string RetentionDeleteNas = "Ștergere automată pachet de pe NAS (retenție)";
+    public const string IntegrityViolation = "Integritate aplicație: nepotrivire detectată";
+    public const string IntegrityUnverified = "Integritate aplicație: verificare indisponibilă";
+    public const string IntegrityRestored = "Integritate aplicație: din nou conformă";
+    public const string IntegrityWarningOnly = "Integritate aplicație: avertizare (perioadă de probă)";
+    public const string IntegrityRepaired = "Integritate aplicație: reparare din pachet";
+    public const string IntegrityRolledBack = "Integritate aplicație: revenire la versiunea anterioară";
+    public const string IntegritySafeMode = "Integritate aplicație: mod sigur";
+    public const string BackupLocked = "Blocare pachet backup";
+    public const string BackupUnlocked = "Deblocare pachet backup";
     public const string FetchBackupFromNas = "Aducere pachet backup de pe NAS";
     public const string DownloadBackup = "Descărcare pachet backup";
     public const string TestNasBackup = "Testare conexiune NAS";
@@ -362,19 +373,6 @@ public static class AuditActions
     public const string CheckElcomturAuto = "Verificare backup Elcomtur";
     public const string ImportElcomturAuto = "Preluare automată backup Elcomtur";
     public const string FailElcomturAuto = "Eșec preluare automată Elcomtur";
-    // The stock import from the old ESPStoc (Modules/EspImport): the point zero of the stock keeping. Each step is its own operation.
-    public const string EspAnalyze = "Analiză export ESPStoc";
-    public const string EspStart = "Punct zero gestiune: început";
-    public const string EspDeleteMovements = "Punct zero gestiune: ștergere mișcări de stoc";
-    public const string EspDeleteInvoices = "Punct zero gestiune: ștergere facturi preluate";
-    public const string EspDeleteOffers = "Punct zero gestiune: ștergere oferte";
-    public const string EspDeleteReservations = "Punct zero gestiune: ștergere rezervări";
-    public const string EspResetQuantities = "Punct zero gestiune: resetare cantități";
-    public const string EspImportStock = "Preluare ESPStoc: stoc inițial";
-    public const string EspDeleteBackups = "Punct zero gestiune: ștergere copii de siguranță";
-    public const string EspPurgeJournal = "Punct zero gestiune: golire jurnal";
-    public const string EspFinish = "Punct zero gestiune: terminat";
-    public const string EspFail = "Punct zero gestiune: eșec";
     public const string AddActivityKeyword = "Adăugare cuvânt cheie mentenanță ActivityApp";
     public const string EditActivityKeyword = "Modificare cuvânt cheie mentenanță ActivityApp";
     public const string DeleteActivityKeyword = "Ștergere cuvânt cheie mentenanță ActivityApp";

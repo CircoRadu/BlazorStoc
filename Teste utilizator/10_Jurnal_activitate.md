@@ -4,6 +4,13 @@ Regula: jurnalul numeste exact operatia (nu "Creare"/"Editare" generic). Fiecare
 
 ## Modificari de testat
 
+### 04.12.2026 - Jurnal doar pentru adaugare si operatii de integritate
+
+**Ce s-a adaugat:** migrarea 112 face evenimentele de audit imposibil de modificat sau sters (triggere in baza de date); filtrul jurnalului cunoaste operatiile "Integritate aplicatie: ..." (nepotrivire detectata, avertizare, reparare din pachet, revenire la versiunea anterioara, mod sigur, verificare indisponibila, din nou conforma) si operatiile de blocare/deblocare pachet backup.
+
+**Ce face acum:** dupa actualizarea la 0.6.45, jurnalul se citeste ca inainte; nu exista nicio cale in aplicatie de a sterge un eveniment. Dupa o repornire cu fisiere nepotrivite apar intrarile "Integritate aplicatie: ..." cu versiunea si fisierul.
+
+
 ### 24.10.2026 - Setari -> Jurnal activitate: cate evenimente recente arata pagina
 
 **Ce s-a adaugat:** in Setari apare tile-ul „Jurnal activitate" (doar administrator), unde alegi cate dintre cele mai recente evenimente le arata implicit pagina Jurnal activitate (minim 50, maxim 50 000; 500 pana la prima modificare). Nu se sterge nimic din jurnal. Operatie noua in jurnal: „Modificare evenimente afisate in jurnal".

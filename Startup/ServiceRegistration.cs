@@ -154,7 +154,6 @@ internal static class ServiceRegistration
         registry.Add(new MaintenanceModule(), services, configuration);
         registry.Add(new RiskAnalysesModule(), services, configuration);
         registry.Add(new ElcomturModule(), services, configuration);
-        registry.Add(new BlazorStoc.Modules.EspImport.EspImportModule(), services, configuration);
         registry.Add(new JournalModule(), services, configuration);
         registry.Add(new ProjectObservationsModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.BugReports.BugReportsModule(), services, configuration);
@@ -214,6 +213,7 @@ internal static class ServiceRegistration
         services.AddScoped<IBackupSettingsRepository, MariaBackupSettingsStore>();
         services.AddScoped<IBackupDownloadService, BackupDownloadService>();
         services.AddScoped<IBackupRetentionService, BackupRetentionService>();
+        services.AddScoped<IBackupLockService, BackupLockService>();
         services.AddHostedService<BackupScheduler>();
         return services;
     }

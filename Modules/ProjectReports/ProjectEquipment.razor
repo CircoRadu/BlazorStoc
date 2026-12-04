@@ -38,7 +38,7 @@ else if (project is not null)
         else
         {
             <Paged Items="equipment" Id="project-equipment-page-size" Context="pageRows" Sorts="EquipmentSorts" DefaultSortKey="product">
-                <div class="table-scroll"><table id="project-equipment-table" class="table-compact"><thead><tr>
+                <div class="table-scroll"><table id="project-equipment-table" class="table-compact table-compact-left"><thead><tr>
                     <th class="cell-center">NR. CRT.</th><SortTh Key="subcategory" Class="wrap">SUBCATEGORIE</SortTh><SortTh Key="product" Class="wrap">COD PRODUS</SortTh><SortTh Key="quantity" Class="number">CANTITATE</SortTh>
                 </tr></thead><tbody>
                 @foreach (var item in pageRows)

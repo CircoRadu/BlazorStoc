@@ -10,7 +10,7 @@ public sealed class PontajModule : IModule
 
     public string Id => ModuleId;
     public string Name => "Pontaj";
-    public Version Version { get; } = new(1, 9, 0);
+    public Version Version { get; } = new(1, 15, 6);
     // The entry is a collapsible section of its own in MainLayout (with the pages of the module as children); no item of the flat list here.
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
     // Introduced in test view: visible only to the developers (accounts marked as developer) until the administrator takes it out (Setari -> Module, switch "Test view").
