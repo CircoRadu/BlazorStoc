@@ -221,14 +221,19 @@ public static class PackageSyncChecks
             "Package sync: a changed item queues its package; an implemented one queues the removal");
         await service.OnChangedAsync("propunere", 1);
         check(queue.Items.Count(item => item.EntityId == 1) == 1, "Package sync: a later change of the same item replaces the waiting operation (one per item)");
-        settings.Value = settings.Value with { AutoSync = false };
+        // The sending is always automatic once the server is configured (the switch is gone); without a configured server nothing is queued.
+        var configuredSettings = settings.Value;
+        settings.Value = configuredSettings with { Address = "" };
         await service.OnChangedAsync("bug", 7);
-        check(!queue.Items.Any(item => item.Kind == "bug"), "Package sync: with automatic sending off nothing is queued");
-        settings.Value = settings.Value with { AutoSync = true };
+        check(!queue.Items.Any(item => item.Kind == "bug"), "Package sync: with the server not configured nothing is queued");
+        settings.Value = configuredSettings with { AutoSync = false };
+        await service.OnChangedAsync("bug", 7);
+        check(queue.Items.Any(item => item.Kind == "bug"), "Package sync: a created or changed bug report is queued automatically (the old switch no longer matters)");
+        settings.Value = configuredSettings with { AutoSync = true };
 
         // The worker: the queued package goes to the server and the operation leaves the queue.
         var done = await service.ProcessDueAsync();
-        check(done == 2 && queue.Items.Count == 0 && (await client.ListAsync("proposals")).Select(item => item.Name).SequenceEqual(["ESP-1_PROP-0001.zip"])
+        check(done == 3 && queue.Items.Count == 0 && (await client.ListAsync("proposals")).Select(item => item.Name).SequenceEqual(["ESP-1_PROP-0001.zip"])
             && audit.Entries.Any(entry => entry.Action == AuditActions.PackageSent && entry.ActorUsername == "sistem"), "Package sync: the worker sends the package, applies the removal and journals it as the system");
 
         // The server is out: the operation stays, is tried again later with a growing pause, and is sent when the server is back.

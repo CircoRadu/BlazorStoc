@@ -194,8 +194,14 @@ public sealed class MariaEntityFileStore(IConfiguration configuration, IAccessCo
             delete.Parameters.AddWithValue("@id", fileId);
             if (await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new WorkPointOperationException("Fișierul a fost șters deja. Actualizează pagina.");
-            var path = Resolve(file.StoredName);
-            if (File.Exists(path)) File.Delete(path);
+            // The file of a task copied to the beneficiary by migration 105 is shared on disk: it goes away only with its last row.
+            await using var shared = new MySqlCommand("SELECT COUNT(*) FROM entity_files WHERE relative_path=@path", connection);
+            shared.Parameters.AddWithValue("@path", file.StoredName);
+            if (Convert.ToInt32(await shared.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 0)
+            {
+                var path = Resolve(file.StoredName);
+                if (File.Exists(path)) File.Delete(path);
+            }
         }
         finally { gate.Release(); }
         if (beneficiaryId > 0)

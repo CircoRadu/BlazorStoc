@@ -27,8 +27,8 @@
                             <td>@UpdateJournal.Local(item.ModifiedUtc)</td>
                             <td><span class="due-chip @(item.State == ServerUpdate.Newer ? "due-ok" : "due-neutral")">@item.State</span></td>
                             <td class="update-notes">@Shorten(item.Notes)</td>
-                            <td><button type="button" class="row-icon download" disabled="@(busy || Disabled || item.State == ServerUpdate.Older)" aria-label="@($"Descarcă și verifică versiunea {item.Version}")"
-                                        title="@(item.State == ServerUpdate.Older ? "Versiune mai veche decât cea instalată" : $"Descarcă și verifică versiunea {item.Version}")" @onclick="() => DownloadAsync(item)"></button></td>
+                            <td><button type="button" class="row-icon download" disabled="@(busy || Disabled || item.State is ServerUpdate.Older or ServerUpdate.Installed)" aria-label="@($"Descarcă și verifică versiunea {item.Version}")"
+                                        title="@(item.State == ServerUpdate.Older ? "Versiune mai veche decât cea instalată" : item.State == ServerUpdate.Installed ? "Această versiune este deja instalată" : $"Descarcă și verifică versiunea {item.Version}")" @onclick="() => DownloadAsync(item)"></button></td>
                         </tr>
                     }
                     </tbody>

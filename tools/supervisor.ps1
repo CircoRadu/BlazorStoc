@@ -24,6 +24,13 @@
   Files: logs\supervisor-yyyyMMdd.log (what the supervisor did), logs\supervised-<port>-<time>.out.log / .err.log (output of each run of the application, the
   last ten kept), artifacts\supervisor\state-<port>.json (state), artifacts\supervisor\stop-<port>.flag (stop request),
   artifacts\supervisor\stopped-<port>.flag (the stop window: the time of the stop).
+  Integrity of an installation (docs/PLAN_CONTINGENTA_VERIFICARE_INTEGRITATE.md): before EVERY start of the application the updater checks the files of releases\<version>\app against the signed manifest
+  and the trusted keys (BlazorStoc.Updater verify-install; this script and the updater sit in folders only administrators change). A mismatch in the warning period (until 21.12.2026) is only logged.
+  After it: 1 repair the files from the signed package in updates\applied; 2 go back to the previous version when it passes the same check and has the same database schema; 3 SAFE MODE, the
+  application started with App__SafeMode=integrity serves one status page and nothing else (it is checked again every 5 minutes, and the normal start returns when the files match); 4 when even the
+  safe mode cannot start (exit code 78), wait 1, 5 and 15 minutes between tries (no tight loop, not counted as crashes). A file that cannot be read (locked by an antivirus) is not a change: the
+  application starts and the check says so. Everything done is left in state\supervisor\integrity-events.jsonl; the application writes it to the journal of audit at its next start.
+  There is no switch to skip the check.
   Exit codes of "run": 0 stopped on request, 1 already running, 2 gave up.
 .EXAMPLE
   .\tools\supervisor.ps1 -Action run -Port 5087 -WithMariaDb
@@ -47,6 +54,9 @@ param(
     [string]$MariaScript,                  # default tools\dev-mariadb.ps1 (replaced by the supervisor test)
     [string]$AppCommand,                   # replaces "dotnet BlazorStoc.dll" (used by tools\test-supervisor.ps1)
     [string[]]$AppArguments,
+    [string]$UpdaterDll,                   # default <InstallRoot>\updater\BlazorStoc.Updater.dll: the integrity check of the installed version runs from there before every start
+    [double]$IntegrityRecheckSeconds = 300, # in safe mode the files are checked again this often
+    [string]$IntegrityNow,                 # (tests) the date the updater uses to tell the warning period from the enforced one
     [double]$HealthIntervalSeconds = 15,
     [int]$HealthFailures = 3,
     [int]$HealthTimeoutSeconds = 5,
@@ -305,7 +315,65 @@ function Resolve-InstalledApp {
     return (Join-Path $InstallRoot "releases\$version\app")
 }
 
+# Runs the updater (administrator-only folder) with the given arguments; returns the exit code and what it printed.
+function Invoke-Updater([string[]]$UpdaterArguments) {
+    $dll = if ($UpdaterDll) { $UpdaterDll } else { Join-Path $InstallRoot 'updater\BlazorStoc.Updater.dll' }
+    if (-not (Test-Path -LiteralPath $dll)) { return [pscustomobject]@{ Code = 1; Output = "the updater $dll is not there" } }
+    $extra = @(); if ($IntegrityNow) { $extra = @('--now', $IntegrityNow) }
+    $dotnet = if (Get-Command dotnet -ErrorAction SilentlyContinue) { 'dotnet' } else { Join-Path $env:ProgramFiles 'dotnet\dotnet.exe' }
+    $text = (& $dotnet $dll @UpdaterArguments @extra --install-root $InstallRoot 2>&1 | ForEach-Object { "$_" }) -join "`n"
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Output = $text }
+}
+
+function Write-UpdaterOutput([string]$Output) {
+    foreach ($line in ($Output -split "`n")) { if ($line -match '^(STATE|PROBLEM|BADFILE|REPAIRED|FALLBACK|NOTE|No |Nothing)') { Write-Log "  integrity: $($line.Trim())" } }
+}
+
+# True: the installed version may start. False: it may not (safe mode). The steps are in the description at the top of this file.
+function Resolve-Integrity {
+    $check = Invoke-Updater @('verify-install')
+    Write-UpdaterOutput $check.Output
+    switch ($check.Code) {
+        0 { $script:integrityOk = $true; return }
+        10 { Write-Log 'Integrity: the files do not match the signed manifest, but the warning period is not over: starting the application anyway (reported in the journal).'; $script:integrityOk = $true; return }
+        30 { Write-Log 'Integrity: a file cannot be read right now (held by another process or access denied); that is not a change: starting the application.'; $script:integrityOk = $true; return }
+        20 { }
+        default { Write-Log "Integrity: the check could not be made (updater exit code $($check.Code)): starting the application; see the updater log."; $script:integrityOk = $true; return }
+    }
+    Write-Log 'Integrity: the files do not match the signed manifest: trying a repair from the signed package.'
+    $repair = Invoke-Updater @('repair')
+    Write-UpdaterOutput $repair.Output
+    if ($repair.Code -eq 0) {
+        $again = Invoke-Updater @('verify-install')
+        Write-UpdaterOutput $again.Output
+        if ($again.Code -in 0, 10) { Write-Log 'Integrity: repaired; starting the application.'; $script:integrityOk = $true; return }
+    }
+    Write-Log 'Integrity: no repair: trying the previous version.'
+    $fallback = Invoke-Updater @('fallback')
+    Write-UpdaterOutput $fallback.Output
+    if ($fallback.Code -eq 0) {
+        $again = Invoke-Updater @('verify-install')
+        Write-UpdaterOutput $again.Output
+        if ($again.Code -in 0, 10) { Write-Log 'Integrity: went back to the previous version; starting it.'; $script:integrityOk = $true; return }
+    }
+    Write-Log 'Integrity: nothing valid to start: SAFE MODE (a status page only).'
+    $script:integrityOk = $false; return
+}
+
 function Start-App {
+    $script:safeMode = $false
+    if ($InstallRoot -and -not $AppCommand) {
+        $script:integrityOk = $true
+        Resolve-Integrity
+        $script:safeMode = -not $script:integrityOk
+        $script:lastIntegrityCheck = Get-Date
+        if ($script:safeMode) {
+            Invoke-Updater @('verify-install', '--no-retries') | Out-Null
+            $version = try { (Get-Content (Join-Path $InstallRoot 'current.txt') -Raw).Trim() } catch { '?' }
+            $env:App__SafeMode = 'integrity'; $env:App__SafeModeVersion = $version
+        }
+        else { Remove-Item Env:\App__SafeMode, Env:\App__SafeModeVersion, Env:\App__SafeModePort -ErrorAction SilentlyContinue }
+    }
     if ($InstallRoot -and -not $AppCommand) { $script:AppDirectory = Resolve-InstalledApp }
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $out = Join-Path $logDir "supervised-$Port-$stamp.out.log"
@@ -334,6 +402,7 @@ function Start-App {
         # Setari -> Actualizare works only for an installation made by the updater: the application learns from here which one it runs from.
         if ($InstallRoot) { $env:App__InstallRoot = $InstallRoot } else { Remove-Item Env:\App__InstallRoot -ErrorAction SilentlyContinue }
         $script:listenPort = Get-ListenPort
+        if ($script:safeMode) { $env:App__SafeModePort = "$($script:listenPort)" }
         $env:ASPNETCORE_WEBROOT = Join-Path $AppDirectory 'wwwroot'
         # (the note about the previous run is NOT removed here: the application that starts now reads it and reports the unexpected stop with its cause)
         $env:App__RunMarkerPath = $runMarker
@@ -349,6 +418,10 @@ function Start-App {
 }
 
 $recent = New-Object 'System.Collections.Generic.List[datetime]'
+$script:safeMode = $false
+$script:lastIntegrityCheck = Get-Date
+$integrityBackoffs = @(60, 300, 900)
+$integrityFailures = 0
 $backoff = $BackoffInitialSeconds
 $exitCode = 0
 Write-Log "Supervisor started (pid $PID); application $(if ($AppCommand) { $AppCommand } elseif ($InstallRoot) { "of the installation $InstallRoot (current.txt)" } else { Join-Path $AppDirectory 'BlazorStoc.dll' })."
@@ -356,6 +429,7 @@ Save-State
 
 while ($true) {
     if (Test-Path $stopFlag) { break }
+    $childExit = $null
     if ($WithMariaDb) { Start-Maria }
     try { $child = Start-App }
     catch {
@@ -369,12 +443,18 @@ while ($true) {
     if ($child) { $null = $child.Handle }
     if ($child) {
         $state.childPid = $child.Id; $state.startedUtc = (Get-Date).ToUniversalTime().ToString('o'); $state.status = 'running'; Save-State
-        Write-Log "Application started (pid $($child.Id))."
+        Write-Log "Application started (pid $($child.Id))$(if ($script:safeMode) { ' in SAFE MODE (integrity)' })."
+        if ($script:safeMode) { $state.status = 'safe-mode'; Save-State }
         $failures = 0
         $lastCheck = Get-Date
         $databaseUp = $null
         while ($true) {
             if (Test-Path $stopFlag) { $reason = 'stop'; break }
+            # In safe mode the files are checked again every 5 minutes: when an administrator repaired them, the normal start comes back.
+            if ($script:safeMode -and ((Get-Date) - $script:lastIntegrityCheck).TotalSeconds -ge $IntegrityRecheckSeconds -and -not $child.HasExited) {
+                $script:lastIntegrityCheck = Get-Date
+                if ((Invoke-Updater @('verify-install', '--no-retries')).Code -in 0, 10) { $reason = 'integrity restored: leaving the safe mode'; Write-Log 'Integrity: the files match again: leaving the safe mode.'; Stop-Tree $child.Id; break }
+            }
             if ($child.HasExited) { $reason = "exited with code $($child.ExitCode)"; break }
             Start-Sleep -Milliseconds 250
             if (((Get-Date) - $lastCheck).TotalSeconds -lt $HealthIntervalSeconds) { continue }
@@ -406,6 +486,7 @@ while ($true) {
         $childExit = $null
         if ($child.HasExited) { $childExit = $child.ExitCode }
         Write-ExitNote $childExit $reason
+        if ($reason -like 'integrity restored*') { $state.childPid = 0; Save-State; continue }
         # Asked for by the application itself (a port changed from its page): started again at once, not counted as a failure.
         if ($childExit -eq 75) {
             $state.lastReason = 'restart requested by the application'
@@ -418,6 +499,17 @@ while ($true) {
     }
     else { $reason = $state.lastReason }
 
+    # The safe mode itself could not start (dedicated exit code 78, never 75): wait 1, 5, 15 minutes between tries, not a crash loop and not counted as crashes.
+    if ($childExit -eq 78) {
+        $wait = $integrityBackoffs[[math]::Min($integrityFailures, $integrityBackoffs.Count - 1)]
+        $integrityFailures++
+        $state.status = 'integrity-waiting'; $state.lastReason = 'safe mode could not start (exit code 78)'; $state.childPid = 0; Save-State
+        Write-Log "Integrity: the safe mode could not start (exit code 78); trying again in $wait s."
+        $waitUntil = (Get-Date).AddSeconds($wait)
+        while ((Get-Date) -lt $waitUntil -and -not (Test-Path $stopFlag)) { Start-Sleep -Milliseconds 500 }
+        continue
+    }
+    $integrityFailures = 0
     # The application is gone: how long it lived decides how long to wait, and too many in a short time ends the supervision.
     $now = Get-Date
     $lifetime = ($now - $startedAt).TotalSeconds

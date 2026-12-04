@@ -22,6 +22,12 @@ public static class ModuleSwitchChecks
         public void Register(IServiceCollection services, IConfiguration configuration) { if (failRegister) throw new InvalidOperationException("register"); }
     }
 
+    private sealed class MemoryTestViewStore : IModuleTestViewStore
+    {
+        public Task<IReadOnlyDictionary<string, bool>> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyDictionary<string, bool>>(new Dictionary<string, bool>());
+        public Task SaveAsync(string moduleId, bool testView, string changedBy, DateTime changedUtc, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
     private sealed class MemoryStore : IModuleStateStore
     {
         public Dictionary<string, StoppedModule> Rows { get; } = [];
@@ -235,8 +241,9 @@ public static class ModuleSwitchChecks
         context.Services.AddSingleton<IAuditTrail>(audit);
         context.Services.AddSingleton<TimeProvider>(clock);
         context.Services.AddSingleton(new ModuleControl(registry, store, access, audit, clock));
+        context.Services.AddSingleton(new ModuleTestViewControl(registry, new MemoryTestViewStore(), access, audit, clock));
         var panel = context.Render<ModulesPanel>();
-        check(panel.FindAll("tbody tr").Count == 4 && panel.FindAll("tbody input[role=switch]").Count == 4, "Screen: every module has its switch");
+        check(panel.FindAll("tbody tr").Count == 4 && panel.FindAll("tbody input[role=switch][id^=module-switch-]").Count == 4, "Screen: every module has its switch");
         check(panel.Find("#module-switch-jurnal").HasAttribute("disabled") && panel.Find("#module-switch-broken").HasAttribute("disabled") && !panel.Find("#module-switch-alpha").HasAttribute("disabled"),
             "Screen: the journal and a module that did not start have the switch disabled; the others can be switched");
         check(panel.FindAll(".module-stop-confirm").Count == 0, "Screen: no confirmation until a stop is asked for");
@@ -276,7 +283,8 @@ public static class ModuleSwitchChecks
         denied.Services.AddSingleton<IAuditTrail>(audit);
         denied.Services.AddSingleton<TimeProvider>(clock);
         denied.Services.AddSingleton(new ModuleControl(registry, store, new TestAccessControl(false, "operator"), audit, clock));
-        check(denied.Render<ModulesPanel>().FindAll("tbody input[role=switch]:not([disabled])").Count == 0, "Screen: without the permission every switch is disabled");
+        denied.Services.AddSingleton(new ModuleTestViewControl(registry, new MemoryTestViewStore(), new TestAccessControl(false, "operator"), audit, clock));
+        check(denied.Render<ModulesPanel>().FindAll("tbody input[role=switch][id^=module-switch-]:not([disabled])").Count == 0, "Screen: without the permission every switch is disabled");
         await Task.CompletedTask;
     }
 
@@ -314,6 +322,9 @@ public static class ModuleSwitchChecks
     }
 
     /// <summary>A switch over a memory store, for the other screens' checks that render the panel.</summary>
+    internal static ModuleTestViewControl NewTestViewControl(ModuleRegistry registry, IAccessControl access, IAuditTrail audit, TimeProvider clock) =>
+        new(registry, new MemoryTestViewStore(), access, audit, clock);
+
     internal static ModuleControl NewControl(ModuleRegistry registry, IAccessControl access, IAuditTrail audit, TimeProvider clock) =>
         new(registry, new MemoryStore(), access, audit, clock);
 }

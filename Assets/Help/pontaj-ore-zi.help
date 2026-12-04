@@ -1,0 +1,15 @@
+# Ore lucrate într-o zi
+Cautare: pontaj ore lucrate zi norma ore in plus de recuperat sold creion
+
+Fereastra în care introduci manual orele lucrate într-o zi pontată cu un tip de ore lucrate (de exemplu „Zi lucrată”).
+
+## Elemente
+### Fereastra
+- Ore lucrate | câmp | Numărul de ore lucrate în ziua respectivă: cel puțin 0,25 și cel mult 12 (maximul legal, din cauza celor 12 ore de odihnă obligatorii între două zile de lucru). Zero nu este permis.
+- Salvează | buton | Salvează orele. Diferența față de norma angajatului intră în soldul lui: peste normă la „Lucrat în plus”, sub normă la „De recuperat”.
+- Renunță | buton | Închide fereastra fără modificări.
+
+## Flux: Cum modific orele unei zile
+1. În pontajul lunar, treci cu mouse-ul peste o zi lucrată și apasă creionul.
+2. Scrie numărul de ore lucrate.
+3. Apasă „Salvează”. Dacă orele diferă de normă, soldul angajatului se actualizează singur.

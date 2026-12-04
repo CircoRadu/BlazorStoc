@@ -11,7 +11,7 @@ public sealed class PackageServerModule : IModule
 
     public string Id => ModuleId;
     public string Name => "Server de pachete";
-    public Version Version { get; } = new(1, 0, 0);
+    public Version Version { get; } = new(1, 0, 2);
     // The screens are in Setari (Dezvoltare, Actualizare); the module has no menu entry.
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
 

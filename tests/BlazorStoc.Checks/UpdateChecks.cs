@@ -25,7 +25,30 @@ public static class UpdateChecks
     {
         var all = MariaSchemaMigrations.All;
         check(all.Select(migration => migration.Version).SequenceEqual(Enumerable.Range(1, all.Count)), "Update: the migrations are numbered 1..N with no gap and no repeat (a gap hides a missing file)");
-        check(all.All(migration => migration.ExpectedColumns.Count > 0), "Update: every migration lists at least one column it brings (the ledger and the schema check rely on it)");
+        check(all.All(migration => migration.ExpectedColumns.Count > 0 || migration.Statements.Any(sql => sql.TrimStart().StartsWith("CREATE TRIGGER", StringComparison.OrdinalIgnoreCase))),
+            "Update: every migration lists at least one column it brings (the ledger and the schema check rely on it); only a migration that creates triggers (112: audit_events append-only) may bring none, a trigger being invisible to the application account");
+        // audit_events is append-only since migration 112 (triggers that refuse UPDATE and DELETE). A migration after it that changes or removes rows of audit_events must take the guard off itself
+        // (the migrator has TRIGGER), do the change and put it back, in that order; one that does not would fail on the first row and leave the update unfinished (plan B4).
+        var touchesAudit = new Regex(@"(UPDATE\s+`?audit_events`?|DELETE\s+FROM\s+`?audit_events`?|TRUNCATE\s+(TABLE\s+)?`?audit_events`?|REPLACE\s+INTO\s+`?audit_events`?|ON\s+DUPLICATE\s+KEY\s+UPDATE.*audit_events)", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var guardNames = new[] { "trg_audit_no_update", "trg_audit_no_delete" };
+        bool GuardHandled(MariaMigration migration)
+        {
+            var statements = migration.Statements;
+            var first = statements.ToList().FindIndex(sql => touchesAudit.IsMatch(sql));
+            var last = statements.ToList().FindLastIndex(sql => touchesAudit.IsMatch(sql));
+            return guardNames.All(name => statements.Take(first).Any(sql => Regex.IsMatch(sql, $@"DROP\s+TRIGGER\s+(IF\s+EXISTS\s+)?`?{name}`?", RegexOptions.IgnoreCase))
+                && statements.Skip(last + 1).Any(sql => Regex.IsMatch(sql, $@"CREATE\s+TRIGGER\s+`?{name}`?", RegexOptions.IgnoreCase)));
+        }
+        check(all.Where(migration => migration.Version > 112 && migration.Statements.Any(sql => touchesAudit.IsMatch(sql))).All(GuardHandled),
+            "Update: a migration after 112 that changes or deletes rows of audit_events drops the append-only triggers first and creates them again afterwards");
+        var guard = all.Single(migration => migration.Version == 112);
+        check(guardNames.All(name => guard.Statements.Any(sql => Regex.IsMatch(sql, $@"CREATE\s+TRIGGER\s+`?{name}`?", RegexOptions.IgnoreCase))) && all.Where(migration => migration.Version <= 111).All(migration => !migration.Statements.Any(sql => touchesAudit.IsMatch(sql))),
+            "Update: migration 112 creates both append-only triggers and no earlier migration changes audit_events rows (a replay from zero never meets the guard)");
+        // The checker itself: a made-up migration without the drop is refused, one with the drop and the create is accepted.
+        var bad = new MariaMigration(900, "x", ["UPDATE `audit_events` SET details='' WHERE 1=0"], [("audit_events", "id")]);
+        var good = new MariaMigration(901, "x", ["DROP TRIGGER IF EXISTS `trg_audit_no_update`", "DROP TRIGGER IF EXISTS `trg_audit_no_delete`", "UPDATE `audit_events` SET details='' WHERE 1=0",
+            "CREATE TRIGGER `trg_audit_no_update` BEFORE UPDATE ON `audit_events` FOR EACH ROW SIGNAL SQLSTATE '45000'", "CREATE TRIGGER `trg_audit_no_delete` BEFORE DELETE ON `audit_events` FOR EACH ROW SIGNAL SQLSTATE '45000'"], [("audit_events", "id")]);
+        check(!GuardHandled(bad) && GuardHandled(good), "Update: the check of the append-only guard refuses a migration that changes audit_events without taking the triggers off and accepts one that does");
         check(all.All(migration => Regex.IsMatch(migration.Checksum, "^[0-9a-f]{64}$")) && all.Select(migration => migration.Checksum).Distinct().Count() == all.Count,
             "Update: every migration has its own SHA-256 checksum");
         var ledgerMigration = all.SingleOrDefault(migration => migration.Version == 43);

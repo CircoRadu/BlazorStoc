@@ -1,0 +1,22 @@
+# Angajat pontaj
+Cautare: pontaj angajat fereastra vizualizare modificare functie functii contract adauga alta functie
+
+Fereastra în care vezi sau modifici un angajat pontat, cu toate funcțiile (contractele) lui. Fiecare funcție are secțiunea ei și rândul ei în Registrul angajaților și în pontajul lunar.
+
+## Elemente
+### Fereastra
+- Nume, Prenume | câmp | Obligatorii. Numele angajatului; se păstrează egal pe toate funcțiile lui.
+- Telefon, E-mail, Data nașterii | câmp | Datele de contact și data nașterii ale angajatului (opționale; e-mailul trebuie să fie o adresă validă, iar data nașterii nu poate fi în viitor); se păstrează egale pe toate funcțiile.
+- Secțiunea funcției | zonă pliabilă | Obligatorii: funcția, norma pe zi, data angajării și zilele de concediu pe anul curent; opționale: data încetării contractului și observațiile. Un angajat nou are cel puțin o funcție. Un clic pe titlu o deschide sau o strânge.
+- Editează funcția | iconita:edit | Deschide secțiunea funcției și le strânge pe celelalte.
+- Șterge funcția | iconita:delete | Apare doar când angajatul are două sau mai multe funcții; șterge funcția aleasă (nu se poate dacă are zile pontate sau solduri).
+- Salvează (în secțiune) | buton | Salvează doar funcția din secțiune, împreună cu numele și datele de contact.
+- Salvează (în subsolul ferestrei) | buton | Salvează numele, telefonul, e-mailul, data nașterii și toate funcțiile noi sau modificate, apoi închide fereastra; dacă s-au schimbat doar datele angajatului, ele se salvează fără să modifici vreo funcție.
+- Renunță | buton | Renunță la modificările secțiunii; o funcție nouă nesalvată dispare.
+- + Adaugă altă funcție | buton | Strânge secțiunile existente și adaugă o secțiune nouă, cu Salvează și Renunță proprii.
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum adaug a doua funcție a unui angajat
+1. În Registrul angajaților apasă creionul angajatului.
+2. Apasă „+ Adaugă altă funcție”.
+3. Completează funcția, norma și datele, apoi apasă „Salvează” în secțiunea nouă.

@@ -17,12 +17,13 @@ public static class AuditEntities
     public const string StockMovement = "MiscareStoc";
     public const string Vehicle = "Vehicul";
     public const string PackageServer = "ServerPachete";
+    public const string Timesheet = "Pontaj";
     public const string Inventory = "Inventar";
     public const string DatabaseBackup = "CopieSiguranta";
     public const string ActivityImport = "PreluareActivityApp";
     public const string Elcomtur = "PreluareElcomtur";
-    public const string EspImport = "PreluareEspStoc";
     public const string JournalSettings = "SetariJurnal";
+    public const string CompanySettings = "SetariFirma";
     public const string BugReport = "RaportareEroare";
     public const string Proposal = "Propunere";
     public const string Announcement = "Anunt";
@@ -99,6 +100,53 @@ public static class AuditActions
     public const string ExpiryRovinieta = "Modificare expirare rovinietă";
     public const string MoveEquipment = "Mutare echipament";
     public const string ReturnEquipment = "Returnare echipament în depozit";
+    // Pontaj module: each operation names exactly what happened.
+    public const string PontajEmployeeAdded = "Angajat pontaj adăugat";
+    public const string PontajEmployeeEdited = "Angajat pontaj modificat";
+    public const string PontajEmployeeDeactivated = "Angajat pontaj dezactivat";
+    public const string PontajEmployeeReactivated = "Angajat pontaj reactivat";
+    public const string PontajEmployeeDeleted = "Angajat pontaj șters";
+    public const string PontajDayTypeAdded = "Tip de zi pontaj adăugat";
+    public const string PontajDayTypeEdited = "Tip de zi pontaj modificat";
+    public const string PontajDayTypeDeactivated = "Tip de zi pontaj dezactivat";
+    public const string PontajDayTypeReactivated = "Tip de zi pontaj reactivat";
+    public const string PontajDayTypeMoved = "Tip de zi pontaj reordonat";
+    public const string PontajDayTypeDeleted = "Tip de zi pontaj șters";
+    public const string PontajCommonTypesRestored = "Tipuri uzuale de zile pontaj restabilite";
+    public const string PontajDaysTimed = "Zile pontate";
+    public const string PontajDaysCleared = "Zile pontaj șterse";
+    public const string PontajToRecoverAdded = "Zile de recuperat adăugate";
+    public const string PontajToRecoverEdited = "Zi de recuperat modificată";
+    public const string PontajToRecoverDeleted = "Zi de recuperat ștearsă";
+    public const string PontajRecovered = "Recuperare marcată";
+    public const string PontajRecoveryReopened = "Recuperare redeschisă";
+    public const string PontajExtraAdded = "Zile lucrate în plus adăugate";
+    public const string PontajExtraEdited = "Zi lucrată în plus modificată";
+    public const string PontajExtraDeleted = "Zi lucrată în plus ștearsă";
+    public const string PontajCompensated = "Compensare marcată";
+    public const string PontajCompensationReopened = "Compensare redeschisă";
+    public const string PontajBalancesLinked = "Zi lucrată în plus legată de zi de recuperat";
+    public const string PontajHolidaysGenerated = "Sărbători legale generate";
+    public const string PontajCalendarDayAdded = "Zi nelucrătoare adăugată";
+    public const string PontajCalendarDayEdited = "Zi nelucrătoare modificată";
+    public const string PontajCalendarDayDeleted = "Zi nelucrătoare ștearsă";
+    public const string PontajSheetGenerated = "Foaie de pontaj generată";
+    public const string PontajSheetExported = "Foaie de pontaj exportată PDF";
+    public const string PontajMonthExported = "Pontaj lunar exportat Excel";
+    public const string PontajSheetReplaced = "Foaie de pontaj înlocuită";
+    public const string PontajSheetDeleted = "Foaie de pontaj ștearsă";
+    public const string PontajSheetMonthDeleted = "Foi de pontaj șterse pe lună";
+    public const string PontajSheetsPrinted = "Foi de pontaj tipărite";
+    public const string PontajLeaveExported = "Concedii pontaj exportate Excel";
+    public const string PontajLeaveEntitlementSet = "Zile de concediu pe an stabilite";
+    public const string PontajLeaveManualSet = "Zile de concediu introduse manual";
+    public const string PontajLeaveExcluded = "Zi lucrată marcată plătită, nu compensată";
+    public const string PontajLeaveIncluded = "Zi lucrată marcată compensată cu zi de concediu";
+    public const string PontajRecoveryFromTimesheet = "Zi de recuperat creată din pontaj";
+    public const string PontajRecoveryFromTimesheetRemoved = "Zi de recuperat anulată din pontaj";
+    public const string PontajHoursEdited = "Modificare ore pontate";
+    public const string PontajHoursBalance = "Sold creat din orele pontate";
+    public const string PontajHoursBalanceRemoved = "Sold anulat din orele pontate";
     // Expiry notifications: each operation names exactly what happened.
     public const string CreateNotificationTemplate = "Adăugare șablon notificare";
     public const string EditNotificationTemplate = "Modificare șablon notificare";
@@ -115,6 +163,7 @@ public static class AuditActions
     // The clean-up of old resolved notifications: the change of its setting (switch or period) and each run that removed rows
     // (by the administrator when the setting is switched on or the period shortened, by the system on the daily run).
     public const string EditNotificationSettings = "Modificare setări curățare notificări";
+    public const string EditCompanyName = "Modificare nume firmă";
     public const string PurgeResolvedNotifications = "Curățare notificări rezolvate";
     // Work points: each kind of change is named exactly (an edit that touches only the description or only the coordinates has
     // its own name; a mixed edit is "Modificare punct de lucru"). Deleting a photo or a work point is the archived "Ștergere".
@@ -275,6 +324,16 @@ public static class AuditActions
     public const string SetNasBackup = "Modificare configurare backup NAS";
     public const string SetBackupSettings = "Modificare setări backup";
     public const string RetentionDelete = "Ștergere automată pachet backup vechi";
+    public const string RetentionDeleteNas = "Ștergere automată pachet de pe NAS (retenție)";
+    public const string IntegrityViolation = "Integritate aplicație: nepotrivire detectată";
+    public const string IntegrityUnverified = "Integritate aplicație: verificare indisponibilă";
+    public const string IntegrityRestored = "Integritate aplicație: din nou conformă";
+    public const string IntegrityWarningOnly = "Integritate aplicație: avertizare (perioadă de probă)";
+    public const string IntegrityRepaired = "Integritate aplicație: reparare din pachet";
+    public const string IntegrityRolledBack = "Integritate aplicație: revenire la versiunea anterioară";
+    public const string IntegritySafeMode = "Integritate aplicație: mod sigur";
+    public const string BackupLocked = "Blocare pachet backup";
+    public const string BackupUnlocked = "Deblocare pachet backup";
     public const string FetchBackupFromNas = "Aducere pachet backup de pe NAS";
     public const string DownloadBackup = "Descărcare pachet backup";
     public const string TestNasBackup = "Testare conexiune NAS";
@@ -314,19 +373,6 @@ public static class AuditActions
     public const string CheckElcomturAuto = "Verificare backup Elcomtur";
     public const string ImportElcomturAuto = "Preluare automată backup Elcomtur";
     public const string FailElcomturAuto = "Eșec preluare automată Elcomtur";
-    // The stock import from the old ESPStoc (Modules/EspImport): the point zero of the stock keeping. Each step is its own operation.
-    public const string EspAnalyze = "Analiză export ESPStoc";
-    public const string EspStart = "Punct zero gestiune: început";
-    public const string EspDeleteMovements = "Punct zero gestiune: ștergere mișcări de stoc";
-    public const string EspDeleteInvoices = "Punct zero gestiune: ștergere facturi preluate";
-    public const string EspDeleteOffers = "Punct zero gestiune: ștergere oferte";
-    public const string EspDeleteReservations = "Punct zero gestiune: ștergere rezervări";
-    public const string EspResetQuantities = "Punct zero gestiune: resetare cantități";
-    public const string EspImportStock = "Preluare ESPStoc: stoc inițial";
-    public const string EspDeleteBackups = "Punct zero gestiune: ștergere copii de siguranță";
-    public const string EspPurgeJournal = "Punct zero gestiune: golire jurnal";
-    public const string EspFinish = "Punct zero gestiune: terminat";
-    public const string EspFail = "Punct zero gestiune: eșec";
     public const string AddActivityKeyword = "Adăugare cuvânt cheie mentenanță ActivityApp";
     public const string EditActivityKeyword = "Modificare cuvânt cheie mentenanță ActivityApp";
     public const string DeleteActivityKeyword = "Ștergere cuvânt cheie mentenanță ActivityApp";
@@ -461,6 +507,8 @@ public static class AuditActions
     public const string PackageRemoved = "Pachet șters de pe server";
     public const string PackageImported = "Pachet preluat de pe server";
     public const string UpdatePackageDownloaded = "Pachet de actualizare descărcat de pe server";
+    public const string ModuleTestViewOn = "Modul trecut în test view";
+    public const string ModuleTestViewOff = "Modul scos din test view";
     // Found at the next start: the previous run of the application did not end normally (killed, crashed, the machine went down).
     public const string ApplicationUnexpectedStop = "Oprire neașteptată aplicație";
     // Updating the application (Setari -> Actualizare, docs/PROPUNERE_ACTUALIZARE.md): the administrator's confirmation and his giving up, then what the updater did (written by the system from
@@ -488,7 +536,7 @@ public static class AuditActions
         action is CreateAnnouncement or PublishAnnouncement or EditAnnouncement or ArchiveAnnouncement or RepublishAnnouncement or ConfirmAnnouncementRead or
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
-            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings
+            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName
             or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
@@ -565,6 +613,7 @@ public static class AuditNavigation
         [AuditEntities.NotificationTemplate] = SettingsNavigation.TemplateUrl,
         [AuditEntities.Notification] = _ => "/notificari",
         [AuditEntities.NotificationSettings] = _ => SettingsNavigation.NotificationSettingsUrl,
+        [AuditEntities.CompanySettings] = _ => "/setari?tab=firma",
         // Map settings: the engine sub-tab, or the overlay sub-tab with the pin type highlighted.
         [AuditEntities.MapEngine] = _ => SettingsNavigation.MapEngineUrl,
         [AuditEntities.MapPinType] = SettingsNavigation.MapPinTypeUrl,

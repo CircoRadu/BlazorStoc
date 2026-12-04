@@ -1,0 +1,96 @@
+@page "/pontaj/solduri"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+<PageBoundary>
+
+<PageTitle>Sold angajat · BlazorStoc</PageTitle>
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ · SOLDURI</p><h1>Sold angajat</h1><p class="muted">Alege un angajat pentru soldurile lui: zile de recuperat, zile lucrate în plus și concediul de odihnă pe an.</p></div>
+    <div class="heading-actions">@if (CanExport) { <a class="refresh act-export" id="pontaj-leave-export" href="@($"/api/pontaj/concedii.xlsx?an={year}")" download>Export Excel concedii @year</a> }</div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+
+<div class="filters"><label class="search-box"><span>⌕</span><input id="pontaj-balance-search" aria-label="Caută angajați" placeholder="Caută după nume sau funcție…" @bind="query" @bind:event="oninput" /></label></div>
+
+<section class="catalog" id="pontaj-active-employees">
+    <div class="catalog-heading"><h2>Angajați activi <span class="count-badge">@Active.Count</span></h2></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă angajații</h3></div> }
+    else if (Active.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există angajați activi</h3><p>Angajații se adaugă din Nomenclatoare → Angajați.</p></div> }
+    else
+    {
+        <div class="catalog-body">
+            <DashboardSurface Label="Angajați activi">
+            <section class="main-menu-grid dash-row pontaj-balance-tiles" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dash-tw,260px)),1fr))">
+            @foreach (var item in Active)
+            {
+                var leave = LeaveOf(item.Employee.Id);
+                var warn = item.Net < 0 || (leave is not null && leave.Remaining < 0);
+                <a @key="item.Employee.Id" href="@($"/pontaj/solduri/{item.Employee.Id}")" class="dash-tile pontaj-balance-tile @(warn ? "warn" : "")" data-employee="@item.Employee.Id">
+                    <div class="dash-tile-head"><span class="main-menu-icon" aria-hidden="true">♙</span><span class="dash-tile-category">@(item.Employee.JobTitle.Length == 0 ? "Angajat" : item.Employee.JobTitle)</span></div>
+                    <div class="dash-tile-body"><h2>@item.Employee.FullName</h2>
+                        <p>Sold net: <strong class="@(item.Net >= 0 ? "pontaj-balance-pos" : "pontaj-balance-neg")">@(item.Net > 0 ? "+" : "")@PontajRules.HoursText(item.Net, item.Employee.NormHours)</strong></p>
+                        <p>Concediu rămas: <strong class="@(leave is not null && leave.Remaining < 0 ? "pontaj-balance-neg" : "")">@(leave is null ? "–" : $"{PontajLeaveRules.DaysText(leave.Remaining)} zile")</strong></p></div>
+                </a>
+            }
+            </section>
+            </DashboardSurface>
+        </div>
+    }
+</section>
+
+<section class="catalog" id="pontaj-former-employees">
+    <div class="catalog-heading"><h2>Foști angajați <span class="count-badge">@Former.Count</span></h2></div>
+    @if (!Loaded) { }
+    else if (Former.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există foști angajați</h3><p>Apar aici angajații dezactivați sau cu data încetării trecută.</p></div> }
+    else
+    {
+        <Paged Items="Former" Id="pontaj-former-size" Context="rows" Sorts="FormerSorts" DefaultSortKey="name">
+            <div class="table-scroll"><table><thead><tr><SortTh Key="name">ANGAJAT</SortTh><SortTh Key="job">FUNCȚIE</SortTh><SortTh Key="end">ÎNCETARE</SortTh><SortTh Key="recover" Class="number">DE RECUPERAT</SortTh><SortTh Key="extra" Class="number">LUCRAT ÎN PLUS</SortTh><SortTh Key="net" Class="number">SOLD NET</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            @foreach (var item in rows)
+            {
+                <tr @key="item.Employee.Id">
+                    <td>@item.Employee.FullName</td><td>@item.Employee.JobTitle</td><td>@(item.Employee.EndDate is null ? "–" : Date(item.Employee.EndDate.Value))</td>
+                    <td class="number">@PontajRules.HoursText(item.OpenToRecover, item.Employee.NormHours)</td><td class="number">@PontajRules.HoursText(item.OpenExtra, item.Employee.NormHours)</td>
+                    <td class="number"><span class="@(item.Net >= 0 ? "pontaj-balance-pos" : "pontaj-balance-neg")">@(item.Net > 0 ? "+" : "")@PontajRules.HoursText(item.Net, item.Employee.NormHours)</span></td>
+                    <td><a class="row-icon view" href="@($"/pontaj/solduri/{item.Employee.Id}")" aria-label="@($"Deschide soldurile lui {item.Employee.FullName}")" title="Deschide soldurile angajatului"></a></td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+    }
+</section>
+
+</PageBoundary>
+
+@code {
+    private IReadOnlyList<PontajEmployeeBalance> summary = [];
+    private IReadOnlyList<PontajLeaveSummary> leave = [];
+    private string query = "";
+    private int year = DateTime.Today.Year;
+
+    private static bool IsFormer(PontajEmployee employee) => !employee.Active || (employee.EndDate is { } end && end < DateOnly.FromDateTime(DateTime.Today));
+
+    private bool Matches(PontajEmployee employee) => string.IsNullOrWhiteSpace(query)
+        || employee.FullName.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) || employee.JobTitle.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase);
+
+    private IReadOnlyList<PontajEmployeeBalance> Active => [.. summary.Where(item => !IsFormer(item.Employee) && Matches(item.Employee))];
+    private IReadOnlyList<PontajEmployeeBalance> Former => [.. summary.Where(item => IsFormer(item.Employee) && Matches(item.Employee))];
+    private PontajLeaveSummary? LeaveOf(int employeeId) => leave.FirstOrDefault(item => item.Employee.Id == employeeId);
+
+    private static readonly IReadOnlyDictionary<string, Func<PontajEmployeeBalance, IComparable?>> FormerSorts = new Dictionary<string, Func<PontajEmployeeBalance, IComparable?>>
+    {
+        ["name"] = item => item.Employee.FullName, ["job"] = item => item.Employee.JobTitle, ["end"] = item => item.Employee.EndDate,
+        ["recover"] = item => item.OpenToRecover, ["extra"] = item => item.OpenExtra, ["net"] = item => item.Net
+    };
+
+    protected override async Task LoadAsync()
+    {
+        var employees = await Repository.GetEmployeesAsync();
+        summary = PontajRules.Balances(employees, await Repository.GetBalancesAsync());
+        leave = await Repository.GetLeaveAsync(year);
+    }
+}

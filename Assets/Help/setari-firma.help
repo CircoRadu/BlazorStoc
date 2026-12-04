@@ -1,0 +1,16 @@
+# Setări · Firmă
+Ruta: /setari
+Tab: Firmă
+Cautare: firma nume foaie pontaj antet tiparit
+
+Secțiune pentru administratori: stabilești numele firmei tipărit în partea de sus a foilor de pontaj.
+
+## Elemente
+### Firmă
+- Numele firmei | câmp | Cel mult 200 de caractere; spațiile în plus se strâng la unul. Cât timp nu salvezi un nume, foile folosesc „SC ELECTRIC STANDARD PREST SRL”.
+- Salvează | buton | Păstrează numele; schimbarea se înscrie în Jurnal activitate cu valoarea veche și cea nouă.
+
+## Flux: Cum schimb numele firmei de pe foile de pontaj
+1. Scrie numele dorit în câmp.
+2. Apasă „Salvează”.
+3. Următoarea foaie de pontaj generată (PDF) are noul nume.

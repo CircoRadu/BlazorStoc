@@ -590,6 +590,39 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
         return fromProject.Count == 0 ? result : result.Select(item => fromProject.TryGetValue(item.ProductId, out var extra) ? item with { Returned = item.Returned + extra } : item).ToList();
     }
 
+    public async Task<IReadOnlyList<BeneficiaryEquipment>> GetBeneficiaryEquipmentAsync(int beneficiaryId, CancellationToken cancellationToken = default)
+    {
+        await EnsureAnyKeyAsync(ReadKeys, cancellationToken).ConfigureAwait(false);
+        await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+        // Exits to the beneficiary per project and product, minus the returns tied to those exits.
+        await using var command = Command(connection, null, """
+            SELECT COALESCE(e.project_id,0),COALESCE(pr.name,''),e.product_id,p.name,COALESCE(sc.name,''),SUM(e.quantity),
+                   SUM((SELECT COALESCE(SUM(r.quantity),0) FROM stock_movements r WHERE r.return_of_movement_id=e.id AND r.voided_utc IS NULL))
+            FROM stock_movements e INNER JOIN products p ON p.id=e.product_id LEFT JOIN subcategories sc ON sc.id=p.subcategory_id LEFT JOIN projects pr ON pr.id=e.project_id
+            WHERE e.kind=0 AND e.voided_utc IS NULL AND e.destination=@beneficiaryDestination AND e.beneficiary_id=@beneficiary
+            GROUP BY e.project_id,pr.name,e.product_id,p.name,sc.name
+            """, ("@beneficiary", beneficiaryId), ("@beneficiaryDestination", (int)ExitDestination.Beneficiary));
+        var net = new Dictionary<(int Project, int Product), (string Project, string Product, string Subcategory, int Net)>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                net[(ToInt32(reader.GetInt64(0)), ToInt32(reader.GetInt64(2)))] = (reader.GetString(1), reader.GetString(3), reader.GetString(4), Convert.ToInt32(reader.GetValue(5)) - Convert.ToInt32(reader.GetValue(6)));
+        // The returns from a project (the tab Retur) are not tied to an exit: they come off the same project and product.
+        await using var returnsCommand = Command(connection, null, """
+            SELECT COALESCE(project_id,0),product_id,SUM(quantity) FROM stock_movements
+            WHERE kind=1 AND free_entry_type=@returnType AND voided_utc IS NULL AND beneficiary_id=@beneficiary
+            GROUP BY project_id,product_id
+            """, ("@beneficiary", beneficiaryId), ("@returnType", (int)FreeEntryType.ReturnFromProject));
+        await using (var returnsReader = await returnsCommand.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+            while (await returnsReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                var key = (ToInt32(returnsReader.GetInt64(0)), ToInt32(returnsReader.GetInt64(1)));
+                if (net.TryGetValue(key, out var current)) net[key] = current with { Net = current.Net - Convert.ToInt32(returnsReader.GetValue(2)) };
+            }
+        return [.. net.Where(pair => pair.Value.Net > 0)
+            .Select(pair => new BeneficiaryEquipment(pair.Key.Project, pair.Value.Project, pair.Key.Product, pair.Value.Product, pair.Value.Subcategory, pair.Value.Net))
+            .OrderBy(item => item.ProjectName, StringComparer.CurrentCultureIgnoreCase).ThenBy(item => item.ProductName, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     public async Task<ExitOperationDetails?> GetOperationAsync(int operationId, CancellationToken cancellationToken = default)
     {
         await EnsureAnyKeyAsync(ReadKeys, cancellationToken).ConfigureAwait(false);
@@ -769,7 +802,7 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
         StockMovementInput value, string operatorName, DateTime now, int? operationId, CancellationToken cancellationToken)
     {
         var nowText = MariaTimeText.Format(now);
-        var productCode = await LockProductAsync(connection, transaction, productId, cancellationToken, requireComplete: !value.SkipParameterCheck).ConfigureAwait(false);
+        var productCode = await LockProductAsync(connection, transaction, productId, cancellationToken).ConfigureAwait(false);
         var (beneficiaryName, projectName) = await ResolveRelationsAsync(connection, transaction, value, cancellationToken).ConfigureAwait(false);
         var (vehiclePlate, sourcePlate) = await ResolveVehiclesAsync(connection, transaction, value, cancellationToken).ConfigureAwait(false);
         // Moves between vehicles and returns are physical: they cannot take more than the vehicle holds. Using a product from a vehicle

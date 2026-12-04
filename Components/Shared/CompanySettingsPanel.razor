@@ -1,0 +1,74 @@
+@using BlazorStoc.Services
+@inject ICompanySettings Settings
+@inject NavigationManager Navigation
+@inject IAccessControl Access
+@inject ILogger<CompanySettingsPanel> Logger
+@implements IDisposable
+@* Setari -> Firma (administrator only): the name of the firm printed at the top of the timesheets of the module Pontaj (see CompanySettingsRules). *@
+<section class="catalog" aria-labelledby="company-settings-title">
+    <div class="catalog-heading"><h2 id="company-settings-title">Firmă</h2><HelpButton Topic="setari-firma" About="Setările firmei" /></div>
+    <div class="catalog-body">
+        @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă</h3></div> }
+        else
+        {
+            @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+            @if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
+            <p class="muted">Numele firmei apare în partea de sus a foilor de pontaj. Scrie-l exact așa cum trebuie tipărit.</p>
+            <div class="editor-grid">
+                <label>Numele firmei
+                    <input id="company-name" type="text" maxlength="@CompanySettingsRules.MaximumLength" @bind="name" @bind:event="oninput" disabled="@(busy || !isAdmin)" />
+                    <small>Cel mult @CompanySettingsRules.MaximumLength de caractere. Cât timp nu salvezi un nume, foile folosesc „@CompanySettingsRules.DefaultName”.</small></label>
+            </div>
+            <div class="editor-actions">
+                <button type="button" class="refresh act-confirm" id="company-save" disabled="@(busy || !isAdmin)" @onclick="SaveAsync">@(busy ? "Se salvează…" : "Salvează")</button>
+                @if (!isAdmin) { <span class="muted">Numai administratorul poate modifica această setare.</span> }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private string name = "";
+    private bool loading = true, busy, isAdmin;
+    private string? error, notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isAdmin = await Access.IsAdministratorAsync(lifetime.Token);
+            name = await Settings.GetNameAsync(lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            Logger.LogError("Company settings could not be read ({ErrorType}).", exception.GetType().Name);
+            error = "Setarea nu a putut fi citită. Încearcă din nou.";
+        }
+        finally { loading = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        busy = true; error = notice = null;
+        try
+        {
+            name = await Settings.SaveNameAsync(name, lifetime.Token);
+            // The menu is drawn once per navigation (no live connection of its own): the page is loaded again so the brand shows the new name.
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+            notice = $"Numele firmei este acum „{name}”.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception) when (exception is ProductOperationException or AccessDeniedException) { error = exception.Message; }
+        catch (Exception exception)
+        {
+            Logger.LogError("Company settings could not be saved ({ErrorType}).", exception.GetType().Name);
+            error = "Setarea nu a putut fi salvată. Încearcă din nou.";
+        }
+        finally { busy = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

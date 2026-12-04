@@ -5,7 +5,7 @@ namespace BlazorStoc.Updater;
 
 /// <summary>
 /// Puts a package that <see cref="PackageVerifier"/> accepted on the disk: only the files of the manifest, each to a path that stays inside the destination, each hashed again
-/// while it is written (what was verified is what is written, not what the file became in between), and the manifest next to them as release.json. Written to a folder of its own
+/// while it is written (what was verified is what is written, not what the file became in between), and the manifest next to them as release.json (with release.sig and release.pub, its signature and the public key). Written to a folder of its own
 /// ("&lt;version&gt;.partial"); the caller moves it into place when the old version is stopped.
 /// </summary>
 public static class PackageExtractor
@@ -45,5 +45,13 @@ public static class PackageExtractor
         await using var manifestSource = manifestEntry.Open();
         await using var manifestTarget = File.Create(Path.Combine(releaseFolder, "release.json"));
         await manifestSource.CopyToAsync(manifestTarget, cancellationToken).ConfigureAwait(false);
+        // The signature and the public key stay beside the manifest: the application checks its own files against them at every start (AppIntegrity in the application).
+        foreach (var (entryName, fileName) in new[] { (PackageLayout.SignatureEntry, "release.sig"), (PackageLayout.SignerEntry, "release.pub") })
+        {
+            var entry = zip.GetEntry(entryName) ?? throw new UpdateStepException($"The package has no {entryName}.");
+            await using var source = entry.Open();
+            await using var target = File.Create(Path.Combine(releaseFolder, fileName));
+            await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
+        }
     }
 }

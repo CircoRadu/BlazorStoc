@@ -1,0 +1,20 @@
+# Imprimarea foilor de pontaj
+Cautare: pontaj foi imprimare tiparire proprietati zile libere culoare pdf
+
+Fereastra de imprimare a foilor generate: alegi luna, foile lunii și culoarea zilelor libere.
+
+## Elemente
+### Foile de imprimat
+- Luna | listă | Lunile care au foi generate (implicit cea mai recentă), cu numărul foilor.
+- Foile lunii | comutatoare | Toate foile lunii sunt alese; oprește comutatorul unei foi ca s-o lași deoparte. „Selectează toate / Deselectează toate” le schimbă pe toate.
+### Proprietățile imprimării
+- Zile libere | listă | Zilele libere (sâmbăta, duminica, zilele nelucrătoare din calendar) în galben, în gri sau fără evidențiere. Alegerea se reține în acest browser pentru data viitoare. Orientarea, hârtia, marginile și numărul de exemplare se aleg în pagina de imprimare a browserului.
+### Butoane
+- Imprimă | buton | Trimite foile alese la imprimantă, prin dialogul de imprimare al browserului (imprimanta, orientarea, hârtia, marginile, exemplarele și fața-verso se aleg acolo). Se înscrie în Jurnal activitate.
+- Descarcă PDF | buton | Descarcă același PDF (portret, A4).
+- Renunță | buton | Închide fereastra.
+
+## Flux: Cum imprim foile unei luni
+1. Apasă „Imprimă foile generate” (sau iconița de imprimare din antetul lunii).
+2. Alege luna și oprește foile care nu trebuie imprimate.
+3. Alege culoarea zilelor libere și apasă „Imprimă”.

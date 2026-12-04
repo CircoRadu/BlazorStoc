@@ -131,6 +131,9 @@
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public string Prefix { get; set; } = "add";
     [Parameter] public EventCallback Changed { get; set; }
+    /// <summary>Raised just before, and just after, the user passes to another tab of the origin (the tab itself sets values of the form: the page can keep its "nothing typed" state across it).</summary>
+    [Parameter] public EventCallback TabChanging { get; set; }
+    [Parameter] public EventCallback TabChanged { get; set; }
     // The tab Retur (a return from a beneficiary's project or from a vehicle): offered to who may record entries.
     [Parameter] public bool AllowReturn { get; set; }
     [Parameter] public int ProductId { get; set; }
@@ -183,9 +186,11 @@
     private async Task SetOrigin(Origin value)
     {
         if (origin == value) return;
+        await TabChanging.InvokeAsync();
         origin = value; ClearOrigin(); invoiceSupplierId = null; invoices = [];
         if (value == Origin.Return) { returnFrom = ReturnFrom.Beneficiary; Model.FreeType = FreeEntryType.ReturnFromProject; await LoadProjectNetsAsync(); }
         await Changed.InvokeAsync();
+        await TabChanged.InvokeAsync();
     }
 
     private async Task LoadProjectNetsAsync()
@@ -199,10 +204,12 @@
     private async Task SetReturnFromAsync(ReturnFrom value)
     {
         if (returnFrom == value) return;
+        await TabChanging.InvokeAsync();
         returnFrom = value; returnVehicleId = null; Model.BeneficiaryId = null; Model.ProjectId = null; ApplyReturnSuggestion(null);
         // A return from a vehicle is not an entry: the entry reason stays only for the return from a project.
         Model.FreeType = value == ReturnFrom.Beneficiary ? FreeEntryType.ReturnFromProject : null;
         await Changed.InvokeAsync();
+        await TabChanged.InvokeAsync();
     }
 
     private IReadOnlyList<SelectOption> ReturnBeneficiaryOptions => projectNets.GroupBy(item => item.BeneficiaryId)
@@ -325,13 +332,12 @@
     public async Task RefreshAsync()
     {
         if (origin == Origin.Existing && invoiceSupplierId is { } supplierId) { await LoadInvoicesAsync(supplierId); StateHasChanged(); }
-        // After a return: what is left at the projects is read again and the explicit description is proposed again for the next one.
+        // After a return: the form starts clean for the next one (no beneficiary, project or vehicle kept) and what is left at the projects is read again.
         if (origin == Origin.Return)
         {
+            Model.BeneficiaryId = null; Model.ProjectId = null; returnVehicleId = null; returnSuggestion = null;
             if (returnFrom == ReturnFrom.Beneficiary) await LoadProjectNetsAsync();
-            returnSuggestion = null;
-            ApplyReturnSuggestion(returnFrom == ReturnFrom.Beneficiary ? ProjectSuggestion()
-                : returnVehicleId is { } vehicleId && Vehicles.FirstOrDefault(vehicle => vehicle.Id == vehicleId) is { } returnVehicle ? StockMovementRules.VehicleReturnDescription(returnVehicle.PlateNumber) : null);
+            ApplyReturnSuggestion(null);
             StateHasChanged();
         }
     }

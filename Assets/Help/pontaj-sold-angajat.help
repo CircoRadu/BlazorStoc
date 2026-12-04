@@ -1,0 +1,38 @@
+# Soldurile unui angajat
+Ruta: /pontaj/solduri/{id:int}
+Cautare: pontaj solduri angajat rezumat de recuperat lucrat in plus concediu odihna reportate invoire weekend sarbatori
+
+Pagina soldurilor unui angajat, cu patru taburi: Rezumat, De recuperat, Lucrat în plus și Concediu.
+
+## Elemente
+### Antet
+- Toți angajații | buton | Revine la tile-urile angajaților.
+### Tab Rezumat
+- Rezumat | tabel | Orele de recuperat și lucrate în plus (deschise), soldul net și concediul rămas pe anul curent.
+### Tab De recuperat
+- + Adaugă zile de recuperat | buton | Adaugă o zi sau o perioadă de zile de recuperat. O zi pontată ca învoire apare aici singură, cu mențiunea „din pontaj”.
+- Stare | filtru | Arată zilele deschise sau pe cele recuperate.
+- Marchează ca recuperat | iconita:check | Trece ziua ca recuperată, cu data sau datele recuperării.
+- Redeschide înregistrarea | iconita:undo | Readuce o zi recuperată în starea deschis.
+- Modifică înregistrarea | iconita:edit | Modifică data, orele sau descrierea unei zile deschise.
+- Șterge înregistrarea | iconita:delete | Șterge ziua.
+### Tab Lucrat în plus
+- + Adaugă zile lucrate în plus | buton | Adaugă zile lucrate peste normă, fără plată.
+- Marchează ca compensat | iconita:check | Trece ziua ca compensată cu zile libere.
+- Leagă de o zi de recuperat | iconita:link | Închide împreună ziua lucrată în plus și o zi de recuperat a aceluiași angajat.
+### Tab Concediu
+- An | listă | Anul pentru care vezi concediul.
+- Calcul | tabel | Drept pe an (proporțional în anul angajării), zile reportate din anul trecut, zile câștigate, total disponibil, efectuate (din pontaj și introduse manual) și rămase.
+- Concedii efectuate | tabel | Perioadele de concediu de odihnă pontate; zilele consecutive formează o perioadă, iar weekendul și sărbătorile dintre ele nu se numără.
+- Zile lucrate în weekend și sărbători | tabel | Fiecare zi lucrată astfel dă o zi de concediu.
+- Compensată cu zi de concediu | comutator | Oprit înseamnă că ziua este plătită și nu dă zi de concediu; o zi folosită la recuperarea unei învoiri nu dă zi de concediu.
+- Valori introduse manual | câmpuri | Zilele de concediu deja efectuate și, opțional, zilele reportate, pentru anul în curs când lunile trecute nu sunt pontate în aplicație; se pornesc de la 0 în fiecare an nou.
+
+## Flux: Cum aflu câte zile de concediu are un angajat
+1. Deschide soldurile angajatului din tile-ul lui.
+2. Alege tab-ul „Concediu” și anul.
+3. Citește „Rămase”; sub tabel sunt perioadele efectuate și zilele câștigate.
+
+## Flux: Cum recuperez o învoire
+1. Pontează ziua cu tipul „Învoire” în Pontaj lunar; apare în tab-ul „De recuperat”.
+2. Când angajatul recuperează, apasă bifa de pe rând și adaugă data recuperării.

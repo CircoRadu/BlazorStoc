@@ -214,13 +214,13 @@ UNLOCK TABLES;
 
 LOCK TABLES `backup_nas_settings` WRITE;
 /*!40000 ALTER TABLE `backup_nas_settings` DISABLE KEYS */;
-REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-11-27T08:00:30.389Z',1,'Copiate 1, deja pe NAS 5.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
+REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-12-04T08:00:38.657Z',1,'Copiate 1, deja pe NAS 4.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
 /*!40000 ALTER TABLE `backup_nas_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `backup_settings` WRITE;
 /*!40000 ALTER TABLE `backup_settings` DISABLE KEYS */;
-REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`) VALUES (1,1,'10:00','2026-11-27',2,1,7,'2026-10-15T10:06:40.073Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31);
+REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`, `retention_nas_enabled`, `retention_nas_days`) VALUES (1,1,'10:00','2026-12-04',2,1,7,'2026-12-03T08:00:16.387Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31,0,90);
 /*!40000 ALTER TABLE `backup_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -297,6 +297,11 @@ REPLACE INTO `categories` (`id`, `name`, `normalized_name`, `sort_order`) VALUES
 (18,'Diverse','DIVERSE',8),
 (19,'IT&C','IT&C',9);
 /*!40000 ALTER TABLE `categories` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `company_settings` WRITE;
+/*!40000 ALTER TABLE `company_settings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `company_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `consumption_note_lines` WRITE;
@@ -405,6 +410,11 @@ LOCK TABLES `module_state` WRITE;
 /*!40000 ALTER TABLE `module_state` ENABLE KEYS */;
 UNLOCK TABLES;
 
+LOCK TABLES `module_test_view` WRITE;
+/*!40000 ALTER TABLE `module_test_view` DISABLE KEYS */;
+/*!40000 ALTER TABLE `module_test_view` ENABLE KEYS */;
+UNLOCK TABLES;
+
 LOCK TABLES `notification_settings` WRITE;
 /*!40000 ALTER TABLE `notification_settings` DISABLE KEYS */;
 /*!40000 ALTER TABLE `notification_settings` ENABLE KEYS */;
@@ -487,6 +497,16 @@ LOCK TABLES `offers` WRITE;
 /*!40000 ALTER TABLE `offers` ENABLE KEYS */;
 UNLOCK TABLES;
 
+LOCK TABLES `package_server_queue` WRITE;
+/*!40000 ALTER TABLE `package_server_queue` DISABLE KEYS */;
+/*!40000 ALTER TABLE `package_server_queue` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `package_server_settings` WRITE;
+/*!40000 ALTER TABLE `package_server_settings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `package_server_settings` ENABLE KEYS */;
+UNLOCK TABLES;
+
 LOCK TABLES `parameter_families` WRITE;
 /*!40000 ALTER TABLE `parameter_families` DISABLE KEYS */;
 /*!40000 ALTER TABLE `parameter_families` ENABLE KEYS */;
@@ -501,6 +521,67 @@ UNLOCK TABLES;
 LOCK TABLES `parameter_values` WRITE;
 /*!40000 ALTER TABLE `parameter_values` DISABLE KEYS */;
 /*!40000 ALTER TABLE `parameter_values` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_angajati` WRITE;
+/*!40000 ALTER TABLE `pontaj_angajati` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_angajati` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_calendar` WRITE;
+/*!40000 ALTER TABLE `pontaj_calendar` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_calendar` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_concediu_an` WRITE;
+/*!40000 ALTER TABLE `pontaj_concediu_an` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_concediu_an` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_concediu_exclus` WRITE;
+/*!40000 ALTER TABLE `pontaj_concediu_exclus` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_concediu_exclus` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_foi` WRITE;
+/*!40000 ALTER TABLE `pontaj_foi` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_foi` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_solduri` WRITE;
+/*!40000 ALTER TABLE `pontaj_solduri` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_solduri` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_solduri_date` WRITE;
+/*!40000 ALTER TABLE `pontaj_solduri_date` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_solduri_date` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_tipuri_zi` WRITE;
+/*!40000 ALTER TABLE `pontaj_tipuri_zi` DISABLE KEYS */;
+REPLACE INTO `pontaj_tipuri_zi` (`id`, `name`, `code`, `color`, `hours_mode`, `sort_order`, `is_common`, `active`, `consumes_leave`, `creates_recovery`) VALUES (1,'Zi lucrată','L','verde','ore_lucrate',1,1,1,0,0),
+(2,'Concediu de odihnă','CO','albastru','zi_fara_ore',2,1,1,1,0),
+(3,'Concediu medical','CM','rosu','zi_fara_ore',3,1,1,0,0),
+(4,'Concediu fără plată','CFP','gri','zi_fara_ore',4,1,1,0,0),
+(5,'Concediu pentru evenimente familiale','CE','violet','zi_fara_ore',5,1,1,0,0),
+(6,'Concediu de maternitate / risc maternal','CMT','violet','zi_fara_ore',6,1,1,0,0),
+(7,'Concediu pentru îngrijirea copilului','CIC','violet','zi_fara_ore',7,1,1,0,0),
+(8,'Concediu paternal','CP','violet','zi_fara_ore',8,1,1,0,0),
+(9,'Concediu de studii','CS','albastru','zi_fara_ore',9,1,1,0,0),
+(10,'Zi liberă plătită','ZLP','albastru','zi_fara_ore',10,1,1,0,0),
+(11,'Învoire','I','galben','zi_fara_ore',11,1,1,0,1),
+(12,'Delegație','D','portocaliu','ore_lucrate',12,1,1,0,0),
+(13,'Șomaj tehnic','ST','gri','zi_fara_ore',13,1,1,0,0),
+(14,'Sărbătoare legală','SL','portocaliu','zi_fara_ore',14,1,1,0,0),
+(15,'Repaus săptămânal / zi liberă','ZL','gri','zi_fara_ore',15,1,1,0,0),
+(16,'Absență nemotivată','A','rosu','absenta',16,1,1,0,0);
+/*!40000 ALTER TABLE `pontaj_tipuri_zi` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `pontaj_zile` WRITE;
+/*!40000 ALTER TABLE `pontaj_zile` DISABLE KEYS */;
+/*!40000 ALTER TABLE `pontaj_zile` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `product_images` WRITE;
@@ -1089,7 +1170,15 @@ REPLACE INTO `schema_migrations` (`version`, `description`, `checksum`, `origin`
 (98,'Modulul Anunturi: anunturi cu text formatat si poze, audienta, stare vazut/citit si preferinta utilizatorului','daad9d749953b011990a9b7ffcf91fdf2cec0981380991c40e69d0c8d8a8cd52','applied','2026-11-21 12:23:16','0.6.13'),
 (99,'Anunturi: cine a publicat anuntul','d382e9fdd2f9752a662cd3bee7484d72796f18dd21d5fbce177fd8c8009bffd0','applied','2026-11-21 12:23:16','0.6.13'),
 (100,'Dashboard personalizat: zonele pot sta si pe rand nou, aliniate centrat, la stanga sau la dreapta','b9258c3974aeeda6003449ab0f655e2148b957988f42385c59cf954f17cd6d45','applied','2026-11-24 06:45:18','0.6.25'),
-(101,'Dashboard personalizat: latimea fiecarei zone','0e72bd9a31907a50edd2d76749a70aee29dfdeaf9ee1e232baab0967e0df3da1','applied','2026-11-24 06:45:18','0.6.25');
+(101,'Dashboard personalizat: latimea fiecarei zone','0e72bd9a31907a50edd2d76749a70aee29dfdeaf9ee1e232baab0967e0df3da1','applied','2026-11-24 06:45:18','0.6.25'),
+(102,'Modulul Pontaj: angajati, tipuri de zile, zile pontate, solduri (de recuperat / lucrat in plus) si calendar de zile nelucratoare','a35fbe527def4f962f54cfef35224c510c1014b58957b995fc49c60641bdf735','applied','2026-12-03 07:09:58','0.6.36'),
+(103,'Test view al modulelor: comutator in Setari -> Module (modulul este vizibil doar tipului de utilizator dev)','7adf31b75001e0b3b1911000bbb5fdba049086b7af039730112f5a7b6366f9e6','applied','2026-12-03 07:09:58','0.6.36'),
+(104,'Server de pachete: setarile conexiunii (Setari -> Dezvoltare) si coada de trimitere a pachetelor de propuneri si bug-uri','7c5a010f066a765c1b6b84f43d146c2c4cde8eb422346ea5f8f2f8937bf9eec0','applied','2026-12-03 07:09:58','0.6.36'),
+(105,'PROP-0055: index pe entity_files.relative_path (un fisier de pe disc poate fi folosit de mai multe randuri: fisierul unui task si copia lui din Fisiere beneficiar)','d08c35f3ce3789bd6aaf83975c17ce297b9df414d4097e311f7eea190ae72581','applied','2026-12-03 07:09:58','0.6.36'),
+(106,'Setari -> Firma: numele firmei (tiparit pe foile de pontaj)','f80f88f647afbda117558a7050c8850ffcc71aa7f7a6826add87df1899cd5b00','applied','2026-12-03 07:09:58','0.6.36'),
+(107,'Pontaj: foile de pontaj generate (una pe angajat si luna), pastrate ca date ale foii','c182f35108c59afc5c07ec38f97cb645e8b5f8de15f97a1b191edc5e9e4ea006','applied','2026-12-03 07:09:58','0.6.36'),
+(108,'Backup: pragul de retentie al pachetelor de pe NAS','40a64c2141f2f301d9c7e68c647901496c7c52b334f3449d64b4cf9d2613b1c3','applied','2026-12-03 07:09:58','0.6.36'),
+(109,'Pontaj: concediul de odihna pe an calendaristic si soldurile de recuperat create din invoire','c7f750d403a5aff50ab326fb6c8e91201918a65a6bd5dd242c49a5933dea10e0','applied','2026-12-03 11:29:15','0.6.37');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1945,7 +2034,8 @@ REPLACE INTO `web_users` (`id`, `username`, `normalized_username`, `display_name
 (2,'utilizator.demo','UTILIZATOR.DEMO','Utilizator demonstratie','AQAAAAIAAYagAAAAEG6GfKQW+dSJCuHG4T16Zl9QvtaQHTwtCCh2KIHJ9kP9C37eKheuYMQLSONzkTzCpg==','Utilizator',1,0,2,1,0),
 (3,'claude.dev','CLAUDE.DEV','Claude dezvoltare','AQAAAAIAAYagAAAAEESqUBAG36THU/WhsRqsC2ZMgMkUTkFdG1AbUShu6Vk2UABSSi96auup9Sf/uUweyg==','Administrator',1,2,1,0,0),
 (7,'claude.verify','CLAUDE.VERIFY','Claude verificare','AQAAAAIAAYagAAAAEIwF4lti6C2RmRKOy2H6rd9S14K3N/+XjdMA/8c3x+7f6U5sqa1tPd0uf6DY5Is+aw==','Administrator',1,1,1,0,0),
-(8,'claude.verify2','CLAUDE.VERIFY2','Claude verify','AQAAAAIAAYagAAAAELsktnazecWGOD6Zv8I/nC8zqni1ZGspKs2EfXTscEFtjpqw9yk/O6Re58U6X+6fBg==','Administrator',1,1,1,0,0);
+(8,'claude.verify2','CLAUDE.VERIFY2','Claude verify','AQAAAAIAAYagAAAAELsktnazecWGOD6Zv8I/nC8zqni1ZGspKs2EfXTscEFtjpqw9yk/O6Re58U6X+6fBg==','Administrator',1,1,1,0,0),
+(9,'claude.preview','CLAUDE.PREVIEW','Claude Preview','AQAAAAIAAYagAAAAELkdqgUTIlw6Rw/BgwceO5GhpQ4pmzcX73GprrcP4hRVc6/g4LN3Nx3q19K4Jb5w7g==','Administrator',1,2,1,0,1);
 /*!40000 ALTER TABLE `web_users` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -30,6 +30,7 @@ param(
     [switch]$SkipChecks,
     [switch]$PackageOnly,                 # only the update package (.bsu) for servers that already run BlazorStoc: no installer, no prerequisites
     [switch]$SkipPrerequisites,           # an installer without the .NET and Visual C++ runtime installers (smaller; the server must have them)
+    [string]$RecoveryTarget,              # a USB drive or the NAS path of the backup folder: after the installer is made, tools\prepare-recovery-media.ps1 refreshes the recovery medium there (the folder Recuperare for a NAS path); not used with -PackageOnly
     [string]$ServerRoot                   # the folder BlazorStoc of the package server (tools\install-package-server.ps1): the package and its description go to <root>\update (default: $env:BLAZORSTOC_PACKAGE_ROOT, else C:\ProgramData\BlazorStocPackages\BlazorStoc when it exists)
 )
 $ErrorActionPreference = 'Stop'
@@ -136,7 +137,8 @@ if ($ServerRoot) {
     $name = "BlazorStoc-$Version"
     Copy-Item $package (Join-Path $serverUpdate "$name.bsu") -Force
     [IO.File]::WriteAllText((Join-Path $serverUpdate "$name.json"), ($description | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding($false)))
-    Get-ChildItem $serverUpdate -File | Where-Object { $_.BaseName -ne $name -and $_.Extension -in '.bsu', '.json' } | Remove-Item -Force
+    # Removing the older packages is housekeeping: a file the account cannot remove (a package left by another account) is a warning, never the end of the release (the installer comes next).
+    Get-ChildItem $serverUpdate -File | Where-Object { $_.BaseName -ne $name -and $_.Extension -in '.bsu', '.json' } | ForEach-Object { try { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop } catch { Write-Warning "Could not remove the older package $($_.Name) from the package server: $($_.Exception.Message)" } }
     Write-Output "Server:      $serverUpdate\$name.bsu (SHA-256 $packageSha)"
 }
 
@@ -198,3 +200,9 @@ Write-Output ("Fingerprint: {0}" -f ((& dotnet $tool fingerprint @keyArguments) 
 Write-Output "Installer:   $installer"
 Write-Output ("             {0:N1} MB, SHA-256 {1}" -f ((Get-Item $installer).Length / 1MB), (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant())
 Write-Output 'Install: upload the package in Setari -> Actualizare, or copy the installer to the server and run it as administrator (docs\OPERARE_ACTUALIZARE.md).'
+if ($RecoveryTarget) {
+    # The recovery medium (docs\RUNBOOK_RECUPERARE_BLAZORSTOC.md) keeps only the newest installer; a medium that is offline is a warning, not a failed release.
+    Step "Recovery medium ($RecoveryTarget)"
+    try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'prepare-recovery-media.ps1') -Target $RecoveryTarget -ReleaseFolder (Join-Path $repo 'artifactselease'); if ($LASTEXITCODE -ne 0) { throw "prepare-recovery-media.ps1 ended with code $LASTEXITCODE" } }
+    catch { Write-Warning "The recovery medium was NOT refreshed: $($_.Exception.Message). Run tools\prepare-recovery-media.ps1 -Target $RecoveryTarget when it is reachable." }
+}

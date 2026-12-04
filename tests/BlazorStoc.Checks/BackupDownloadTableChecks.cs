@@ -45,6 +45,13 @@ public static class BackupDownloadTableChecks
         public Task RecordBackupFailureAsync(string message, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
+    private sealed class FakeLocks : IBackupLockService
+    {
+        public HashSet<string> Locked { get; } = new(StringComparer.Ordinal);
+        public Task SetLockedAsync(string fileName, bool locked, CancellationToken cancellationToken = default) { if (locked) Locked.Add(fileName); else Locked.Remove(fileName); return Task.CompletedTask; }
+        public Task<IReadOnlySet<string>> ListLockedAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(Locked, StringComparer.Ordinal));
+    }
+
     public static void Run(Action<bool, string> check)
     {
         var packages = new List<BackupPackage> { new("local-1.zip", BackupKind.Manual, 100, DateTime.UtcNow, "x", "Administrator", 1) };
@@ -56,6 +63,8 @@ public static class BackupDownloadTableChecks
         context.Services.AddSingleton<IDatabaseRestoreService>(new FakeRestore());
         context.Services.AddSingleton<INasBackupSettingsRepository>(new FakeNasSettings(true));
         context.Services.AddSingleton<INasBackupCopier>(copier);
+        var locks = new FakeLocks();
+        context.Services.AddSingleton<IBackupLockService>(locks);
         context.Services.AddSingleton<IAccessControl>(new TestAccessControl(true, "admin"));
         var cut = context.Render<BackupPackagesTable>();
         cut.WaitForAssertion(() => { if (cut.FindAll("button.row-icon.download").Count < 2) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));
@@ -68,5 +77,16 @@ public static class BackupDownloadTableChecks
         cut.Find($"button[aria-label='Descarcă {nasOnly}']").Click();
         cut.WaitForAssertion(() => { if (!navigation.Uri.EndsWith(BackupDownloadRules.Url(nasOnly), StringComparison.Ordinal)) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));
         check(copier.Fetched.SequenceEqual([nasOnly]), "Backup table: a package only on the NAS is brought to the server first and then downloaded");
+        // The lock icon: the newest packages are locked by the rule (faded), a click locks one by hand (normal colour), another click takes the manual lock off.
+        var lockIcon = cut.Find("button[aria-label^='local-1.zip: blocat automat']");
+        check(lockIcon.ClassList.Contains("lock") && lockIcon.ClassList.Contains("auto") && lockIcon.GetAttribute("aria-pressed") == "false", "Backup table: a package among the newest four shows a closed, faded lock");
+        lockIcon.Click();
+        cut.WaitForAssertion(() => { if (locks.Locked.Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => { if (cut.Find("button[aria-label^='local-1.zip: blocat manual']").ClassList.Contains("auto")) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));
+        var manual = cut.Find("button[aria-label^='local-1.zip: blocat manual']");
+        check(locks.Locked.SequenceEqual(["local-1.zip"]) && manual.ClassList.Contains("lock") && !manual.ClassList.Contains("auto") && manual.GetAttribute("aria-pressed") == "true", "Backup table: a click on the lock of a package among the newest four locks it by hand (closed, normal colour)");
+        manual.Click();
+        cut.WaitForAssertion(() => { if (locks.Locked.Count != 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(5));
+        check(cut.Find("button[aria-label^='local-1.zip: blocat automat']").ClassList.Contains("auto"), "Backup table: taking the manual lock off leaves the lock of the rule (faded)");
     }
 }

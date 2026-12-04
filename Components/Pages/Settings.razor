@@ -1,5 +1,5 @@
 ﻿@page "/setari"
-@attribute [Authorize(Policy = "perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-anunturi.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|setari-import-espstoc.view|utilizatori.view|tipuri-utilizatori.view")]
+@attribute [Authorize(Policy = "perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-anunturi.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|utilizatori.view|tipuri-utilizatori.view")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using BlazorStoc.Services
 @inject BlazorStoc.Services.IDatabaseAccountService DatabaseAccountsGate
@@ -83,12 +83,6 @@
             <ModuleGate ModuleId="@BlazorStoc.Modules.Elcomtur.ElcomturModule.ModuleId" Section="Import Elcomtur"><ElcomturAutoPanel /></ModuleGate>
         </div>
     }
-    else if (activeTab == EspImportTab && allowedTabs.Contains(EspImportTab))
-    {
-        <div role="tabpanel" id="panel-@EspImportTab" aria-labelledby="tab-@EspImportTab" class="settings-body">
-            <ModuleGate ModuleId="@BlazorStoc.Modules.EspImport.EspImportModule.ModuleId" Section="Preluare stoc ESPStoc"><EspImportPanel /></ModuleGate>
-        </div>
-    }
     else if (activeTab == NotificationsTab && allowedTabs.Contains(NotificationsTab))
     {
         <div role="tabpanel" id="panel-@NotificationsTab" aria-labelledby="tab-@NotificationsTab" class="settings-body">
@@ -163,6 +157,12 @@
     {
         <div role="tabpanel" id="panel-@CatalogTab" aria-labelledby="tab-@CatalogTab" class="settings-body">
             <CatalogSettingsPanel />
+        </div>
+    }
+    else if (activeTab == CompanyTab && allowedTabs.Contains(CompanyTab))
+    {
+        <div role="tabpanel" id="panel-@CompanyTab" aria-labelledby="tab-@CompanyTab" class="settings-body">
+            <CompanySettingsPanel />
         </div>
     }
     else if (activeTab == JournalTab && allowedTabs.Contains(JournalTab))
@@ -244,7 +244,6 @@
     [SupplyParameterFromQuery(Name = "anafauth")] public string? AnafAuthResult { get; set; }
     private const string ActivityImportTab = "preluare-activityapp";
     private const string ElcomturTab = "preluare-elcomtur";
-    private const string EspImportTab = "preluare-espstoc";
     private const string NotificationsTab = SettingsNavigation.NotificationsTab;
     private const string MapTab = SettingsNavigation.MapTab;
     private const string InvoicesTab = SettingsNavigation.InvoicesTab;
@@ -257,6 +256,7 @@
     private string devSubtab = DevErrorsSubtab;
     // The Administrator role sees this tab (adancimea maxima a arborelui de subcategorii); like the Database tab it is not a key of the catalog.
     private const string CatalogTab = "catalog";
+    private const string CompanyTab = "firma";
     // The Administrator role (every administrator, also the one configured in the private file) sees this tab; it is not a key of the catalog.
     private const string DatabaseTab = "baza-de-date";
     private const string AuthTab = "autentificare";
@@ -286,11 +286,11 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (EspImportTab, "Preluare stoc ESPStoc"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
-        [AnafTab] = "setari-anaf.view", [ActivityImportTab] = "setari-import-activityapp.view", [ElcomturTab] = "setari-import-elcomtur.view", [EspImportTab] = "setari-import-espstoc.view", [NotificationsTab] = "setari-notificari.view", [MapTab] = "setari-harta.view",
+        [AnafTab] = "setari-anaf.view", [ActivityImportTab] = "setari-import-activityapp.view", [ElcomturTab] = "setari-import-elcomtur.view", [NotificationsTab] = "setari-notificari.view", [MapTab] = "setari-harta.view",
         [InvoicesTab] = "setari-facturi.view", [BackupTab] = "setari-backup.view", [ModulesTab] = "setari-module.view", [JournalTab] = "setari-jurnal.view", [BugTab] = "setari-bug-raport.view", [AnnouncementsTab] = "setari-anunturi.view", [UpdateTab] = "setari-actualizare.view"
     };
     private readonly HashSet<string> allowedTabs = [];
@@ -303,7 +303,6 @@
         AnafTab => "⌕",
         ActivityImportTab => "⇅",
         ElcomturTab => "⇩",
-        EspImportTab => "⇆",
         NotificationsTab => "✉",
         MapTab => "⌖",
         InvoicesTab => "▤",
@@ -312,6 +311,7 @@
         BugTab => "⚑",
         AnnouncementsTab => "✉",
         CatalogTab => "⊞",
+        CompanyTab => "▣",
         ModulesTab => "▦",
         UpdateTab => "↻",
         UsersTab => "♙",
@@ -325,7 +325,6 @@
         AnafTab => "Preluarea datelor firmelor din serviciul public ANAF și autentificarea aplicației în ANAF pentru facturi.",
         ActivityImportTab => "Conexiunea la ActivityApp, tichetele preluate, corespondența câmpurilor și programarea importului.",
         ElcomturTab => "Preluarea automată, zilnică, a backup-ului Elcomtur de pe un director (NAS), firma preluată și alerta de backup lipsă.",
-        EspImportTab => "Preluarea stocului din aplicația veche ESPStoc și stabilirea punctului zero al gestiunii (produse, cantități, imagini).",
         NotificationsTab => "Șabloanele de notificări și setările lor.",
         MapTab => "Furnizorul și aspectul hărții de mentenanță.",
         InvoicesTab => "Șabloanele de citire a facturilor.",
@@ -335,6 +334,7 @@
         BugTab => "Rapoartele de eroare și propunerile de modificări trimise de utilizatori: stare, răspunsuri și export ZIP.",
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
+        CompanyTab => "Numele firmei tipărit pe foile de pontaj.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",
         DatabaseTab => "Starea serverului bazei de date și conexiunea aplicației la el.",
@@ -361,7 +361,7 @@
         Navigation.LocationChanged += OnLocationChanged;
         // The Database tab depends only on the Administrator role (from the sign-in cookie, no database involved): it must open when the database is down,
         // because it is where the connection is fixed. A key that cannot be read (the database does not answer) only hides its own tab.
-        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(AuthTab); }
+        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(CompanyTab); allowedTabs.Add(AuthTab); }
         foreach (var (tab, key) in TabKeys)
         {
             try { if (await Access.HasAsync(key)) allowedTabs.Add(tab); }

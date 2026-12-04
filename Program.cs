@@ -15,6 +15,9 @@ if (args is ["--ocr-worker", var ocrJobFolder]) return await BlazorStoc.Modules.
 // it talks over the standard streams and reads the same configuration (and so the same database and folders) as the application.
 if (args is [BlazorStoc.Modules.Backup.BackupWorkerRules.Argument, ..var backupWorkerArguments]) return await BlazorStoc.Modules.Backup.BackupWorker.RunAsync(backupWorkerArguments);
 
+// Safe mode of the integrity check (Startup/SafeMode.cs): started by the supervisor when the installed version does not match its signed manifest; serves one status page and nothing else.
+if (BlazorStoc.Startup.SafeMode.Requested) return await BlazorStoc.Startup.SafeMode.RunAsync(args);
+
 var builder = WebApplication.CreateBuilder(args);
 StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 // The passwords of the MariaDB accounts come from private files outside the repository (see Startup/PrivateConfiguration).
@@ -44,6 +47,7 @@ builder.Services
     .AddChangeTracking()
     .AddHostResilience()
     .AddRunTracking(builder.Configuration)
+    .AddAppIntegrity()
     .AddApplicationUpdate(builder.Configuration);
 var app = builder.Build();
 modules.AttachLogger(app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BlazorStoc.Modules"));
@@ -224,6 +228,57 @@ app.MapGet("/api/server-pachete/{folder}/{name}", async (string folder, string n
     try { return Results.Stream(await client.OpenReadAsync(folder, name, cancellationToken), "application/zip", name); }
     catch (PackageServerOperationException exception) { return Results.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway); }
 }).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.view"));
+// Foi de pontaj generate (modulul Pontaj): PDF of the sheets chosen by id ("ids" = the ids of the sheets separated by commas). "actiune": vezi (view, not journaled), descarca (download),
+// tipareste (print, journaled with the properties). The properties of the print come as query values (orientare, hartie, margini, scala, culoare, exemplare, randuri).
+app.MapGet("/api/pontaj/foi.pdf", async (string? ids, string? actiune, string? orientare, string? hartie, string? margini, string? scala, string? culoare, int? exemplare, string? randuri,
+    HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    var writer = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajSheetPdfWriter>();
+    if (repository is null || writer is null) return Results.NotFound();
+    var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item => int.TryParse(item, out var id) ? id : 0).Where(id => id > 0).ToHashSet();
+    if (wanted.Count == 0) return Results.NotFound();
+    try
+    {
+        var sheets = (await repository.GetSheetsAsync(token)).Where(sheet => wanted.Contains(sheet.Id)).OrderBy(sheet => sheet.Year).ThenBy(sheet => sheet.Month).ThenBy(sheet => sheet.Number).ToList();
+        if (sheets.Count == 0) return Results.NotFound();
+        var options = BlazorStoc.Modules.Pontaj.PontajPrintOptions.From(orientare, hartie, margini, scala != "100", culoare, exemplare, randuri == "inalte");
+        var what = string.Join("; ", sheets.GroupBy(sheet => sheet.MonthTitle).Select(group => $"{group.Key}: {string.Join(", ", group.Select(sheet => sheet.EmployeeName))}"));
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajSheetExported, $"PDF {what}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajSheetsPrinted, $"{what} · {options.Describe()}", token);
+        var bytes = writer.Write(sheets, options);
+        return actiune == "descarca"
+            ? Results.File(bytes, "application/pdf", sheets.Select(sheet => sheet.MonthTitle).Distinct().Count() == 1 ? $"foi-pontaj-{sheets[0].Year}-{sheets[0].Month:00}.pdf" : "foi-pontaj.pdf")
+            : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Pontaj lunar (modulul Pontaj): the monthly grid as an Excel workbook, with the types of day on its right. Journaled (right to export).
+app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajMonthExported, $"{BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthExcel.BuildAsync(repository, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"pontaj-{an}-{luna:00}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Concediul de odihna pe an (modulul Pontaj): the leave of every employee as an Excel workbook. Journaled (right to export).
+app.MapGet("/api/pontaj/concedii.xlsx", async (int? an, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajLeaveExported, $"Concediu de odihnă {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajLeaveExcel.BuildAsync(repository, an.Value, token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"concedii-{an}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

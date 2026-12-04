@@ -28,7 +28,7 @@
 
     const environment = () => ({
         url: location.pathname + location.search,
-        title: document.title + (openPopups().length ? " · fereastra: " + openPopups().map(popupName).join(" > ") : ""),
+        title: (document.documentElement.dataset.rawTitle || document.title) + (openPopups().length ? " · fereastra: " + openPopups().map(popupName).join(" > ") : ""),
         popups: openPopups().map(popupName),
         viewport: `${window.innerWidth}x${window.innerHeight}`,
         screen: `${screen.width}x${screen.height}`,

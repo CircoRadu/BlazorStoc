@@ -1907,22 +1907,7 @@ th .sort-header.active .sort-arrow { opacity: 1; color: var(--green); }
 th .sort-header:hover { color: var(--green); }
 th.num .sort-header, th.right .sort-header { justify-content: flex-end; }
 
-/* Preluare stoc ESPStoc (Modules/EspImport) */
 .anaf-badge.error { background:var(--c-fff0eb); color:var(--c-a9564d); }
-.esp-summary { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
-.esp-filters { display:flex; flex-wrap:wrap; gap:24px; margin:0 0 16px; }
-.esp-category { border:1px solid var(--line); border-radius:8px; margin:0 0 10px; }
-.esp-category > .esp-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; width:100%; padding:12px 16px; background:transparent; border:0; text-align:left; cursor:pointer; font:inherit; color:inherit; }
-.esp-caret { width:14px; display:inline-block; }
-.esp-body { padding:0 16px 16px; }
-.esp-row-problem td { background:var(--c-fff0eb); }
-.esp-editor td { background:var(--c-eef3ef); padding:16px; }
-.esp-slot { display:flex; flex-direction:column; gap:8px; }
-.esp-log { max-height:320px; overflow:auto; margin:12px 0 0; padding:12px; border:1px solid var(--line); border-radius:6px; font-size:12px; white-space:pre-wrap; }
-.esp-list { margin:8px 0 0; padding-left:20px; font-size:12px; }
-.esp-badge-link { border:0; font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
-.esp-badge-link:hover { filter:brightness(.94); text-decoration:underline; }
-.esp-filters > span { align-self:center; }
 
 .visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 
@@ -2319,3 +2304,179 @@ th.announcement-seen-head button, th.announcement-seen-head > * { justify-conten
 /* Package server: upload of a proposal / bug report to the server and download of a package from it (row icons). */
 .row-icon.upload { color:var(--green); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='M7 9l5-5 5 5'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"); }
 .row-icon.upload:hover:not(:disabled) { background:var(--c-edf5f0); border-color:var(--c-b9ddd2); }
+/* Pontaj module: colours of the day types (tokens of the palette, redefined by the dark theme) and the monthly grid. */
+.pontaj-color-verde { background:var(--c-eaf5ee); color:var(--c-3a8964); }
+.pontaj-color-albastru { background:var(--c-eaf1fb); color:var(--c-1c4a82); }
+.pontaj-color-rosu { background:var(--c-fbeeea); color:var(--c-a63a32); }
+.pontaj-color-galben { background:var(--c-fbf4e6); color:var(--c-a78135); }
+.pontaj-color-portocaliu { background:var(--c-fff4ec); color:var(--c-e8590c); }
+.pontaj-color-violet { background:var(--c-f3ecfa); color:var(--c-4a2a82); }
+.pontaj-color-gri { background:var(--c-eef3ef); color:var(--c-5a6d68); }
+.pontaj-chip { display:inline-block; min-width:32px; padding:3px 8px; border-radius:5px; font-size:11px; font-weight:650; text-align:center; }
+.pontaj-grid th, .pontaj-grid td { padding:6px 4px; text-align:center; min-width:34px; }
+.pontaj-grid th:first-child, .pontaj-grid td:first-child { text-align:center; width:40px; min-width:40px; max-width:40px; padding:6px 4px; box-sizing:border-box; position:sticky; left:0; background:var(--c-ffffff); z-index:2; }
+/* The first column is the number of the row, as narrow as a number of four digits needs; the name stays in view beside it when the grid scrolls sideways. */
+.pontaj-grid th:nth-child(2), .pontaj-grid td:nth-child(2) { text-align:left; min-width:190px; padding-left:8px; position:sticky; left:40px; background:var(--c-ffffff); z-index:2; box-shadow:1px 0 0 var(--pontaj-line); }
+.pontaj-grid th:first-child, .pontaj-grid th:nth-child(2) { z-index:4; }
+.pontaj-grid { border-collapse:separate; border-spacing:0; }
+.pontaj-grid { --pontaj-line:color-mix(in srgb, currentColor 60%, transparent); }   /* dark neutral lines (follow the text colour, so the dark theme gets light ones) */
+.pontaj-grid th, .pontaj-grid td { border-right:1px solid var(--pontaj-line); border-bottom:1px solid var(--pontaj-line); }
+.pontaj-grid thead tr:first-child th { border-top:1px solid var(--pontaj-line); }
+.pontaj-grid tr > :first-child { border-left:1px solid var(--pontaj-line); }
+.pontaj-grid .pontaj-off { background:var(--c-f4f6f5); }
+.pontaj-grid .pontaj-cell { width:100%; min-height:30px; border:1px solid transparent; border-radius:5px; font-size:11px; font-weight:650; padding:2px; }
+.pontaj-grid .pontaj-cell:not([class*="pontaj-color-"]) { background:transparent; }   /* a marked day keeps the background of its type of day, the same as the chip of the legend */
+.pontaj-grid .pontaj-cell:hover:not(:disabled) { border-color:var(--c-b9cfc7); }
+.pontaj-grid .pontaj-cell small { display:block; font-size:9px; font-weight:400; }
+.pontaj-grid .pontaj-total { min-width:64px; font-weight:650; }
+.pontaj-form { display:grid; grid-template-columns:160px 160px minmax(260px, 1fr) 150px; gap:14px 18px; align-items:end; }
+@media (max-width: 900px) { .pontaj-form { grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); } }
+.pontaj-form label { display:grid; gap:6px; font-size:12px; font-weight:600; min-width:0; }
+.pontaj-form label input, .pontaj-form label select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }   /* a long option of the list must not push the select over the next field */
+.pontaj-form label.wide { grid-column:1 / -1; }
+.pontaj-employees { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px 18px; margin:6px 0 14px; }
+.pontaj-employees label { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:400; }
+.pontaj-balance-pos { color:var(--c-3a8964); font-weight:650; }
+.pontaj-balance-neg { color:var(--c-a63a32); font-weight:650; }
+.pontaj-sheet { background:var(--c-ffffff); border:1px solid var(--line); border-radius:8px; padding:22px 26px; margin-bottom:24px; break-after:page; }
+.pontaj-sheet h2 { margin-bottom:4px; }
+.pontaj-sheet table { margin:14px 0; }
+@media print {
+    .sidebar, .topbar, .page-heading, .pontaj-noprint, .help-icon, .theme-toggle { display:none !important; }
+    .main-shell { margin-left:0; width:100%; }
+    .workspace { padding:0; max-width:none; }
+    .pontaj-sheet { border:0; padding:0; border-radius:0; }
+    .pontaj-sheet:last-child { break-after:auto; }
+    .app-shell { min-width:0; }
+}
+
+/* Test view: badge of a module visible only to the user type "dev". */
+.test-badge { display:inline-block; margin-left:8px; padding:2px 7px; border-radius:5px; background:var(--c-fff4ec); color:var(--c-e8590c); font-size:10px; font-weight:700; letter-spacing:.6px; }
+
+/* The brand of the menu shows the name of the firm (Setari -> Firma): a long name is cut with an ellipsis instead of widening the menu. */
+
+/* Pontaj lunar, brush: the legend chips are tools; while one is chosen the cells let the mouse events through to the grid (the drag is handled by pontaj-brush.js). */
+button.pontaj-chip-tool { border: 1px solid transparent; cursor: pointer; margin: 4px 5px; }   /* the ring of the chosen type (2 px) never touches its neighbours */
+button.pontaj-chip-tool.active { box-shadow: 0 0 0 2px var(--green); }
+.pontaj-chip.pontaj-chip-eraser { background:var(--c-f3f5f4); color:var(--c-a83d35); }
+.pontaj-grid.pontaj-brushing { user-select: none; }
+.pontaj-grid.pontaj-brushing .pontaj-cell { pointer-events: none; }
+.pontaj-grid td.pontaj-brush-sel { box-shadow: inset 0 0 0 2px var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+
+/* Pontaj lunar: a weekend or holiday that nobody timed is shown filled in (not saved), a little fainter than a timed day. */
+.pontaj-grid .pontaj-cell.pontaj-default { opacity: .65; }
+/* The brand of the menu shows the name of the firm in a box: the whole name, wrapped on as many lines as it needs, in bold at twice the size of the word GESTIUNE under it. */
+.brand .brand-firm { display: block; min-width: 0; max-width: 175px; }
+.brand .brand-firm-name { display: block; font-size: 18px; line-height: 1.15; font-weight: 800; white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.brand:has(.brand-firm) .brand-icon { margin-bottom: 0; flex: none; }
+
+/* table-compact: a table that is only as wide as its content (5 px of padding left and right of the text), centred in its zone when it is narrower than it, with borders on every cell,
+   the header and the outside. Long texts (a description) get the class "wrap" and break into lines instead of widening the table; "number" aligns to the right, "cell-center" centres
+   (the number of the row). First used by "Echipamente în proiect"; other tables take it one by one.
+   Alignment in its zone (PROP-0057): no modifier or .table-compact-center = centred; .table-compact-left / .table-compact-right = anchored to that side, with the same 24 px of margin as the
+   title of the card (.catalog-heading), so the table lines up with the text above it. */
+table.table-compact { width: auto; min-width: 0; margin: 0 auto; border-collapse: collapse; border: 1px solid var(--c-b9cfc7); }
+table.table-compact th, table.table-compact td { border: 1px solid var(--c-b9cfc7); padding: 6px 5px; white-space: nowrap; text-align: left; }
+table.table-compact.table-compact-center { margin-left: auto; margin-right: auto; }
+table.table-compact.table-compact-left { margin-left: 24px; margin-right: auto; }
+table.table-compact.table-compact-right { margin-left: auto; margin-right: 24px; }
+table.table-compact th.number, table.table-compact td.number { text-align: right; }
+table.table-compact th.cell-center, table.table-compact td.cell-center { text-align: center; }
+table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; max-width: 40ch; overflow-wrap: anywhere; }
+
+/* Pontaj, tipuri de zi: the window of a type of day (palette of colours and the colour picker). */
+.pontaj-type-label { margin: 14px 0 6px; }
+.pontaj-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.pontaj-swatch { width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 6px; border: 1px solid var(--c-b9cfc7); cursor: pointer; }
+.pontaj-swatch.selected { box-shadow: 0 0 0 2px var(--green); }
+.pontaj-picker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin-left: 6px; }
+.pontaj-picker input[type="color"] { width: 38px; height: 28px; min-height: 0; padding: 0; border: 1px solid var(--c-b9cfc7); border-radius: 6px; background: transparent; }
+.pontaj-palette .pontaj-chip { margin-left: 8px; }
+
+/* Journal: the type and the operation are fields with search as you type (SearchableSelect) next to the search box. */
+.audit-filters > .audit-filter-select { flex: 0 1 250px; min-width: min(200px, 100%); }
+
+/* The main entries of the side menu (a plain entry or a title that opens a sub-menu) have 2 px of space above and below, so two consecutive entries never touch. The menu of the product categories keeps its own spacing. */
+.sidebar > .nav-item:not(.nav-dashboard):not(.nav-category-all), .sidebar > .administration-menu { margin-top:2px; margin-bottom:2px; }
+
+/* Pontaj lunar: the window that describes the icons of the legend. */
+.pontaj-legend-table { width:100%; border-collapse:collapse; }
+.pontaj-legend-table th, .pontaj-legend-table td { text-align:left; padding:8px 10px; vertical-align:middle; }
+.pontaj-legend-table tbody tr { border-top:1px solid var(--line); }
+
+/* Pontaj: soldurile pe angajat (tile-uri, rezumat, concediu) and the flags of the day types. */
+.pontaj-balance-tile.warn { border-color:var(--c-a63a32); }
+.pontaj-balance-tile .dash-tile-body p { margin:4px 0 0; }
+.pontaj-leave-table { width:100%; border-collapse:collapse; }
+.pontaj-leave-table th, .pontaj-leave-table td { padding:9px 14px; text-align:left; vertical-align:middle; }
+.pontaj-leave-table td.number { text-align:right; white-space:nowrap; }
+.pontaj-leave-table tbody tr { border-top:1px solid var(--line); }
+.pontaj-leave-table tr.total th, .pontaj-leave-table tr.total td { font-weight:650; }
+.pontaj-tab-actions { margin:0 0 12px; }
+.pontaj-type-flags { display:grid; gap:12px; margin:16px 0 4px; }
+.pontaj-type-flag { display:flex; align-items:flex-start; gap:12px; }
+.pontaj-type-flag > span { display:flex; flex-direction:column; gap:2px; }
+
+/* Pontaj lunar: the short name of the weekday above the day number in the header of the grid. */
+.pontaj-grid th .pontaj-weekday { display:block; font-size:10px; font-weight:500; letter-spacing:0; text-transform:none; line-height:1.2; opacity:.8; }
+
+/* Edit icon placed right after a value in a table cell: 5 px of air on both sides. */
+.row-icon.value-edit { margin-left:5px; margin-right:5px; }
+
+/* Sheet view popup: the portrait page (A4, ratio about 1:1.41) is shown whole, as tall as the window allows; the PDF viewer scrolls only when the window is too small for that. */
+.pontaj-view-frame { display:block; margin:0 auto; border:1px solid var(--line); width:min(100%, calc((100vh - 250px) * .72 + 24px)); height:max(320px, calc(100vh - 250px)); }
+
+/* Popup of a non-working day: the name takes the whole row, the date and the type of day (a narrow list) share the next one. */
+.pontaj-day-form { grid-template-columns:170px minmax(0, 240px); }
+@media (max-width: 560px) { .pontaj-day-form { grid-template-columns:1fr; } }
+
+/* Pontaj: the pencil and the eraser of a timed day appear over the cell on hover or focus; none while a brush is in hand. */
+.pontaj-grid td[data-emp] { position:relative; }
+.pontaj-grid .pontaj-cell-tools { position:absolute; top:-2px; right:-2px; z-index:3; display:none; gap:2px; padding:2px; background:var(--c-ffffff); border:1px solid var(--line); border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+.pontaj-grid td[data-emp]:hover .pontaj-cell-tools, .pontaj-grid td[data-emp]:focus-within .pontaj-cell-tools { display:flex; }
+.pontaj-grid.pontaj-brushing .pontaj-cell-tools { display:none !important; }
+.pontaj-grid .pontaj-cell-tools .row-icon { width:24px; height:24px; min-height:0; }
+.pontaj-chip .eraser-glyph { display:inline-block; width:14px; height:14px; vertical-align:-2px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4h8v2'/%3E%3Cpath d='M19 6l-1 14H6L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4h8v2'/%3E%3Cpath d='M19 6l-1 14H6L5 6'/%3E%3Cpath d='M10 11v6M14 11v6'/%3E%3C/svg%3E") center/contain no-repeat; }
+
+/* floating-panel: the ONE class of every panel that floats over the page next to its button (gear of a table, menu of the account, future ones). The panel keeps its place; wwwroot/floating-panel.js moves it
+   back in when it would cross an edge of the window, and the panel never grows past the window: when the window is lower than the panel, the panel scrolls inside. A new floating panel only takes this class. */
+.floating-panel { max-height: calc(100vh - 16px); max-width: calc(100vw - 16px); overflow: auto; overscroll-behavior: contain; }
+
+/* Pontaj lunar, the arrows of the month (PROP-0059): big signs (34 px) in a button as high as the other buttons of the row (40 px, Export Excel included); the sign is moved so that its middle lies on the
+   middle of the lower-case letters of the month beside it (--arrow-shift, measured on the font of the application). */
+.refresh.pontaj-month-arrow { width:40px; padding:0; font-size:34px; font-weight:500; line-height:1; }
+.pontaj-month-arrow .arrow-glyph { display:block; font-size:34px; line-height:1; transform:translateY(var(--arrow-shift, -2.5px)); }
+
+/* Pontaj lunar, the legend above the grid: the button stays on its own at the left and the icons (chips) fill the column to its right, wrapping onto more lines there; they never flow under the button. */
+.catalog-heading small.pontaj-legend { display:flex; align-items:flex-start; gap:10px; flex:1 1 auto; min-width:0; justify-content:flex-end; }
+.pontaj-legend > button { flex:none; }
+.pontaj-legend-chips { display:flex; flex-wrap:wrap; align-items:center; min-width:0; padding-top:3px; }
+.pontaj-legend > .pontaj-chip-eraser { flex:none; margin-top:7px; }   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
+
+/* Pontaj lunar: the job title of the position goes under the name of the employee, in the same cell (an employee with two positions has two rows). */
+.pontaj-grid .pontaj-emp-name { display:block; }
+.pontaj-grid .pontaj-emp-job { display:block; margin-top:1px; font-size:11px; font-weight:400; color:var(--muted); line-height:1.25; }
+
+/* Pontaj: the window of an employee, one collapsible section per position (function) */
+.pontaj-position { border:1px solid var(--line); border-radius:8px; margin-top:12px; }
+.pontaj-position.open { border-color:var(--green); }
+.pontaj-position-head { display:flex; align-items:center; gap:8px; padding:6px 8px 6px 4px; background:var(--c-f4f6f5); border-radius:7px; }
+.pontaj-position-head.static { padding-left:12px; }
+.pontaj-position-toggle { flex:1; display:flex; align-items:center; gap:8px; min-height:32px; background:none; border:0; text-align:left; font:inherit; font-weight:650; cursor:pointer; color:inherit; }
+.pontaj-position-chevron { width:8px; height:8px; margin:0 6px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .15s; }
+.pontaj-position.open .pontaj-position-chevron { transform:rotate(45deg); }
+.pontaj-position-title { flex:1; }
+.pontaj-position-body { padding:12px; }
+.pontaj-view { display:grid; grid-template-columns:max-content 1fr; gap:6px 16px; padding:8px 0; }
+.pontaj-position-body.pontaj-view { padding:12px; }
+
+.pontaj-employee-dialog .pontaj-form { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.pontaj-employee-dialog .pontaj-position { overflow:hidden; }
+.pontaj-employee-dialog .pontaj-footer-row + .pontaj-footer-row, .app-dialog-footer .pontaj-footer-row + .pontaj-footer-row { margin-top:10px; }
+
+/* Backup packages: the lock of a package (closed = locked; faded = locked only by the rule of the newest 4, normal colour = locked by hand) */
+.row-icon.lock { color:var(--c-a63a32); border-color:var(--c-e1b4b0); }   /* locked = red */
+.row-icon.unlock { color:var(--green); }   /* unlocked = green */
+.row-icon.lock.auto { opacity:.5; }
+.row-icon.lock { --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+.row-icon.unlock { --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 7.5-1.9'/%3E%3C/svg%3E"); }

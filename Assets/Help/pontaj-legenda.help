@@ -1,0 +1,16 @@
+# Descrierea iconițelor din pontaj
+Cautare: pontaj legenda iconite simboluri tipuri de zi radiera pensula
+
+Fereastra care explică iconițele din legenda pontajului lunar: ce înseamnă fiecare tip de zi și cum se numără.
+
+## Elemente
+### Tabelul iconițelor
+- Iconiță | simbol | Codul scurt al tipului de zi, cu culoarea lui, așa cum apare în legendă și în grila lunii.
+- Denumire | text | Numele tipului de zi din nomenclator.
+- Cum se numără | text | Comportamentul tipului pentru ore: ore lucrate, zi întreagă fără ore lucrate sau absență. Prima linie este radiera, care șterge pontajul zilelor.
+### Butoane
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum aflu ce înseamnă o iconiță
+1. În pagina Pontaj lunar apasă „Vezi descriere iconițe”.
+2. Citește tabelul, apoi închide fereastra și alege iconița dorită din legendă.

@@ -51,6 +51,24 @@ public static class PackageServerChecks
                 && await Status(HttpMethod.Get, "/proposals/", Read) == HttpStatusCode.OK && await Status(HttpMethod.Get, "/other/", Admin) == HttpStatusCode.NotFound,
                 "Package server: health answers without a token; the lists need a valid token; an unknown folder is not found");
 
+            // StampIT: the client of the application sends no token; the listing is HTML with links, a stamp is uploaded without a token, the installer and a delete need the Admin token.
+            var stampId = new string('a', 32);
+            var png = new byte[] { 137, 80, 78, 71, 1, 2, 3 };
+            check(await Status(HttpMethod.Get, "/StampIT/stamps/", null) == HttpStatusCode.OK && await Status(HttpMethod.Get, "/StampIT/versions/", null) == HttpStatusCode.OK && await Status(HttpMethod.Get, "/StampIT/other/", null) == HttpStatusCode.NotFound
+                && await Status(HttpMethod.Put, $"/StampIT/stamps/{stampId}.png", null, png) == HttpStatusCode.OK && await Status(HttpMethod.Put, $"/StampIT/stamps/{stampId}.json", null, "{}"u8.ToArray()) == HttpStatusCode.OK
+                && await Status(HttpMethod.Put, "/StampIT/stamps/notastamp.png", null, png) == HttpStatusCode.Unauthorized && await Status(HttpMethod.Put, "/StampIT/versions/version.txt", null, "1.2.0"u8.ToArray()) == HttpStatusCode.OK
+                && await Status(HttpMethod.Put, "/StampIT/versions/StampIt-Setup-1.2.0.exe", null, png) == HttpStatusCode.OK && await Status(HttpMethod.Put, "/StampIT/versions/other.bin", null, png) == HttpStatusCode.Unauthorized
+                && await Status(HttpMethod.Put, "/StampIT/versions/other.bin", Read, png) == HttpStatusCode.Forbidden && await Status(HttpMethod.Put, "/StampIT/versions/other.bin", Admin, png) == HttpStatusCode.OK
+                && Directory.Exists(Path.Combine(root, "update", "StampIT", "versions")) && Directory.Exists(Path.Combine(root, "update", "StampIT", "stamps")),
+                "StampIT: the folders versions and stamps are served without a token; a stamp is uploaded without a token, version.txt and the installer are uploaded without a token too, any other file only with the Admin token");
+            var listing = await http.GetStringAsync("/StampIT/stamps/");
+            check(listing.Contains($"href=\"{stampId}.json\"") && listing.Contains($"href=\"{stampId}.png\"") && await http.GetStringAsync("/StampIT/versions/version.txt") == "1.2.0" && (await http.GetByteArrayAsync($"/StampIT/stamps/{stampId}.png")).SequenceEqual(png),
+                "StampIT: the listing of the stamps has the links the client reads and the files download back unchanged");
+            check(await Status(HttpMethod.Delete, $"/StampIT/stamps/{stampId}.png", null) == HttpStatusCode.Unauthorized && await Status(HttpMethod.Delete, $"/StampIT/stamps/{stampId}.png", Write) == HttpStatusCode.Forbidden
+                && await Status(HttpMethod.Delete, $"/StampIT/stamps/{stampId}.png", Admin) == HttpStatusCode.NoContent && await Status(HttpMethod.Get, $"/StampIT/stamps/{stampId}.png", null) == HttpStatusCode.NotFound
+                && await Status(HttpMethod.Put, $"/StampIT/stamps/{new string('b', 32)}.png", null, new byte[(5 << 20) + 1]) == HttpStatusCode.RequestEntityTooLarge,
+                "StampIT: deleting needs the Admin token and a stamp above 5 MB is refused");
+
             var zip = new byte[] { 80, 75, 3, 4, 1, 2, 3, 4 };
             check(await Status(HttpMethod.Put, "/proposals/ESP_PROP-0001.zip", Read, zip) == HttpStatusCode.Forbidden
                 && await Status(HttpMethod.Put, "/proposals/ESP_PROP-0001.zip", Write, zip) == HttpStatusCode.OK

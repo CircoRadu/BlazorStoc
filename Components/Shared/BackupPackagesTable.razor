@@ -4,6 +4,7 @@
 @inject IDatabaseRestoreService RestoreService
 @inject INasBackupSettingsRepository NasSettings
 @inject INasBackupCopier Copier
+@inject IBackupLockService LockService
 @inject IAccessControl Access
 @inject NavigationManager Navigation
 @inject ILogger<BackupPackagesTable> Logger
@@ -14,7 +15,7 @@
 <section class="metrics" aria-label="Rezumat pachete">
     <article><span>Total pachete</span><strong>@(loaded ? rows.Count.ToString() : "—")</strong><small>Pe server și pe NAS</small><i>▤</i></article>
     <article><span>Spațiu ocupat pe server</span><strong>@(loaded ? FormatSize(rows.Where(row => row.OnLocal).Sum(row => row.SizeBytes)) : "—")</strong><small>Numai pachetele locale</small><i>◆</i></article>
-    <article><span>Preluare inventar</span><strong>@(loaded ? rows.Count(row => row.Kind == BackupKind.InventoryPickup).ToString() : "—")</strong><small>Pot fi șterse de pe server</small><i>◇</i></article>
+    <article><span>Preluare inventar</span><strong>@(loaded ? rows.Count(row => row.Kind == BackupKind.InventoryPickup).ToString() : "—")</strong><small>Pot fi șterse de pe server, dacă nu sunt blocate</small><i>◇</i></article>
     <article><span>Programate și la cerere</span><strong>@(loaded ? rows.Count(row => row.Kind is BackupKind.Scheduled or BackupKind.Manual).ToString() : "—")</strong><small>Nu pot fi șterse din aplicație</small><i class="amber">⚿</i></article>
     <article><span>Pre-restaurare și pre-actualizare</span><strong>@(loaded ? rows.Count(row => row.Kind is BackupKind.PreRestore or BackupKind.PreUpdate).ToString() : "—")</strong><small>Nu pot fi șterse din aplicație</small><i class="amber">⚿</i></article>
     @if (nasEnabled)
@@ -82,6 +83,11 @@
                                 {
                                     <button type="button" class="row-icon nas" disabled="@Busy" aria-label="@($"Copiază {row.FileName} pe NAS")" title="@($"Copiază {row.FileName} pe NAS")" @onclick="() => CopyToNasAsync(row)"></button>
                                 }
+                                @if (row.HasLock)
+                                {
+                                    <button type="button" class="@LockClass(row)" aria-pressed="@(row.ManualLock ? "true" : "false")" disabled="@Busy"
+                                            aria-label="@LockLabel(row)" title="@LockLabel(row)" @onclick="() => ToggleLockAsync(row)"></button>
+                                }
                                 @if (row.CanDelete)
                                 {
                                     <button class="row-icon delete" aria-label="@($"Șterge {row.FileName}")" disabled="@(deleting is not null || Busy)" @onclick="() => RequestDelete(row)" title="@($"Șterge {row.FileName}")"></button>
@@ -117,6 +123,7 @@
     private IReadOnlyList<NasShareFile>? share;
     private IReadOnlyList<BackupCatalogRow> rows = [];
     private BackupCatalogRow? deleting;
+    private IReadOnlySet<string> manualLocks = new HashSet<string>();
     private string? selectedName, error, notice, nasNote, deleteError, restoreError, restoreProgressMessage, busyText;
     private bool loading = true, loaded, nasEnabled, nasRead, nasLoading, noticeOk, deleteBusy, showRestorePopup, restoring, working;
     private bool Busy => working || restoring;
@@ -136,6 +143,7 @@
             if (!await Access.HasAsync("setari-backup.view", lifetime.Token)) { error = "Nu ai dreptul să vezi copiile de siguranță."; return; }
             nasEnabled = (await NasSettings.GetAsync(lifetime.Token)).CopyEnabled;
             local = await BackupService.ListPackagesAsync(lifetime.Token);
+            manualLocks = await LockService.ListLockedAsync(lifetime.Token);
             Rebuild();
             loaded = true;
         }
@@ -169,9 +177,25 @@
 
     private void Rebuild()
     {
-        rows = BackupCatalog.Merge(local, share);
+        rows = BackupCatalog.Merge(local, share, manualLocks);
         if (selectedName is not null && rows.All(row => row.FileName != selectedName)) selectedName = null;
     }
+
+    private static string LockClass(BackupCatalogRow row) => row.Locked ? (row.AutoLock && !row.ManualLock ? "row-icon lock auto" : "row-icon lock") : "row-icon unlock";
+
+    private static string LockLabel(BackupCatalogRow row) =>
+        row.ManualLock && row.AutoLock ? $"{row.FileName}: blocat manual și automat (printre cele mai noi 4). Apasă pentru a scoate blocarea manuală; rămâne blocat automat"
+        : row.ManualLock ? $"{row.FileName}: blocat manual, nu se șterge. Apasă pentru a-l debloca"
+        : row.AutoLock ? $"{row.FileName}: blocat automat (printre cele mai noi 4). Apasă pentru a-l bloca și manual, ca să rămână blocat și după ce iese din cele mai noi 4"
+        : $"{row.FileName}: deblocat. Apasă pentru a-l bloca, ca să nu se șteargă automat";
+
+    private Task ToggleLockAsync(BackupCatalogRow row) => RunAsync("Se schimbă blocarea…", async () =>
+    {
+        await LockService.SetLockedAsync(row.FileName, !row.ManualLock, lifetime.Token);
+        manualLocks = await LockService.ListLockedAsync(lifetime.Token);
+        Rebuild();
+        noticeOk = true; notice = row.ManualLock ? $"Pachetul {row.FileName} nu mai este blocat manual." : $"Pachetul {row.FileName} a fost blocat manual.";
+    });
 
     private string LocationText(BackupCatalogRow row) =>
         !nasRead ? (row.OnLocal ? "Server" : "—")

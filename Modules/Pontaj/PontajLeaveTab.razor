@@ -1,0 +1,107 @@
+@namespace BlazorStoc.Components.Pages
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+<div class="filters"><label>An<select id="pontaj-leave-year" aria-label="Anul concediului" value="@year" @onchange="YearChangedAsync">@foreach (var option in Years) { <option value="@option">@option</option> }</select></label></div>
+
+@if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă concediul</h3></div> }
+else if (summary is null) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există date de concediu</h3><p>Angajatul nu a fost angajat în anul ales.</p></div> }
+else
+{
+    <section class="catalog" id="pontaj-leave-summary">
+        <div class="catalog-heading"><h2>Concediu de odihnă @year</h2></div>
+        <div class="table-scroll"><table class="pontaj-leave-table"><tbody>
+            <tr><th scope="row">Drept pe an @(summary.Entitlement != summary.AnnualEntitlement ? "(proporțional cu perioada angajării)" : "")</th><td class="number" id="pontaj-leave-entitlement">@Days(summary.Entitlement) @(summary.Entitlement != summary.AnnualEntitlement ? $"din {Days(summary.AnnualEntitlement)}" : "")</td></tr>
+            <tr><th scope="row">Reportate din @summary.CarriedFromYear@(summary.CarriedManual ? " (introduse manual)" : "")</th><td class="number" id="pontaj-leave-carried">@Days(summary.Carried)</td></tr>
+            <tr><th scope="row">Câștigate prin muncă în weekend sau sărbători legale</th><td class="number" id="pontaj-leave-earned">@Days(summary.Earned)</td></tr>
+            <tr class="total"><th scope="row">Total disponibil</th><td class="number" id="pontaj-leave-total">@Days(summary.Total)</td></tr>
+            <tr><th scope="row">Efectuate (din pontaj)</th><td class="number" id="pontaj-leave-used-pontaj">@Days(summary.PontajUsed)</td></tr>
+            <tr><th scope="row">Efectuate (introduse manual)</th><td class="number" id="pontaj-leave-used-manual">@Days(summary.ManualUsed)</td></tr>
+            <tr class="total"><th scope="row">Rămase</th><td class="number"><strong id="pontaj-leave-remaining" class="@(summary.Remaining < 0 ? "pontaj-balance-neg" : "pontaj-balance-pos")">@Days(summary.Remaining)</strong>
+                @if (summary.Carried > 0) { <small class="muted">din care @Days(summary.CarriedRemaining) reportate din @summary.CarriedFromYear</small> }</td></tr>
+        </tbody></table></div>
+        <div class="catalog-body"><p class="muted">Rămase = drept pe an + reportate + câștigate − efectuate. Zilele reportate se folosesc primele și nu trec mai departe de anul următor.@if (!summary.HasRow) { <span> Zilele de concediu pe an nu sunt stabilite pentru acest an: completează-le în Nomenclatoare → Angajați.</span> }</p></div>
+    </section>
+
+    <section class="catalog" id="pontaj-leave-intervals">
+        <div class="catalog-heading"><h2>Concedii efectuate <span class="count-badge">@summary.Intervals.Count</span></h2></div>
+        @if (summary.Intervals.Count == 0) { <div class="catalog-body"><p class="muted">Nu există zile de concediu pontate în @year@(summary.ManualUsed > 0 ? $"; la total se adaugă {Days(summary.ManualUsed)} zile introduse manual" : "").</p></div> }
+        else
+        {
+            <Paged Items="summary.Intervals" Id="pontaj-leave-intervals-size" Context="rows">
+                <div class="table-scroll"><table><thead><tr><th>PERIOADĂ</th><th class="number">ZILE</th></tr></thead><tbody>
+                @foreach (var interval in rows) { <tr @key="interval.From"><td>@interval.Text</td><td class="number">@interval.Days @(interval.Days == 1 ? "zi" : "zile")</td></tr> }
+                </tbody></table></div>
+            </Paged>
+        }
+    </section>
+
+    <section class="catalog" id="pontaj-leave-earned-days">
+        <div class="catalog-heading"><h2>Zile lucrate în weekend și sărbători legale <span class="count-badge">@summary.EarnedDays.Count</span></h2></div>
+        @if (summary.EarnedDays.Count == 0) { <div class="catalog-body"><p class="muted">Angajatul nu are zile lucrate în weekend sau în sărbători legale în @year.</p></div> }
+        else
+        {
+            <Paged Items="summary.EarnedDays" Id="pontaj-leave-earned-size" Context="rows">
+                <div class="table-scroll"><table><thead><tr><th>DATA</th><th>MOTIV</th><th class="number">ORE LUCRATE</th><th>EFECT</th><th>COMPENSATĂ CU ZI DE CONCEDIU</th></tr></thead><tbody>
+                @foreach (var item in rows)
+                {
+                    <tr @key="item.Date">
+                        <td>@Date(item.Date)</td><td>@item.Reason</td><td class="number">@Hours(item.Hours) h</td>
+                        <td>@(item.UsedForRecovery ? "Folosită la recuperarea unei zile" : item.Excluded ? "Plătită, nu dă zi de concediu" : "+1 zi de concediu")</td>
+                        <td><ToggleSwitch Compact="true" Value="@(!item.Excluded && !item.UsedForRecovery)" Disabled="@(Busy || !CanEdit || item.UsedForRecovery)" AriaLabel="@($"Compensată cu zi de concediu: {Date(item.Date)}")" ValueChanged="value => IncludeAsync(item, value)" /></td>
+                    </tr>
+                }
+                </tbody></table></div>
+            </Paged>
+        }
+    </section>
+
+    @if (year == DateTime.Today.Year && CanEdit)
+    {
+        <section class="catalog" id="pontaj-leave-manual">
+            <div class="catalog-heading"><h2>Valori introduse manual (anul în curs)</h2></div>
+            <div class="catalog-body">
+                <p class="muted">Pentru luni care nu sunt pontate în aplicație. Valorile se pornesc de la 0 în fiecare an nou. Dacă pontezi ulterior lunile respective, scade valoarea efectuată ca să nu fie numărate de două ori.</p>
+                <div class="pontaj-form">
+                    <label>Zile de concediu efectuate înainte de pontajul în aplicație<input id="pontaj-leave-manual-used" type="number" step="0.5" min="0" max="60" @bind="manualUsed" aria-label="Zile efectuate introduse manual" /></label>
+                    <label>Zile reportate din @(year - 1) (gol = calculate din aplicație)<input id="pontaj-leave-manual-carry" type="number" step="0.5" min="0" max="60" @bind="manualCarry" aria-label="Zile reportate introduse manual" /></label>
+                </div>
+                <div class="editor-actions"><button class="primary" id="pontaj-leave-manual-save" disabled="@Busy" @onclick="SaveManualAsync">Salvează</button></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public int EmployeeId { get; set; }
+
+    private PontajLeaveSummary? summary;
+    private int year = DateTime.Today.Year;
+    private decimal manualUsed;
+    private decimal? manualCarry;
+
+    private IEnumerable<int> Years => Enumerable.Range(DateTime.Today.Year - 4, 6).Reverse();
+    private static string Days(decimal value) => PontajLeaveRules.DaysText(value);
+
+    protected override async Task LoadAsync()
+    {
+        summary = (await Repository.GetLeaveAsync(year, EmployeeId)).FirstOrDefault();
+        manualUsed = PontajLeaveRules.Plain(summary?.ManualUsed ?? 0m);
+        manualCarry = summary is { CarriedManual: true } ? PontajLeaveRules.Plain(summary.Carried) : null;
+    }
+
+    private async Task YearChangedAsync(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var selected)) year = selected;
+        await RunAsync(LoadAsync);
+    }
+
+    private Task IncludeAsync(PontajEarnedDay item, bool counts) =>
+        RunAsync(() => Repository.SetLeaveExcludedAsync(EmployeeId, item.Date, !counts), counts ? "Ziua dă o zi de concediu." : "Ziua este plătită și nu mai dă zi de concediu.", reload: true);
+
+    private Task SaveManualAsync() =>
+        RunAsync(() => Repository.SaveLeaveManualAsync(EmployeeId, year, manualUsed, manualCarry), "Valorile introduse manual au fost salvate.", reload: true);
+}

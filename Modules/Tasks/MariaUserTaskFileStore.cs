@@ -55,6 +55,7 @@ public sealed class MariaUserTaskFileStore(IConfiguration configuration, IAccess
                 await using var connection = await OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
                 await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken).ConfigureAwait(false);
                 EntityFile saved; string title; string beneficiaryName; bool takenOver = false; int beneficiaryId;
+                string? copyStoredName = null;
                 try
                 {
                     await using (var lookup = Command(connection, transaction, """
@@ -78,6 +79,22 @@ public sealed class MariaUserTaskFileStore(IConfiguration configuration, IAccess
                     try { await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false); }
                     catch (MySqlException exception) when (exception.ErrorCode == MySqlErrorCode.DuplicateKeyEntry) { throw EntityFileRules.Duplicate(); }
                     saved = new(checked((int)insert.LastInsertedId), OwnerKind, taskId, displayName, storedName, contentType, content.LongLength, hash, author, uploaded);
+                    // PROP-0055: the file also goes to "Fișiere beneficiar" as a free file with its own copy on disk, so it stays there when the task (and its files) is deleted.
+                    // Skipped (the task file is still saved) when the beneficiary already has the same file or the limit of free files.
+                    await using (var freeCount = Command(connection, transaction, "SELECT COUNT(*) FROM entity_files WHERE owner_kind='beneficiary' AND owner_id=@b", ("@b", beneficiaryId)))
+                    await using (var freeExists = Command(connection, transaction, "SELECT COUNT(*) FROM entity_files WHERE owner_kind='beneficiary' AND owner_id=@b AND sha256=@h", ("@b", beneficiaryId), ("@h", hash)))
+                        if (Convert.ToInt32(await freeCount.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) < EntityFileRules.MaximumPerOwner
+                            && Convert.ToInt32(await freeExists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 0)
+                        {
+                            copyStoredName = ProjectFileRules.NewStoredName(Path.GetExtension(displayName));
+                            await File.WriteAllBytesAsync(Resolve(copyStoredName), content, cancellationToken).ConfigureAwait(false);
+                            await using var copyInsert = Command(connection, transaction, """
+                                INSERT INTO entity_files (owner_kind, owner_id, relative_path, original_name, content_type, byte_length, sha256, uploaded_by, uploaded_utc)
+                                VALUES ('beneficiary', @owner, @path, @name, @type, @length, @hash, @author, @uploaded)
+                                """, ("@owner", beneficiaryId), ("@path", copyStoredName), ("@name", displayName), ("@type", contentType), ("@length", content.LongLength), ("@hash", hash),
+                                ("@author", author), ("@uploaded", MariaTimeText.Format(uploaded)));
+                            await copyInsert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                        }
                     // The user who adds a file to their task takes it over too.
                     if (userId is { } id) takenOver = await MariaUserTaskRepository.TakeOverAsync(connection, transaction, taskId, id, author, cancellationToken).ConfigureAwait(false);
                     await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -85,6 +102,7 @@ public sealed class MariaUserTaskFileStore(IConfiguration configuration, IAccess
                 catch
                 {
                     await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+                    if (copyStoredName is not null && File.Exists(Resolve(copyStoredName))) File.Delete(Resolve(copyStoredName));
                     throw;
                 }
                 var target = $"#{taskId} · {title} · {beneficiaryName}";
@@ -133,8 +151,13 @@ public sealed class MariaUserTaskFileStore(IConfiguration configuration, IAccess
             await using var delete = Command(connection, "DELETE FROM entity_files WHERE id=@id AND owner_kind='task'", ("@id", fileId));
             if (await delete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new UserTaskOperationException("Fișierul a fost șters deja. Actualizează pagina.");
-            var path = Resolve(file.StoredName);
-            if (File.Exists(path)) File.Delete(path);
+            // A file copied to the beneficiary by migration 105 is shared on disk: it goes away only with its last row.
+            await using var shared = Command(connection, "SELECT COUNT(*) FROM entity_files WHERE relative_path=@path", ("@path", file.StoredName));
+            if (Convert.ToInt32(await shared.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 0)
+            {
+                var path = Resolve(file.StoredName);
+                if (File.Exists(path)) File.Delete(path);
+            }
         }
         finally { gate.Release(); }
         await AuditRecorder.RecordActionAsync(auditTrail, accessControl, AuditEntities.UserTask, AuditActions.DeleteUserTaskFile, file.OwnerId.ToString(CultureInfo.InvariantCulture),

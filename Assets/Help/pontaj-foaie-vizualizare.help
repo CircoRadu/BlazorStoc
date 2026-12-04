@@ -1,0 +1,14 @@
+# Vizualizarea unei foi de pontaj
+Cautare: pontaj foaie vizualizare previzualizare pdf
+
+Fereastra în care vezi o foaie generată, exact așa cum se imprimă.
+
+## Elemente
+### Fereastra
+- Foaia | previzualizare | Foaia în PDF: firma, numărul și numele angajatului, luna și tabelul cu zilele (zilele libere în galben), cu orele și semnăturile libere pentru scris de mână.
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum verific o foaie înainte de imprimare
+1. Apasă iconița de vizualizare de pe rândul foii.
+2. Verifică numele, luna și zilele libere.
+3. Închide fereastra; imprimă sau descarcă foaia din tabel.

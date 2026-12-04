@@ -97,6 +97,8 @@ internal static class ServiceRegistration
         services.AddScoped<IProductRepository, MariaProductRepository>();
         services.AddScoped<ISubcategoryTree>(provider => (MariaProductRepository)provider.GetRequiredService<IProductRepository>());
         services.AddScoped<ICatalogSettings, MariaCatalogSettings>();
+        services.AddScoped<ICompanySettings, MariaCompanySettings>();
+        services.AddScoped<BrandName>();
         services.AddScoped<IProductParameterRepository, MariaProductParameterRepository>();
         services.AddScoped<IProductTagRepository, MariaProductTagRepository>();
         services.AddScoped<IDefinitionRelocation, MariaDefinitionRelocation>();
@@ -133,6 +135,9 @@ internal static class ServiceRegistration
         // The modules the administrator stopped by hand (module_state) stay stopped after a restart; the switch itself is ModuleControl (Setari -> Module).
         services.AddSingleton<IModuleStateStore, MariaModuleStateStore>();
         services.AddHostedService<ModuleStateRestorer>();
+        services.AddSingleton<IModuleTestViewStore, MariaModuleTestViewStore>();
+        services.AddHostedService<ModuleTestViewRestorer>();
+        services.AddScoped<ModuleTestViewControl>();
         services.AddScoped<ModuleControl>();
         registry.Add(new OcrModule(), services, configuration);
         registry.Add(new BackupModule(), services, configuration);
@@ -149,7 +154,6 @@ internal static class ServiceRegistration
         registry.Add(new MaintenanceModule(), services, configuration);
         registry.Add(new RiskAnalysesModule(), services, configuration);
         registry.Add(new ElcomturModule(), services, configuration);
-        registry.Add(new BlazorStoc.Modules.EspImport.EspImportModule(), services, configuration);
         registry.Add(new JournalModule(), services, configuration);
         registry.Add(new ProjectObservationsModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.BugReports.BugReportsModule(), services, configuration);
@@ -157,6 +161,7 @@ internal static class ServiceRegistration
         registry.Add(new BlazorStoc.Modules.Tasks.TasksModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.PackageServer.PackageServerModule(), services, configuration);
         registry.Add(new BlazorStoc.Modules.Announcements.AnnouncementsModule(), services, configuration);
+        registry.Add(new BlazorStoc.Modules.Pontaj.PontajModule(), services, configuration);
         return services;
     }
 
@@ -208,6 +213,7 @@ internal static class ServiceRegistration
         services.AddScoped<IBackupSettingsRepository, MariaBackupSettingsStore>();
         services.AddScoped<IBackupDownloadService, BackupDownloadService>();
         services.AddScoped<IBackupRetentionService, BackupRetentionService>();
+        services.AddScoped<IBackupLockService, BackupLockService>();
         services.AddHostedService<BackupScheduler>();
         return services;
     }

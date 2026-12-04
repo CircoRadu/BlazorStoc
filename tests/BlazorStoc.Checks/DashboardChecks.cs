@@ -9,6 +9,13 @@ public static class DashboardChecks
     {
         Console.WriteLine("=== Dashboard ===");
         var keys = MenuCatalog.Entries.Take(8).Select(entry => entry.Key).ToArray();
+        // The page of a section (PROP-0056): every group of the menu with several children has one, so a new group cannot be added without its dashboard page. Setari has its own tabs page.
+        var withChildren = MenuCatalog.Entries.Where(entry => entry.Kind == MenuEntryKind.Menu).GroupBy(entry => entry.Group).Where(group => group.Count() > 1 && group.Key != "Setări").Select(group => group.Key);
+        check(withChildren.All(group => SectionPages.All.Any(section => section.Title == group && section.Children.Count > 1)), "Section pages: every group of the menu with several children has a section page with a tile for each");
+        check(SectionPages.All.Select(section => section.Slug).Distinct().Count() == SectionPages.All.Count && SectionPages.All.All(section => section.Children.Select(child => child.Href).Distinct().Count() == section.Children.Count && section.Children.All(child => child.Href.StartsWith('/') && child.Permission.Length > 0)),
+            "Section pages: slugs are unique and every child has a distinct link and a permission");
+        check(SectionPages.SlugOf("/sectiune/Pontaj") == "pontaj" && SectionPages.SlugOf("/sectiune/necunoscut") == "" && SectionPages.SlugOf("/pontaj") == "" && SectionPages.Find("produse")!.Href == "/sectiune/produse" && Breadcrumbs.For("/sectiune/inventar").Single().Label == "Inventar",
+            "Section pages: the path /sectiune/{slug} finds its section, keeps its menu entry open and has its own route trail");
 
         // A page saved before the zones is one zone named Dashboard with its tiles per row, rows and tiles where they were.
         var legacy = DashboardLayout.From(new DashboardState(3, [new DashboardTile(keys[0], 0, 0), new DashboardTile(keys[1], 0, 2), new DashboardTile(keys[2], 2, 1)], [new DashboardRow(1, DashboardRow.Label, "Titlu", "#112233")]));

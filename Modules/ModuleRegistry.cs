@@ -111,6 +111,7 @@ public sealed class ModuleRegistry(TimeProvider? clock = null)
     public bool Add(IModule module, IServiceCollection services, IConfiguration configuration)
     {
         var entry = new Entry(module);
+        BlazorStoc.Services.TestView.Mark(module.Id, module.TestView);
         // A module is registered in a scratch collection first: a module that fails halfway leaves none of its services behind.
         var scratch = new ServiceCollection();
         // Modules:<id>:Enabled = false switches a module off from the configuration (its services are not registered at all).
@@ -315,6 +316,12 @@ public sealed class ModuleRegistry(TimeProvider? clock = null)
     }
 
     public bool IsAvailable(string moduleId) => StatusOf(moduleId) != ModuleStatus.Disabled;
+
+    /// <summary>The module is in test view (visible only to the developers (accounts marked as developer)).</summary>
+    public bool IsTestView(string moduleId)
+    {
+        lock (gate) return entries.ContainsKey(moduleId) && BlazorStoc.Services.TestView.IsTestView(moduleId);
+    }
 
     /// <summary>The menu entries of the modules that are available now, in registration order.</summary>
     public IReadOnlyList<ModuleNavItem> NavItems()

@@ -1,0 +1,80 @@
+@page "/sectiune/{Slug}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using BlazorStoc.Services
+@inject BlazorStoc.Modules.ModuleRegistry Modules
+@inject AuthenticationStateProvider AuthState
+@inject IAuthorizationService Authorization
+@inject NavigationManager Navigation
+<PageBoundary>
+
+@if (current is null)
+{
+    <PageTitle>Secțiune negăsită · BlazorStoc</PageTitle>
+    <div class="page-heading"><div><h1>Secțiune negăsită</h1><p class="muted">Această secțiune nu există.</p></div></div>
+}
+else if (ready)
+{
+    <PageTitle>@current.Title · BlazorStoc</PageTitle>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">SPAȚIU DE LUCRU</p>
+            <h1 id="section-title">@current.Title</h1>
+            <p class="muted">Alege operațiunea pe care o dorești.</p>
+        </div>
+    </div>
+    @if (allowed.Count == 0)
+    {
+        <p class="muted" data-empty-section>Nu ai acces la nicio operațiune din această secțiune.</p>
+    }
+    else
+    {
+        <DashboardSurface Label="@current.Title" Class="section-zone">
+        <section class="main-menu-grid dash-row" data-section-tiles style="grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dash-tw,240px)),1fr))">
+            @foreach (var child in allowed)
+            {
+                var text = $"Deschide {child.Title}.";
+                @if (child.ModuleId.Length == 0)
+                {
+                    <a @key="child.Href" href="@child.Href" class="dash-tile"><div class="dash-tile-head"><span class="main-menu-icon" aria-hidden="true">@child.Icon</span><span class="dash-tile-category">@current.Title</span></div><div class="dash-tile-body"><h2>@child.Title</h2><p>@text</p></div></a>
+                }
+                else
+                {
+                    <ModuleTile @key="child.Href" ModuleId="@child.ModuleId" Policy="@child.Policy" Href="@child.Href" Icon="@child.Icon" Title="@child.Title" Category="@current.Title" Description="@text" />
+                }
+            }
+        </section></DashboardSurface>
+    }
+}
+
+</PageBoundary>
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    private SectionPage? current;
+    private List<SectionChild> allowed = [];
+    private bool ready;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ready = false;
+        current = SectionPages.Find(Slug);
+        if (current is null) return;
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        allowed = [];
+        foreach (var child in current.Children)
+        {
+            var visible = child.AdminOnly ? user.IsInRole(AccessRoles.Administrator) : (await Authorization.AuthorizeAsync(user, null, child.Policy)).Succeeded;
+            if (visible) allowed.Add(child);
+        }
+        // A section with a single operation open to the user goes straight to it: a page with one tile would only be a step in the way.
+        if (allowed.Count == 1 && (allowed[0].ModuleId.Length == 0 || Modules.IsAvailable(allowed[0].ModuleId)))
+        {
+            Navigation.NavigateTo(allowed[0].Href, replace: true);
+            return;
+        }
+        ready = true;
+    }
+}

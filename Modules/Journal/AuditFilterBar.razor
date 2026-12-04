@@ -6,16 +6,8 @@
    Changed(false) by every other change. Date filters are the page's own: it passes the chip text and the removal callback. *@
 <div class="filters audit-filters">
     <label class="search-box"><span>⌕</span><input aria-label="Caută în jurnal" placeholder="Utilizator, țintă, detalii sau motiv…" @bind="Values.Query" @bind:event="oninput" @bind:after="TextChangedAsync" /></label>
-    <label><span class="sr-only">Tip înregistrare</span>
-        <select @bind="Values.Entity" @bind:after="SelectChangedAsync">
-            <option value="">Toate tipurile</option>
-            @foreach (var option in AuditFilterOptions.Entities) { <option value="@option.Value">@option.Label</option> }
-        </select></label>
-    <label><span class="sr-only">Operație</span>
-        <select @bind="Values.Action" @bind:after="SelectChangedAsync">
-            <option value="">Toate operațiile</option>
-            @foreach (var option in AuditFilterOptions.Actions) { <option value="@option.Value">@option.Label</option> }
-        </select></label>
+    <div class="audit-filter-select"><SearchableSelect Id="audit-filter-entity" Label="Tip înregistrare" Placeholder="Toate tipurile" EmptyText="Niciun tip găsit." Options="EntityOptions" SelectedId="EntityId" SelectedIdChanged="EntityChangedAsync" /></div>
+    <div class="audit-filter-select"><SearchableSelect Id="audit-filter-action" Label="Operație" Placeholder="Toate operațiile" EmptyText="Nicio operație găsită." Options="ActionOptions" SelectedId="ActionId" SelectedIdChanged="ActionChangedAsync" /></div>
     @ChildContent
 </div>
 @if (Values.Any || DateChip is not null)
@@ -38,6 +30,22 @@
     [Parameter] public EventCallback DateRemoved { get; set; }
     [Parameter] public EventCallback Cleared { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // The type and the operation are fields with search as you type: the options are the same lists as before (AuditFilterOptions), numbered by their place.
+    private static readonly IReadOnlyList<SelectOption> EntityOptions = [.. AuditFilterOptions.Entities.Select((option, index) => new SelectOption(index + 1, option.Label, option.Value))];
+    private static readonly IReadOnlyList<SelectOption> ActionOptions = [.. AuditFilterOptions.Actions.Select((option, index) => new SelectOption(index + 1, option.Label, option.Value))];
+
+    private static int? IndexOf(IReadOnlyList<(string Value, string Label)> list, string value)
+    {
+        for (var index = 0; index < list.Count; index++) if (list[index].Value == value) return index + 1;
+        return null;
+    }
+
+    private int? EntityId => Values.Entity.Length == 0 ? null : IndexOf(AuditFilterOptions.Entities, Values.Entity);
+    private int? ActionId => Values.Action.Length == 0 ? null : IndexOf(AuditFilterOptions.Actions, Values.Action);
+
+    private Task EntityChangedAsync(int? id) { Values.Entity = id is { } index && index >= 1 && index <= AuditFilterOptions.Entities.Count ? AuditFilterOptions.Entities[index - 1].Value : ""; return SelectChangedAsync(); }
+    private Task ActionChangedAsync(int? id) { Values.Action = id is { } index && index >= 1 && index <= AuditFilterOptions.Actions.Count ? AuditFilterOptions.Actions[index - 1].Value : ""; return SelectChangedAsync(); }
 
     private Task TextChangedAsync() => Changed.InvokeAsync(true);
     private Task SelectChangedAsync() => Changed.InvokeAsync(false);

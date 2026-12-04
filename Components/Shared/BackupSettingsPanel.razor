@@ -47,7 +47,13 @@
                 <ToggleSwitch Class="anaf-check" @bind-Value="retentionEnabled" OnText="Activ" OffText="Inactiv">Ștergere automată</ToggleSwitch>
                 <label>Se șterg pachetele mai vechi de (zile)<input id="backup-retention-days" type="number" min="@BackupSettingsRules.MinRetentionDays" max="@BackupSettingsRules.MaxRetentionDays" @bind="retentionDays" /></label>
             </div>
-            <p class="muted"><small>Se aplică tuturor tipurilor de pachete (preluare inventar, programat, la cerere și copiile de siguranță dinaintea restaurărilor). Ultimele @BackupSettingsRules.KeepNewest pachete se păstrează oricând. La salvarea unui prag nou ștergerea rulează imediat, după confirmarea listei. Cu „Copiere pe NAS” Activ, un pachet se șterge de pe server numai dacă are o copie pe NAS; pe NAS nu se șterge nimic din aplicație (pachetele de acolo se șterg manual).</small></p>
+            <p class="muted"><small>Se aplică tuturor tipurilor de pachete (preluare inventar, programat, la cerere și copiile de siguranță dinaintea restaurărilor). Ultimele @BackupSettingsRules.KeepNewest pachete se păstrează oricând. La salvarea unui prag nou ștergerea rulează imediat, după confirmarea listei. Cu „Copiere pe NAS” Activ, un pachet se șterge de pe server numai dacă are o copie pe NAS; pachetele de pe NAS se șterg după pragul lor, de mai jos.</small></p>
+            <h3>Ștergere pachete vechi de pe NAS</h3>
+            <div class="anaf-grid">
+                <ToggleSwitch Class="anaf-check" @bind-Value="nasRetentionEnabled" OnText="Activ" OffText="Inactiv">Ștergere automată de pe NAS</ToggleSwitch>
+                <label>Se șterg pachetele de pe NAS mai vechi de (zile)<input id="backup-nas-retention-days" type="number" min="@NasRetentionMin" max="@BackupSettingsRules.MaxRetentionDays" @bind="nasRetentionDays" /></label>
+            </div>
+            <p class="muted"><small>Pragul NAS-ului poate fi diferit de cel al serverului, dar nu mai mic (minim @NasRetentionMin zile). Ultimele @BackupSettingsRules.KeepNewest pachete de pe NAS se păstrează oricând. Se aplică numai cu „Copiere pe NAS” Activ; oprită implicit.</small></p>
         }
         @if (Section == TimeSection)
         {
@@ -122,14 +128,27 @@
 @if (pendingRemoval is not null)
 {
     <AppDialog PanelClass="delete-confirmation-dialog" LabelledBy="retention-confirm-title" OnClose="CancelRemoval">
-            <h2 id="retention-confirm-title">Ștergi @pendingRemoval.Count @(pendingRemoval.Count == 1 ? "pachet vechi" : "pachete vechi") de pe server?</h2>
-            <p>Cu pragul de @retentionDays zile, salvarea șterge acum pachetele de mai jos (toate tipurile, inclusiv copiile de siguranță dinaintea restaurărilor). Ultimele @BackupSettingsRules.KeepNewest pachete se păstrează oricum.</p>
-            <ul class="retention-list">
-                @foreach (var package in pendingRemoval)
-                {
-                    <li><strong>@package.FileName</strong> <small>@package.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @BackupRules.KindLabel(package.Kind)</small></li>
-                }
-            </ul>
+            <h2 id="retention-confirm-title">Ștergi @(pendingRemoval.Count + pendingNasRemoval.Count) @(pendingRemoval.Count + pendingNasRemoval.Count == 1 ? "pachet vechi" : "pachete vechi")?</h2>
+            @if (pendingRemoval.Count > 0)
+            {
+                <p>De pe server, cu pragul de @retentionDays zile (toate tipurile, inclusiv copiile de siguranță dinaintea restaurărilor). Ultimele @BackupSettingsRules.KeepNewest pachete se păstrează oricum.</p>
+                <ul class="retention-list">
+                    @foreach (var package in pendingRemoval)
+                    {
+                        <li><strong>@package.FileName</strong> <small>@package.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @BackupRules.KindLabel(package.Kind)</small></li>
+                    }
+                </ul>
+            }
+            @if (pendingNasRemoval.Count > 0)
+            {
+                <p>De pe NAS, cu pragul de @nasRetentionDays zile. Ultimele @BackupSettingsRules.KeepNewest pachete de pe NAS se păstrează oricum.</p>
+                <ul class="retention-list" id="retention-nas-list">
+                    @foreach (var row in pendingNasRemoval)
+                    {
+                        <li><strong>@row.FileName</strong> <small>@row.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @BackupRules.KindLabel(row.Kind)@(row.OnLocal ? " · rămâne și pe server" : "")</small></li>
+                    }
+                </ul>
+            }
             <p class="form-note">@(nasCopyNote)</p>
             <div class="editor-actions">
                 <button type="button" class="danger" disabled="@busy" @onclick="ConfirmRemovalAsync">@(busy ? "Se salvează…" : "Salvează și șterge")</button>
@@ -149,13 +168,17 @@
     private readonly bool[] ntpCustom = new bool[3];
     private readonly bool[] weekdays = [.. Enumerable.Repeat(true, 7)];
     private IReadOnlyList<TimeProbeEntry>? probe;
-    private int maxAgeDays = BackupAlertRules.BackupMaxAgeDays, retentionDays = BackupSettingsRules.DefaultRetentionDays;
+    private int maxAgeDays = BackupAlertRules.BackupMaxAgeDays, retentionDays = BackupSettingsRules.DefaultRetentionDays, nasRetentionDays = BackupSettingsRules.DefaultNasRetentionDays;
+    private bool nasRetentionEnabled;
+    // The threshold of the NAS is never lower than the one of the server (when that removal is on).
+    private int NasRetentionMin => retentionEnabled ? Math.Max(retentionDays, BackupSettingsRules.MinRetentionDays) : BackupSettingsRules.MinRetentionDays;
     private TimeOnly scheduleTime = new(2, 0);
     private BackupAlertState? alertState;
     private string? error, notice;
     private BackupSettings? saved;
     private IReadOnlyList<BackupPackage>? pendingRemoval;
-    private string nasCopyNote = "Fișierele se șterg definitiv de pe server și operațiile se înregistrează în jurnal. Pe NAS nu se șterge nimic.";
+    private IReadOnlyList<BackupCatalogRow> pendingNasRemoval = [];
+    private string nasCopyNote = "Fișierele se șterg definitiv și operațiile se înregistrează în jurnal. De pe NAS se șterge numai cu ștergerea de pe NAS activă.";
     private int tableVersion;
 
     protected override async Task OnInitializedAsync()
@@ -184,7 +207,7 @@
             ntpCustom[slot] = ntpServers[slot].Length > 0 && !BackupTimeRules.Suggested.Contains(ntpServers[slot], StringComparer.OrdinalIgnoreCase);
         }
         for (var day = 0; day < weekdays.Length; day++) weekdays[day] = (settings.ScheduleDays & (1 << day)) != 0;
-        scheduleEnabled = settings.ScheduleEnabled; maxAgeDays = settings.MaxAgeDays; retentionEnabled = settings.RetentionEnabled; retentionDays = settings.RetentionDays;
+        scheduleEnabled = settings.ScheduleEnabled; maxAgeDays = settings.MaxAgeDays; retentionEnabled = settings.RetentionEnabled; retentionDays = settings.RetentionDays; nasRetentionEnabled = settings.NasRetentionEnabled; nasRetentionDays = settings.NasRetentionDays;
         scheduleTime = NasBackupRules.TryParseTime(settings.ScheduleTime, out var time) ? time : new TimeOnly(2, 0);
     }
 
@@ -197,11 +220,12 @@
         {
             var input = await BuildInputAsync();
             if (BackupSettingsRules.Validate(input) is { } invalid) { error = invalid; return; }
-            var retentionChanged = Section != TimeSection && retentionEnabled && (saved is null || !saved.RetentionEnabled || saved.RetentionDays != retentionDays);
+            var retentionChanged = Section != TimeSection && ((retentionEnabled && (saved is null || !saved.RetentionEnabled || saved.RetentionDays != retentionDays))
+                || (nasRetentionEnabled && (saved is null || !saved.NasRetentionEnabled || saved.NasRetentionDays != nasRetentionDays)));
             if (retentionChanged)
             {
-                var preview = await Retention.PreviewAsync(retentionDays, lifetime.Token);
-                if (preview.Packages.Count > 0) { pendingRemoval = preview.Packages; return; }
+                var preview = await Retention.PreviewAsync(retentionEnabled ? retentionDays : 0, nasRetentionEnabled ? nasRetentionDays : 0, lifetime.Token);
+                if (preview.Packages.Count > 0 || preview.NasPackages is { Count: > 0 }) { pendingRemoval = preview.Packages; pendingNasRemoval = preview.NasPackages ?? []; return; }
                 if (preview.Note is not null) notice = preview.Note;
             }
             await PersistAsync(input, runRetention: retentionChanged);
@@ -219,15 +243,15 @@
         try
         {
             await PersistAsync(await BuildInputAsync(), runRetention: true);
-            pendingRemoval = null;
+            pendingRemoval = null; pendingNasRemoval = [];
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is NasBackupException or AccessDeniedException) { pendingRemoval = null; error = exception.Message; }
-        catch (Exception exception) { pendingRemoval = null; Logger.LogError("Backup settings saving failed ({ErrorType}).", exception.GetType().Name); error = "Setările nu au putut fi salvate. Reîncearcă."; }
+        catch (Exception exception) when (exception is NasBackupException or AccessDeniedException) { pendingRemoval = null; pendingNasRemoval = []; error = exception.Message; }
+        catch (Exception exception) { pendingRemoval = null; pendingNasRemoval = []; Logger.LogError("Backup settings saving failed ({ErrorType}).", exception.GetType().Name); error = "Setările nu au putut fi salvate. Reîncearcă."; }
         finally { busy = false; }
     }
 
-    private void CancelRemoval() { if (!busy) pendingRemoval = null; }
+    private void CancelRemoval() { if (busy) return; pendingRemoval = null; pendingNasRemoval = []; }
 
     // The two sections save only their own fields: the others are taken from what is stored now, so a stale page never overwrites them.
     private async Task<BackupSettingsInput> BuildInputAsync()
@@ -235,14 +259,14 @@
         var stored = await Settings.GetAsync(lifetime.Token);
         var own = CurrentInput();
         return Section == TimeSection
-            ? new(stored.ScheduleEnabled, stored.ScheduleTime, stored.MaxAgeDays, stored.RetentionEnabled, stored.RetentionDays, own.TimeCheckEnabled, own.NtpServers, stored.ScheduleDays)
+            ? new(stored.ScheduleEnabled, stored.ScheduleTime, stored.MaxAgeDays, stored.RetentionEnabled, stored.RetentionDays, own.TimeCheckEnabled, own.NtpServers, stored.ScheduleDays, stored.NasRetentionEnabled, stored.NasRetentionDays)
             : own with { TimeCheckEnabled = stored.TimeCheckEnabled, NtpServers = stored.NtpServers };
     }
 
     private BackupSettingsInput CurrentInput() =>
         new(scheduleEnabled, scheduleTime.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture), maxAgeDays, retentionEnabled, retentionDays,
             timeCheckEnabled, string.Join(", ", ntpServers.Select(host => host.Trim()).Where(host => host.Length > 0)),
-            Enumerable.Range(0, weekdays.Length).Where(day => weekdays[day]).Sum(day => 1 << day));
+            Enumerable.Range(0, weekdays.Length).Where(day => weekdays[day]).Sum(day => 1 << day), nasRetentionEnabled, nasRetentionDays);
 
     private void ChooseServer(int slot, string choice)
     {
@@ -279,8 +303,8 @@
         var run = runRetention ? await Retention.RunAsync(lifetime.Token) : new RetentionResult(0, null);
         var removed = run.Removed;
         if (run.Blocked is not null) notice = run.Blocked;
-        if (removed > 0) tableVersion++;
-        notice = (notice is null ? "" : notice + " ") + "Setările de backup au fost salvate." + (removed > 0 ? $" S-au șters {removed} {(removed == 1 ? "pachet vechi" : "pachete vechi")} de pe server." : "");
+        if (removed > 0 || run.NasRemoved > 0) tableVersion++;
+        notice = (notice is null ? "" : notice + " ") + "Setările de backup au fost salvate." + (removed > 0 ? $" S-au șters {removed} {(removed == 1 ? "pachet vechi" : "pachete vechi")} de pe server." : "") + (run.NasRemoved > 0 ? $" S-au șters {run.NasRemoved} {(run.NasRemoved == 1 ? "pachet vechi" : "pachete vechi")} de pe NAS." : "");
     }
 
     public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }

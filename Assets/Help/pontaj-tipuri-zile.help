@@ -1,0 +1,18 @@
+# Tipuri de zile
+Ruta: /pontaj/tipuri-zile
+Cautare: pontaj tipuri de zile nomenclator concediu medical cod culoare
+
+Tipurile de zile din pontaj, precompletate cu cele uzuale din legislația muncii. Poți adăuga tipuri proprii, le poți edita și șterge.
+
+## Elemente
+### Pagina
+- + Adaugă tip de zi | buton | Adaugă un tip nou (denumire, cod, culoare, comportament pentru ore).
+- Adaugă tipurile uzuale lipsă | buton | Readuce tipurile uzuale șterse, fără să le modifice pe cele existente.
+- Mută mai sus / mai jos | iconita:up | Schimbă ordinea tipurilor.
+- Modifică tipul de zi | iconita:edit | Modifică tipul.
+- Șterge tipul de zi | iconita:delete | Șterge tipul; nu se poate dacă are zile pontate, se dezactivează în acest caz.
+
+## Flux: Cum adaug un tip de zi
+1. Apasă „+ Adaugă tip de zi”.
+2. Scrie denumirea și codul scurt, alege culoarea și comportamentul pentru ore.
+3. Apasă „Salvează”.

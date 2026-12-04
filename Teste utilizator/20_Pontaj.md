@@ -1,0 +1,65 @@
+# Pontaj (/pontaj)
+
+Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la angajati, tine evidenta zilelor de recuperat si a celor lucrate in plus si scoate foile de pontaj (imprimare sau PDF). Meniul "Pontaj" are ca fisiere copii: Pontaj lunar, Solduri (De recuperat, Lucrat in plus, Sold pe angajat), Foi de pontaj, Nomenclator (Angajati, Tipuri de zile, Zile nelucratoare). Modulul este vizibil doar utilizatorilor cu permisiunea "Pontaj" (administratorul o are implicit).
+
+## Modificari de testat
+
+### 04.12.2026 - Fereastra angajatului: functii restranse, salvare globala, date de contact
+
+**Ce s-a adaugat:** la modificarea unui angajat functiile sunt restranse; informatiile se vad la deschidere, iar editarea porneste doar din iconita de editare; fereastra are telefon, e-mail, data nasterii, butonul "Salveaza" global si zilele de concediu fara zecimale inutile; subsolul are "+ Adauga alta functie" pe primul rand.
+
+**Ce face acum:** Pontaj -> Nomenclatoare -> Angajati.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Iconita de modificare pe un angajat | Toate functiile sunt inchise, fara campuri editabile |
+| 2 | Apesi pe o functie | Se vad doar informatiile (functie, norma, date, zile de concediu, observatii) si iconita de editare |
+| 3 | Apesi iconita de editare | Apar campurile, "Salveaza" si "Renunta"; iconita dispare |
+| 4 | Modifici telefonul si apesi "Salveaza" global din subsol | Se salveaza si fara sa deschizi o functie |
+| 5 | Zilele de concediu | Apar ca 21, nu 21,00 |
+
+
+### 29.11.2026 - Modul nou Pontaj
+
+**Ce s-a adaugat:** intrare noua in meniul principal, cu opt ferestre; permisiunea "Pontaj (operator pontaj)" in Tipuri de utilizatori; angajatii pontati sunt separati de utilizatorii aplicatiei.
+
+**Ce face acum:** pontaj pe perioade si pe mai multi angajati, tipuri de zile editabile (16 tipuri uzuale precompletate), solduri de recuperat si lucrat in plus cu soldul net global, calendar cu sarbatorile legale generate pe an, foi de pontaj pentru un angajat sau pentru toti.
+
+**Pasi:**
+1. Nomenclator · Angajati: adauga doi angajati (nume, functie, data angajarii). Dezactiveaza unul cu comutatorul "Activ": dispare din grila lunilor urmatoare. Incearca sa stergi un angajat care are pontaj: trebuie sa fie refuzat.
+2. Nomenclator · Tipuri de zile: lista are 16 tipuri uzuale. Adauga un tip propriu, schimba-i culoarea, muta-l cu sagetile, sterge-l. Sterge "Concediu paternal" si apasa "Adauga tipurile uzuale lipsa": revine.
+3. Nomenclator · Zile nelucratoare: alege anul si apasa "Generează sărbătorile". Verifica lista (in 2026, 1 iunie apare ca "Ziua Copilului / A doua zi de Rusalii"). Adauga o zi libera a firmei.
+4. Pontaj lunar: selecteaza angajatii, alege o saptamana, tipul "Zi lucrata" si apasa "Pontează" (cu "Sare zilele nelucratoare" pornit, sambata si duminica nu se pontează). Pontează apoi un concediu de odihna pe 2 zile. Un clic pe o zi din grila o pregateste pentru pontare.
+5. Solduri · De recuperat: adauga 2 zile pentru un angajat. Marcheaza una ca recuperata, cu data recuperarii si o descriere; apoi redeschide-o.
+6. Solduri · Lucrat in plus: adauga 2 zile (de exemplu un weekend). Compenseaza una cu doua date (cu ore pe fiecare). Leaga cealalta de o zi de recuperat deschisa a aceluiasi angajat: ambele se inchid. Redeschide una: se redeschid amandoua.
+7. Solduri · Sold pe angajat: soldul net = lucrat in plus - de recuperat, in zile si ore (plus inseamna timp liber datorat angajatului).
+8. Foi de pontaj: alege luna, genereaza pentru un angajat, apoi pentru toti (fara selectie). "Imprimă" tipareste doar foile; "Export PDF" descarca un PDF cu o pagina pe angajat.
+9. Jurnal activitate: fiecare operatie are actiunea ei (de exemplu "Zile pontate", "Recuperare marcată", "Compensare marcată", "Foaie de pontaj exportată PDF").
+10. Cu un utilizator simplu (fara permisiunea Pontaj): meniul Pontaj nu apare, iar adresele /pontaj... sunt refuzate.
+
+**Ce trebuie sa vezi:** fiecare operatie confirma cu un mesaj; tabelele au paginare; datele sunt in forma zz.ll.aaaa. Rezultat: ...
+
+### 02.12.2026 - Pontaj lunar cu cursorul, Excel, legenda, foi generate (0.6.34-0.6.36)
+
+**Ce s-a adaugat:** formularul "Pontează zile" a fost scos (pasul 4 de mai sus nu mai exista); pontajul se face cu pensula si radiera din legenda; buton "Export Excel"; buton "Vezi descriere iconite"; foi generate in tabel pe luni; culori libere la tipurile de zile; fereastra de imprimare cu doar culoarea zilelor libere.
+**Ce face acum:**
+1. Pontaj lunar: alege un tip de zi din legenda (cursorul devine tipul, mai mic decat o celula), da clic sau trage peste zilele unui angajat; sambata, duminica si zilele nelucratoare nu se modifica. Esc sau clic dreapta lasa pensula jos.
+2. Prima iconita din legenda (✕, radiera): clic sau tragere sterge pontajul zilelor (cu dreptul de stergere). Pe o sarbatoare legala tooltip-ul zilei arata numele sarbatorii.
+3. "Vezi descriere iconite": fereastra cu tabelul simbolurilor (iconita, denumire, cum se numara).
+4. "Export Excel": se descarca un .xlsx cu tabelul lunii (zilele colorate dupa tip, ore lucrate) si, in dreapta, dupa doua coloane libere, tipurile de zile cu simbol, culoare si explicatie; in Jurnal apare "Pontaj lunar exportat Excel".
+5. Foi de pontaj: genereaza foi, vezi tabelul pe luni (vizualizeaza, imprima, descarca PDF, sterge foaia sau luna); in fereastra de imprimare ramane doar culoarea zilelor libere.
+6. Nomenclator · Tipuri de zile: adaugarea/modificarea se face intr-o fereastra, cu culoare din paleta sau cu selectorul de culori.
+**Rezultat:** ...
+
+## Modificari de testat (03.12.2026): concediu, solduri pe angajat, invoire
+
+**Ce s-a adaugat:** concediul de odihna pe an, soldurile pe angajat cu taburi, zilele de recuperat create din invoire, meniul Pontaj reorganizat.
+**Ce face acum:**
+1. Nomenclatoare -> Angajati: campul "Zile de concediu pe an" este obligatoriu la adaugare si modificare (fara el se afiseaza "Completeaza zilele de concediu pe an.").
+2. Nomenclatoare -> Tipuri de zile: fiecare tip are comutatoarele "Se scade din concediul de odihna" (implicit Concediu de odihna) si "Creeaza zi de recuperat" (implicit Invoire).
+3. Pontaj lunar: pontaza o zi cu "Invoire": in Sold angajat -> angajatul -> De recuperat apare o zi de recuperat de o norma, cu mentiunea "din pontaj". Schimba sau radiaza ziua: ziua de recuperat dispare. Daca a fost marcata recuperata, schimbarea ziei este refuzata cu un mesaj.
+4. Pontaj lunar: un clic pe o zi de sambata, duminica sau sarbatoare cu "Zi lucrata" o pontaza; tragerea peste astfel de zile nu le modifica.
+5. Sold angajat: tile-uri pentru angajatii activi (sold net si concediu ramas), tabel pentru fosti angajati (dezactivati sau cu data incetarii trecuta); cautarea filtreaza ambele; clic pe tile deschide pagina angajatului cu taburile Rezumat, De recuperat, Lucrat in plus, Concediu.
+6. Tab Concediu: dreptul pe an (proportional in anul angajarii), reportate din anul trecut, castigate din weekend/sarbatori, efectuate (pontaj si manual), ramase; tabelele cu perioadele de concediu si cu zilele lucrate in weekend/sarbatori (comutatorul "Compensata cu zi de concediu" o opreste pentru o zi platita); campurile manuale doar pentru anul in curs.
+7. Sold angajat -> "Export Excel concedii": se descarca tabelul concediilor pe angajati pentru anul curent.
+8. Adresele vechi Solduri (de-recuperat, lucrat-in-plus, sold) duc la lista de angajati; Nomenclatoare din meniu deschide pagina cu 3 tile-uri.
+**Rezultat:** ...
