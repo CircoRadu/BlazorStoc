@@ -367,7 +367,7 @@ public static class PickupWizardChecks
             var editButtons = settings.FindAll("button[aria-label='Editează șablonul']").Count;
             check(administrator
                     ? tabs.Length == 4 && deleteButtons == 1 && editButtons == 1
-                    : tabs is ["Facturi"] && deleteButtons == 0 && editButtons == 1 && !settings.Markup.Contains("Preluare date ANAF", StringComparison.Ordinal),
+                    : tabs is ["Șabloane facturi"] && deleteButtons == 0 && editButtons == 1 && !settings.Markup.Contains("Preluare date ANAF", StringComparison.Ordinal),
                 administrator ? "Settings: the administrator has every tab and can delete a template" : "Settings: a user without the administrator role reaches only the invoice templates (create and edit, no delete)");
         }
 

@@ -9,6 +9,11 @@ Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`)
 - Motorul de facturi este geometric (`Services/Invoices`); utilizatorii obisnuiti creeaza/modifica sabloane, stergerea ramane administratorului.
 - Harta codului: `docs/HARTA_COD.md`. Reguli permanente: `CLAUDE.md`.
 
+## Ultimul lucru facut (08.12.2026): Pontaj 1.20.1, Setari aplicatie, pachetul 0.6.50 (branch pontaj)
+- Pontaj: tip de zi „Uzual” + „Toate tipurile de zile” (PROP-0068), „Cum se socotesc orele zilei” (BUG-0058), hover taburi roz (PROP-0069), creion/cos pe zi descrise, sold angajat tiparit/PDF/Excel (`PontajEmployeeReport.cs`, endpointuri `/api/pontaj/sold-angajat.*`, actiuni de jurnal noi), concediu cu pas 1.
+- Setari: pagina „Setari aplicatie” cu 6 grupe de carduri (`Settings.razor` `TileGroups`), redenumiri de taburi; „Arata parola” sub campul Parola; cautare cu fundal alb.
+- Verificat: suita completa inainte de commit, browser pe instante de test. Pachet 0.6.50 construit si copiat (download 8099, release principal).
+
 ## Ultimul lucru facut (08.12.2026): Chei de amprentare, etapa 1 (branch pontaj, necomis)
 - Setari -> Dezvoltare -> Chei de amprentare (`Modules/PackageServer/SigningKeysPanel.razor`, `DevMachineKeyService`; modulul 1.1.0): cheia de semnare a calculatorului de dezvoltare se face din aplicatie (`SigningKeyStore` din Updater, compilat si in aplicatie sub `BlazorStoc.Modules.PackageServer.Keys` prin `BLAZORSTOC_APP`), amprenta se arata; pe server instalat doar lista semnatarilor (trust/signers.json). Permisiuni reutilizate: setari-server-pachete.view/edit. Plan complet: `docs/PROPUNERE_CHEI_AMPRENTARE.md` (etapele 2-3: formate .bsr/.bst, aprobare, preluare doar de pe 127.0.0.1, nume de calculatoare in baza, export/import trust). PROP-0060 (ore in celula de pontaj, Pontaj 1.15.7) facuta in aceeasi sesiune.
 - Verificat: grupul packagesync 34, moduleversions, componente 2299, browser pe instanta de test (tabul arata cheia existenta; butonul de creare acoperit de test cu folder temporar, ca sa nu se atinga cheia reala).

@@ -27,9 +27,11 @@
                 <label>Port<input id="ai-port" type="number" min="1" max="65535" @bind="port" /></label>
                 <label>Bază de date<input id="ai-database" @bind="database" maxlength="128" autocomplete="off" /></label>
                 <label>Cont de citire<input id="ai-user" @bind="user" maxlength="128" autocomplete="off" /></label>
+                <div class="password-cell">
                 <label>Parolă<input id="ai-password" type="@(showPassword ? "text" : "password")" @bind="password" maxlength="200" autocomplete="new-password" placeholder="@(hasPassword ? "salvată — lasă gol ca să o păstrezi" : "introdu parola contului")" /></label>
-            <ToggleSwitch Id="ai-password-show" Class="full-width" @bind-Value="showPassword" OnText="Parola se vede" OffText="Parola este ascunsă">Arată parola</ToggleSwitch>
-                <label>Tichete de la data<input id="ai-since" type="date" @bind="since" /></label>
+                <ToggleSwitch Id="ai-password-show" @bind-Value="showPassword" OnText="Parola se vede" OffText="Parola este ascunsă">Arată parola</ToggleSwitch>
+            </div>
+                <label>Tichete de la data<DateField TValue="DateOnly?" Id="ai-since" @bind-Value="since" /></label>
                 <label>Fereastra orară: de la ora<input id="ai-from" type="number" min="0" max="23" @bind="fromHour" /></label>
                 <label>până la ora<input id="ai-to" type="number" min="1" max="24" @bind="toHour" /></label>
                 <label>Rânduri pe pagină (50–1000)<input id="ai-page" type="number" min="50" max="1000" @bind="pageSize" /></label>

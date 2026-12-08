@@ -16,12 +16,21 @@ public static class PontajHoursModes
 
     public static readonly IReadOnlyList<(string Value, string Label)> All =
     [
-        (Worked, "Ore lucrate (se cere numărul de ore)"),
+        (Worked, "Ore lucrate (implicit norma angajatului)"),
         (WholeDay, "Zi întreagă fără ore lucrate"),
         (Absence, "Absență nemotivată")
     ];
 
     public static string Label(string value) => All.FirstOrDefault(item => item.Value == value).Label ?? value;
+
+    /// <summary>What the choice does in the monthly timesheet and in the totals, in words for the user (BUG-0058).</summary>
+    public static string Explain(string value) => value switch
+    {
+        Worked => "Ziua se pontează cu norma de ore a angajatului (de exemplu 8) și se adună în totalul orelor lucrate din lună; orele zilei se pot schimba apoi cu creionul din celulă (1–16). Peste normă apar ca „lucrat în plus”. Alegerea pentru „Zi lucrată”, delegație.",
+        WholeDay => "Ziua se pontează întreagă, fără să introduci ore: nu adaugă ore lucrate, dar nici nu se socotește absență. Alegerea pentru concedii, sărbători, zile libere.",
+        Absence => "Ziua se pontează ca neprezentare, fără ore lucrate și fără motiv; apare ca absență în totalul lunii.",
+        _ => ""
+    };
 }
 
 public static class PontajColors
@@ -86,8 +95,9 @@ public static class PontajBalanceKinds
 }
 
 public sealed record PontajEmployee(int Id, string LastName, string FirstName, string JobTitle, decimal NormHours, DateOnly? HireDate, DateOnly? EndDate,
-    string Notes, bool Active, int Version, int? PersonId = null, string Phone = "", string Email = "", DateOnly? BirthDate = null)
+    string Notes, bool Active, int Version, int? PersonId = null, string Phone = "", string Email = "", DateOnly? BirthDate = null, int Number = 0)
 {
+    // Number: the current number of the row in the register of the employees (1..N, the order of Nomenclatoare -> Angajati). The monthly timesheet and its Excel export follow the same ORDER but number their own list (1..N of the month).
     /// <summary>The positions (contracts) of one person share this key: the id of the first one.</summary>
     public int PersonKey => PersonId ?? Id;
 
@@ -204,14 +214,14 @@ public static class PontajRules
         return text;
     }
 
-    /// <summary>Most hours worked on one day: the labour code requires 12 consecutive hours of rest between two working days (a 12-hour day is the longest possible one).</summary>
-    public const decimal MaximumWorkedHoursPerDay = 12m;
+    /// <summary>Most hours worked on one day, as set by the administrator (PROP-0067): whole hours, from 1 to 16.</summary>
+    public const decimal MaximumWorkedHoursPerDay = 16m;
 
     public static decimal CheckWorkedHours(decimal hours)
     {
-        if (hours <= 0 || hours > MaximumWorkedHoursPerDay)
-            throw new PontajOperationException($"Orele lucrate într-o zi trebuie să fie între 0,25 și {MaximumWorkedHoursPerDay:0} (maximul legal: 12 ore de odihnă între două zile de lucru).");
-        return decimal.Round(hours, 2);
+        if (hours < 1 || hours > MaximumWorkedHoursPerDay || hours != decimal.Truncate(hours))
+            throw new PontajOperationException($"Orele lucrate într-o zi trebuie să fie un număr întreg între 1 și {MaximumWorkedHoursPerDay:0}.");
+        return hours;
     }
 
     public static decimal CheckHours(decimal hours, bool allowZero = false)
@@ -329,6 +339,8 @@ public interface IPontajRepository
     Task<IReadOnlyList<PontajEmployee>> GetEmployeesAsync(CancellationToken cancellationToken = default);
     Task<PontajEmployee> SaveEmployeeAsync(PontajEmployee employee, CancellationToken cancellationToken = default);
     Task SetEmployeeActiveAsync(PontajEmployee employee, bool active, CancellationToken cancellationToken = default);
+    /// <summary>Moves a row of the register to the place <paramref name="toIndex"/> (counted from 0 among all the employees); the register, the monthly timesheet and the sheets follow the new order.</summary>
+    Task MoveEmployeeAsync(int employeeId, int toIndex, CancellationToken cancellationToken = default);
     Task DeleteEmployeeAsync(PontajEmployee employee, CancellationToken cancellationToken = default);
 
     // Day types

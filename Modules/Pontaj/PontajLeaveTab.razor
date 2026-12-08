@@ -77,6 +77,8 @@ else
 
 @code {
     [Parameter, EditorRequired] public int EmployeeId { get; set; }
+    /// <summary>Tells the page the year shown, so that the print and the exports of the page use it.</summary>
+    [Parameter] public EventCallback<int> YearChanged { get; set; }
 
     private PontajLeaveSummary? summary;
     private int year = DateTime.Today.Year;
@@ -95,7 +97,7 @@ else
 
     private async Task YearChangedAsync(ChangeEventArgs args)
     {
-        if (int.TryParse(args.Value?.ToString(), out var selected)) year = selected;
+        if (int.TryParse(args.Value?.ToString(), out var selected)) { year = selected; await YearChanged.InvokeAsync(year); }
         await RunAsync(LoadAsync);
     }
 

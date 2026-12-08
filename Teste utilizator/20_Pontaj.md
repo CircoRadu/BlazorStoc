@@ -73,3 +73,12 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 2. Nomenclatoare -> Angajati -> vizualizeaza / modifica: fiecare functie arata „Vechime in functie" (in modificare este doar citire). „Salveaza" general inchide fereastra, si cand nu ai schimbat nimic.
 3. Sold angajat -> un angajat -> Rezumat: doua carduri; vechimea pe fiecare functie, cu perioada sub nume; creionul de la „Informatii personale" deschide fereastra, iar „Inchide" te intoarce in Rezumat.
 Rezultat: ...
+
+## Modificari de testat (08.12.2026): zi uzuala, creion si cos pe zi, sold angajat tiparit/PDF/Excel (PROP-0067, 0068, 0069, BUG-0058; modulul Pontaj 1.20.1)
+**Ce s-a adaugat:** tipurile de zile au proprietatea „Uzual” (comutator in lista si in fereastra de editare); in Pontaj lunar, comutatorul „Toate tipurile de zile” (oprit implicit) arata si tipurile neuzuale; creionul (ore 1-16) si cosul de gunoi pe ziua lucrata sunt descrise in pagina si in legenda; in Sold angajat apar butoanele Tipareste, Export PDF si Export Excel.
+**Ce face acum:** schimbarea „Uzual”/„Activ” se vede pe loc, fara reincarcarea listei, cu mesaj plutitor in colt; „Cum se socotesc orele zilei” are explicatie sub camp; soldul angajatului (de recuperat, lucrat in plus, concediu) se tipareste sau se exporta pe anul curent sau pe anul ales in tabul Concediu; fiecare tiparire/export apare in jurnal.
+**Pasi:**
+1. Nomenclatoare -> Tipuri de zile: schimba „Uzual” pe un tip, apoi pe altul, rapid; lista nu sare si doar tipul ales se schimba.
+2. Pontaj lunar: legenda arata doar tipurile uzuale; porneste „Toate tipurile de zile” si apar si celelalte; trece cu mouse-ul pe o zi lucrata: creion si cos.
+3. Sold angajat -> un angajat: Tipareste, Export PDF si Export Excel; fisierele contin soldurile si concediul; jurnalul are „Sold angajat pontaj exportat/tiparit”.
+Rezultat: ...

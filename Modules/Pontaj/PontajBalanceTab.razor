@@ -13,8 +13,8 @@
         <div class="catalog-heading"><h2>@(panel == Panel.Add ? "Adaugă" : "Modifică")</h2><small>@(panel == Panel.Add ? "Pentru o perioadă se creează câte o înregistrare pe zi" : "Se pot modifica doar înregistrările deschise")</small></div>
         <div class="catalog-body">
             <div class="pontaj-form">
-                <label>@(panel == Panel.Add ? "De la" : "Data")<input type="date" @bind="formFrom" aria-label="Data de început" /></label>
-                @if (panel == Panel.Add) { <label>Până la<input type="date" @bind="formTo" aria-label="Data de sfârșit" /></label> }
+                <label>@(panel == Panel.Add ? "De la" : "Data")<DateField TValue="DateTime?" @bind-Value="formFrom" AriaLabel="Data de început" /></label>
+                @if (panel == Panel.Add) { <label>Până la<DateField TValue="DateTime?" @bind-Value="formTo" AriaLabel="Data de sfârșit" /></label> }
                 <label>Ore pe zi<input type="number" step="0.25" min="0.25" max="24" @bind="formHours" aria-label="Ore pe zi" /></label>
                 <label class="wide">Descriere (opțională)<input @bind="formDescription" maxlength="500" aria-label="Descriere" /></label>
             </div>
@@ -34,7 +34,7 @@ else if (panel == Panel.Settle && target is not null)
             @foreach (var row in settleRows)
             {
                 <div class="pontaj-form" @key="row">
-                    <label>Data<input type="date" @bind="row.Date" aria-label="Data" /></label>
+                    <label>Data<DateField TValue="DateTime?" @bind-Value="row.Date" AriaLabel="Data" /></label>
                     <label>Ore<input type="number" step="0.25" min="0.25" max="24" @bind="row.Hours" aria-label="Ore" /></label>
                     <div><button type="button" class="row-icon delete" disabled="@(settleRows.Count == 1)" aria-label="Scoate data" title="Scoate data" @onclick="() => settleRows.Remove(row)"></button></div>
                 </div>

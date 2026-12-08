@@ -1,3 +1,23 @@
+## 0.6.50 | 08.12.2026
+### Diverse
+- Fereastra angajatului: „Zile de concediu pe anul curent” se introduc cu pasul 1, ca numere întregi (nu mai din jumătate în jumătate).
+- Pontaj lunar: legenda (butonul de descriere, comutatorul „Toate tipurile de zile” și glifele) stă acum în dreapta, la 10 px de margine.
+- Sold angajat (Pontaj): butoanele „Tipărește”, „Export PDF” și „Export Excel” scot soldurile (de recuperat, lucrat în plus) și concediul de odihnă al angajatului pe un an; la fila Concediu se folosește anul ales acolo. Tipărirea și exporturile apar în jurnal.
+- Comutatorul „Arată parola” stă acum sub câmpul Parolă (baza de date, ActivityApp, NAS, Elcomtur), nu în celula alăturată.
+- Câmpurile de căutare au fundal alb, ca să se distingă de pagină.
+- Setări: pagina se numește „Setări aplicație”, iar secțiunile sunt grupate (Setări generale, Autentificare, Preluare date din sisteme conexe, Șabloane, Bază de date, Aplicație - Dezvoltare); câteva secțiuni au nume noi (Nume firmă, Hartă modul mentenanță, Preluare date ANAF, Șabloane facturi, Șabloane notificări).
+
+## 0.6.49 | 08.12.2026
+### Funcționalități noi
+- PROP-0064: câmpurile de dată se scriu și se aleg cu masca zz/ll/aaaa, cu buton de calendar, în toată aplicația (Pontaj, filtrele din Erori și Propuneri, importul din ActivityApp), nu în ordinea lună/zi/an a browserului; datele afișate rămân zz.ll.aaaa.
+- PROP-0065: prioritatea unui task se numește Scăzută, Medie sau Ridicată (în această ordine), iar numerele din filtrele de prioritate ale unui utilizator numără doar taskurile active, nu și pe cele finalizate.
+- PROP-0066: angajații din nomenclatorul Pontaj se pot aranja prin drag and drop (sau cu săgețile de pe mâner); ordinea se păstrează în Pontaj lunar și în foile de pontaj, iar lista are o coloană „Nr.” cu numărul curent al angajatului.
+- PROP-0067: orele lucrate într-o zi se pot modifica din Pontaj lunar cu creionul care apare pe zi la trecerea mouse-ului (1–16 ore întregi); zilele cu mai multe sau mai puține ore decât norma au culori diferite, iar soldul „Lucrat în plus" / „De recuperat" primește o descriere detaliată (ore lucrate, normă, diferență).
+- PROP-0068: fiecare tip de zi are proprietatea „Uzual” (comutator în Nomenclator · Tipuri de zile), iar în Pontaj lunar, deasupra legendei, comutatorul „Toate tipurile de zile” (oprit implicit) arată doar tipurile uzuale; pornit, le arată pe toate.
+- PROP-0069: taburile roz (Bugs, Propuneri, Balanțe restante și celelalte cu atenție necesară) au acum efect la trecerea mouse-ului când nu sunt active: fundal mai închis și bara de sus mai groasă, ca la celelalte taburi, în toată aplicația.
+### Bugs
+- BUG-0058: în fereastra „Modifică tipul de zi”, câmpul pentru ore nu mai iese din fereastră, se numește „Cum se socotesc orele zilei” și are sub el o explicație a opțiunii alese (la „Ore lucrate”, orele pornesc din norma angajatului).
+
 ## 0.6.47 | 08.12.2026
 ### Diverse
 - Setări → Dezvoltare → Chei de amprentare: pe un server instalat, mesajul explică când Updater-ul este o versiune mai veche (lipsește lista semnatarilor), iar formularul de încărcare a declarației apare doar după ce serverul are identificator.

@@ -106,6 +106,7 @@ public static class AuditActions
     public const string PontajEmployeeDeactivated = "Angajat pontaj dezactivat";
     public const string PontajEmployeeReactivated = "Angajat pontaj reactivat";
     public const string PontajEmployeeDeleted = "Angajat pontaj șters";
+    public const string PontajEmployeeMoved = "Angajat pontaj mutat în nomenclator";
     public const string PontajDayTypeAdded = "Tip de zi pontaj adăugat";
     public const string PontajDayTypeEdited = "Tip de zi pontaj modificat";
     public const string PontajDayTypeDeactivated = "Tip de zi pontaj dezactivat";
@@ -138,6 +139,8 @@ public static class AuditActions
     public const string PontajSheetMonthDeleted = "Foi de pontaj șterse pe lună";
     public const string PontajSheetsPrinted = "Foi de pontaj tipărite";
     public const string PontajLeaveExported = "Concedii pontaj exportate Excel";
+    public const string PontajBalanceExported = "Sold angajat pontaj exportat";
+    public const string PontajBalancePrinted = "Sold angajat pontaj tipărit";
     public const string PontajLeaveEntitlementSet = "Zile de concediu pe an stabilite";
     public const string PontajLeaveManualSet = "Zile de concediu introduse manual";
     public const string PontajLeaveExcluded = "Zi lucrată marcată plătită, nu compensată";

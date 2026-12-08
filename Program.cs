@@ -279,6 +279,35 @@ app.MapGet("/api/pontaj/concedii.xlsx", async (int? an, HttpContext context, Can
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Sold angajat (modulul Pontaj): the balances and the leave of one employee as a PDF (actiune: vezi / descarca / tipareste) or as an Excel workbook; an export and a print are journaled.
+app.MapGet("/api/pontaj/sold-angajat.pdf", async (int? id, int? an, string? actiune, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || id is not > 0 || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajEmployeeReport.LoadAsync(repository, id.Value, an.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajBalanceExported, $"PDF {report.Employee.FullName}, concediu {an}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajBalancePrinted, $"{report.Employee.FullName}, concediu {an}", token);
+        var bytes = new BlazorStoc.Modules.Pontaj.PontajEmployeePdfWriter().Write(report);
+        return actiune == "descarca" ? Results.File(bytes, "application/pdf", report.FileStem + ".pdf") : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+app.MapGet("/api/pontaj/sold-angajat.xlsx", async (int? id, int? an, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || id is not > 0 || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajEmployeeReport.LoadAsync(repository, id.Value, an.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        await repository.RecordSheetAsync(AuditActions.PontajBalanceExported, $"Excel {report.Employee.FullName}, concediu {an}", token);
+        return Results.File(BlazorStoc.Modules.Pontaj.PontajEmployeeExcel.Build(report), BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, report.FileStem + ".xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).

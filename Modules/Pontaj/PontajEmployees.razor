@@ -6,6 +6,8 @@
 @using BlazorStoc.Modules.Pontaj
 @inherits PontajPageBase
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 <PageBoundary>
 
 <PageTitle>Angajați pontaj · BlazorStoc</PageTitle>
@@ -54,7 +56,7 @@
                     <label>Prenume<input @bind="firstName" maxlength="100" required aria-required="true" aria-label="Prenume" /></label>
                     <label>Telefon<input type="tel" id="pontaj-employee-phone" @bind="phone" maxlength="50" aria-label="Telefon" /></label>
                     <label>E-mail<input type="email" id="pontaj-employee-email" @bind="email" maxlength="200" aria-label="E-mail" /></label>
-                    <label>Data nașterii<input type="date" id="pontaj-employee-birth" @bind="birth" aria-label="Data nașterii" /></label>
+                    <label>Data nașterii<DateField TValue="DateTime?" Id="pontaj-employee-birth" @bind-Value="birth" AriaLabel="Data nașterii" /></label>
                 </div>
                 @for (var index = 0; index < positions.Count; index++)
                 {
@@ -86,10 +88,10 @@
                                 <div class="pontaj-form">
                                     <label>Funcție<input @bind="position.JobTitle" maxlength="150" required aria-required="true" aria-label="Funcție" /></label>
                                     <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="position.Norm" required aria-required="true" aria-label="Norma pe zi" /></label>
-                                    <label>Data angajării<input type="date" @bind="position.Hire" required aria-required="true" aria-label="Data angajării" /></label>
-                                    <label>Data încetării contractului<input type="date" @bind="position.End" aria-label="Data încetării contractului" /></label>
+                                    <label>Data angajării<DateField TValue="DateTime?" @bind-Value="position.Hire" Required="true" AriaLabel="Data angajării" /></label>
+                                    <label>Data încetării contractului<DateField TValue="DateTime?" @bind-Value="position.End" AriaLabel="Data încetării contractului" /></label>
                                     <label>Vechime în funcție<input readonly tabindex="-1" id="@($"pontaj-seniority-edit-{at}")" value="@Seniority(position)" aria-label="Vechime în funcție (se calculează din data angajării)" title="Se calculează din data angajării pe această funcție; nu se introduce manual" /></label>
-                                    <label>Zile de concediu pe anul curent (@LeaveYear)<input type="number" step="0.5" min="0" max="60" @bind="position.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe anul curent" /></label>
+                                    <label>Zile de concediu pe anul curent (@LeaveYear)<input type="number" step="1" min="0" max="60" @bind="position.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe anul curent" /></label>
                                     <label class="wide">Observații<input @bind="position.Notes" maxlength="1000" aria-label="Observații" /></label>
                                 </div>
                                 <div class="editor-actions">
@@ -120,15 +122,29 @@
 <section class="catalog">
     <div class="catalog-heading"><h2>Registru angajați <span class="count-badge">@employees.Count</span></h2></div>
     <div class="filters"><label class="search-box"><span>⌕</span><input aria-label="Caută angajați" placeholder="Caută după nume sau funcție…" @bind="query" @bind:event="oninput" /></label></div>
+    @if (CanEdit && employees.Count > 1)
+    {
+        <p class="muted" id="pontaj-order-note"><small>@(DragEnabled ? "Ordinea de aici se păstrează și în Pontaj lunar și în foile de pontaj. Trage mânerul de pe un rând ca să-l muți (sau folosește săgețile sus / jos pe mâner); ca să muți un angajat pe altă pagină, alege mai multe rânduri pe pagină sau „Toate”." : "Ca să aranjezi ordinea angajaților, șterge căutarea.")</small></p>
+    }
     @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă angajații</h3></div> }
     else if (Filtered.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există angajați</h3><p>Adaugă primul angajat cu butonul „Adaugă angajat”.</p></div> }
     else
     {
         <Paged Items="Filtered" Id="pontaj-employees-size" Context="rows">
-            <div class="table-scroll"><table><thead><tr><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE CONTRACT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            <div class="table-scroll"><table><thead><tr>@if (CanEdit) { <th class="drag-column"><span class="sr-only">Mută</span></th> }<th class="pontaj-emp-nr" title="Numărul curent al angajatului în nomenclator">NR.</th><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE CONTRACT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var employee in rows)
             {
-                <tr @key="employee.Id">
+                <tr @key="employee.Id" data-task-index="@(DragEnabled ? Place(employee) : null)" data-task-title="@employee.FullName">
+                    @if (CanEdit)
+                    {
+                        <td class="drag-column">@if (DragEnabled)
+                            {
+                                @* A span, not a button: Firefox does not start a drag from a button. *@
+                                <span role="button" tabindex="0" class="row-icon drag" draggable="true" data-task-handle aria-label="@($"Mută angajatul {employee.FullName} (trage sau folosește săgețile sus / jos)")" title="@($"Trage ca să muți angajatul {employee.FullName} în nomenclator")"
+                                      @onkeydown="args => HandleKeyAsync(args, Place(employee))"></span>
+                            }</td>
+                    }
+                    <td class="pontaj-emp-nr">@employee.Number</td>
                     <td>@employee.FullName</td><td>@employee.JobTitle</td><td class="number">@Hours(employee.NormHours) h</td>
                     <td>@(employee.HireDate is null ? "–" : Date(employee.HireDate.Value))</td><td>@(employee.EndDate is null ? "–" : Date(employee.EndDate.Value))</td>
                     <td><ToggleSwitch Compact="true" Value="employee.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {employee.FullName}")" ValueChanged="value => ToggleAsync(employee, value)" /></td>
@@ -199,6 +215,45 @@
 
     private IReadOnlyList<PontajEmployee> Filtered => string.IsNullOrWhiteSpace(query) ? employees
         : [.. employees.Where(employee => employee.FullName.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase) || employee.JobTitle.Contains(query.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    // The order of the register (PROP-0066): dragging needs the whole list on screen (no search); the script is the one of the tasks (task-order.js, rows with data-task-index).
+    private bool DragEnabled => CanEdit && !Busy && string.IsNullOrWhiteSpace(query) && employees.Count > 1;
+    private DotNetObjectReference<PontajEmployees>? reference;
+    // The place (from 0) of a row among all the employees of the register: its current number is the place + 1.
+    private int Place(PontajEmployee employee) { for (var index = 0; index < employees.Count; index++) if (employees[index].Id == employee.Id) return index; return -1; }
+
+    [JSInvokable]
+    public Task MoveTask(int from, int to) => InvokeAsync(() => MoveEmployeeAsync(from, to));
+
+    private Task HandleKeyAsync(KeyboardEventArgs args, int index) => args.Key switch
+    {
+        "ArrowUp" => MoveEmployeeAsync(index, index - 1),
+        "ArrowDown" => MoveEmployeeAsync(index, index + 1),
+        _ => Task.CompletedTask
+    };
+
+    private async Task MoveEmployeeAsync(int from, int to)
+    {
+        if (!DragEnabled || from == to || from < 0 || to < 0 || from >= employees.Count || to >= employees.Count) return;
+        var id = employees[from].Id;
+        await RunAsync(() => Repository.MoveEmployeeAsync(id, to), reload: true);
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        reference = DotNetObjectReference.Create(this);
+        try { await JS.InvokeVoidAsync("blazorStocTaskOrder.register", reference); }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException or JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("blazorStocTaskOrder.unregister"); }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException) { }
+        reference?.Dispose();
+    }
 
     private string DialogTitle => viewing ? $"Angajat · {lastName} {firstName}".Trim() : personKey is null ? "Angajat nou" : "Modifică angajatul";
 
@@ -307,6 +362,7 @@
         if (string.IsNullOrWhiteSpace(position.JobTitle)) { Problem = "Completează funcția angajatului."; return false; }
         if (position.Hire is null) { Problem = "Completează data angajării."; return false; }
         if (position.LeaveDays is not { } leave) { Problem = "Completează zilele de concediu pe anul curent."; return false; }
+        if (leave != decimal.Truncate(leave)) { Problem = "Zilele de concediu pe anul curent se introduc ca numere întregi."; return false; }
         var wasNew = position.Id == 0;
         var employee = new PontajEmployee(position.Id, lastName, firstName, position.JobTitle, position.Norm,
             position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, position.End is { } end ? DateOnly.FromDateTime(end) : null, position.Notes, position.Active, position.Version,

@@ -214,13 +214,13 @@ UNLOCK TABLES;
 
 LOCK TABLES `backup_nas_settings` WRITE;
 /*!40000 ALTER TABLE `backup_nas_settings` DISABLE KEYS */;
-REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-12-04T08:00:38.657Z',1,'Copiate 1, deja pe NAS 4.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
+REPLACE INTO `backup_nas_settings` (`id`, `unc_path`, `username`, `password_protected`, `copy_enabled`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `last_attempt_utc`, `last_ok`, `last_message`, `updated_by`, `updated_utc`, `max_age_days`, `last_error_utc`, `last_error`) VALUES (1,'\\\\192.168.100.50\\BackupStocDepozit','EspStoc','CfDJ8K0zpf6bAUBDhx3Tp8Qg3Xav6-YSC473xDg_-5Es-Xeb0VlR6nNgopDby_NVUByUlbuSC9dwi2qq2xCHZ3boQt1MyvdM1n0h3JLOKAI7SWCrjIvwV387zr0s1A9cCxH2kA',1,1,'11:10','2026-10-08','2026-12-08T08:00:36.084Z',1,'Copiate 1, deja pe NAS 4.','administrator.demo','2026-10-19T05:43:21.076Z',2,NULL,NULL);
 /*!40000 ALTER TABLE `backup_nas_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `backup_settings` WRITE;
 /*!40000 ALTER TABLE `backup_settings` DISABLE KEYS */;
-REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`, `retention_nas_enabled`, `retention_nas_days`) VALUES (1,1,'10:00','2026-12-04',2,1,7,'2026-12-03T08:00:16.387Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31,0,90);
+REPLACE INTO `backup_settings` (`id`, `schedule_enabled`, `schedule_time`, `last_scheduled_date`, `max_age_days`, `retention_enabled`, `retention_days`, `last_error_utc`, `last_error`, `updated_by`, `updated_utc`, `ntp_check_enabled`, `ntp_servers`, `clock_issue_utc`, `clock_skew_minutes`, `schedule_days`, `retention_nas_enabled`, `retention_nas_days`) VALUES (1,1,'10:00','2026-12-08',2,1,7,'2026-12-03T08:00:16.387Z','Copia de siguranta nu a putut fi generata (eroare la exportul bazei de date). Cauza: utilitarul mariadb-dump nu a fost gasit pe server (se seteaza Database:MariaDumpExecutablePath la calea lui).','administrator.demo','2026-10-09T06:41:42.369Z',1,'time.cloudflare.com, pool.ntp.org, time.windows.com',NULL,0,31,0,90);
 /*!40000 ALTER TABLE `backup_settings` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -312,6 +312,11 @@ UNLOCK TABLES;
 LOCK TABLES `consumption_notes` WRITE;
 /*!40000 ALTER TABLE `consumption_notes` DISABLE KEYS */;
 /*!40000 ALTER TABLE `consumption_notes` ENABLE KEYS */;
+UNLOCK TABLES;
+
+LOCK TABLES `dev_machine_keys` WRITE;
+/*!40000 ALTER TABLE `dev_machine_keys` DISABLE KEYS */;
+/*!40000 ALTER TABLE `dev_machine_keys` ENABLE KEYS */;
 UNLOCK TABLES;
 
 LOCK TABLES `elcomtur_auto_settings` WRITE;
@@ -1178,7 +1183,11 @@ REPLACE INTO `schema_migrations` (`version`, `description`, `checksum`, `origin`
 (106,'Setari -> Firma: numele firmei (tiparit pe foile de pontaj)','f80f88f647afbda117558a7050c8850ffcc71aa7f7a6826add87df1899cd5b00','applied','2026-12-03 07:09:58','0.6.36'),
 (107,'Pontaj: foile de pontaj generate (una pe angajat si luna), pastrate ca date ale foii','c182f35108c59afc5c07ec38f97cb645e8b5f8de15f97a1b191edc5e9e4ea006','applied','2026-12-03 07:09:58','0.6.36'),
 (108,'Backup: pragul de retentie al pachetelor de pe NAS','40a64c2141f2f301d9c7e68c647901496c7c52b334f3449d64b4cf9d2613b1c3','applied','2026-12-03 07:09:58','0.6.36'),
-(109,'Pontaj: concediul de odihna pe an calendaristic si soldurile de recuperat create din invoire','c7f750d403a5aff50ab326fb6c8e91201918a65a6bd5dd242c49a5933dea10e0','applied','2026-12-03 11:29:15','0.6.37');
+(109,'Pontaj: concediul de odihna pe an calendaristic si soldurile de recuperat create din invoire','c7f750d403a5aff50ab326fb6c8e91201918a65a6bd5dd242c49a5933dea10e0','applied','2026-12-03 11:29:15','0.6.37'),
+(110,'Pontaj: un angajat cu mai multe functii (contracte), fiecare cu randul lui in pontaj','7d00e9e33772d10c37dd8dfad50fccf491eda05da94c33cda6cc07f410ddef87','applied','2026-12-08 09:14:51','0.6.46'),
+(111,'Pontaj: telefon, e-mail si data nasterii ale angajatului','4894a1245b2be4fd8f5823b2f5d685a029c5691a1e45aae4637faf4c7c719f50','applied','2026-12-08 09:14:51','0.6.46'),
+(112,'Jurnalul de audit devine doar pentru adaugare (triggere care refuza UPDATE si DELETE pe audit_events)','0e9a023dea12e5d724b8cb079c5b4155e354294e8bd150dc0f180376b477de97','applied','2026-12-08 09:14:51','0.6.46'),
+(113,'Chei de amprentare: numele calculatoarelor de dezvoltare (Setari -> Dezvoltare -> Chei de amprentare)','0301cf75530861b8c2278ed07262fef5f2d2476f2fcd4e966581204c627a2453','applied','2026-12-08 09:14:51','0.6.46');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1864,6 +1873,11 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'oferte.export'),
 (1,'oferte.sabloane'),
 (1,'oferte.view'),
+(1,'pontaj.add'),
+(1,'pontaj.delete'),
+(1,'pontaj.edit'),
+(1,'pontaj.export'),
+(1,'pontaj.view'),
 (1,'preluare-factura.add'),
 (1,'preluare-factura.view'),
 (1,'produse.add'),
@@ -1896,8 +1910,6 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'setari-import-elcomtur.edit'),
 (1,'setari-import-elcomtur.run'),
 (1,'setari-import-elcomtur.view'),
-(1,'setari-import-espstoc.run'),
-(1,'setari-import-espstoc.view'),
 (1,'setari-jurnal.edit'),
 (1,'setari-jurnal.view'),
 (1,'setari-module.retry'),
@@ -1908,6 +1920,9 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'setari-propuneri.edit'),
 (1,'setari-propuneri.export'),
 (1,'setari-propuneri.view'),
+(1,'setari-server-pachete.edit'),
+(1,'setari-server-pachete.run'),
+(1,'setari-server-pachete.view'),
 (1,'stoc.iesire'),
 (1,'stoc.intrare'),
 (1,'stoc.minim'),

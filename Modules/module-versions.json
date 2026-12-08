@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.10.5",
-                                    "hash":  "7e901ce31894c796cb5eec4b246b5d1bcd5eea0f516d2a20589f17b5aa4068ff",
+                                    "version":  "1.10.7",
+                                    "hash":  "5ec9083b05d6426420a1fed18218b362f16172f987b5aac7b11c9089841c361a",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -638,6 +638,16 @@
                                                         "version":  "1.10.5",
                                                         "date":  "08.12.2026",
                                                         "note":  "Filtru pentru actiunea Revocare cheie de incredere"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.6",
+                                                        "date":  "08.12.2026",
+                                                        "note":  "Filtrul de actiuni contine Angajat pontaj mutat in nomenclator (PROP-0066)"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.7",
+                                                        "date":  "08.12.2026",
+                                                        "note":  "Filtre jurnal: Sold angajat pontaj exportat / tiparit"
                                                     }
                                                 ]
                                 },
@@ -1161,8 +1171,8 @@
                                                  ]
                                  },
                     "Elcomtur":  {
-                                     "version":  "1.4.0",
-                                     "hash":  "fc2d76617e09207b026a7a3caf62f8da3c3ca81c8663c36e89f371fc8f8e1fe2",
+                                     "version":  "1.4.1",
+                                     "hash":  "3142b7789101bfe058c978fa4924cf6c7f45e83877ee8a1eeefd5f9ecc62b3b3",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -1218,6 +1228,11 @@
                                                          "version":  "1.4.0",
                                                          "date":  "17.11.2026",
                                                          "note":  "PROP-0036: istoricul totalului platilor restante la fiecare preluare si graficul Arata evolutie balanta (3 perioade)"
+                                                     },
+                                                     {
+                                                         "version":  "1.4.1",
+                                                         "date":  "08.12.2026",
+                                                         "note":  "Comutatorul Arata parola sub campul Parola"
                                                      }
                                                  ]
                                  },
@@ -1308,8 +1323,8 @@
                                                    ]
                                    },
                     "Tasks":  {
-                                  "version":  "1.4.1",
-                                  "hash":  "9ae2813d1e6fc6a3d0dd0566316f705f3dc4919c176bbb4f071278be0eb7def5",
+                                  "version":  "1.4.2",
+                                  "hash":  "06e2e52e469a0ee4a5fc6c6612c40d942941fcabfb79594fbdedf6d648cc8d80",
                                   "history":  [
                                                   {
                                                       "version":  "1.0.0",
@@ -1395,12 +1410,17 @@
                                                       "version":  "1.4.1",
                                                       "date":  "02.12.2026",
                                                       "note":  "copierea fisierelor taskurilor existente la beneficiar se face la pornirea aplicatiei (TaskFilesBackfill), nu in migrare"
+                                                  },
+                                                  {
+                                                      "version":  "1.4.2",
+                                                      "date":  "08.12.2026",
+                                                      "note":  "Prioritate: Scazuta/Medie/Ridicata in aceasta ordine; numerele din filtrele de prioritate ale unei file de utilizator numara doar taskurile active (PROP-0065)"
                                                   }
                                               ]
                               },
                     "Proposals":  {
-                                      "version":  "1.6.0",
-                                      "hash":  "53803ccec3dc860f8fe1b5f332b6088abfea0d91e38d9b3f7c836384e8d5c967",
+                                      "version":  "1.6.1",
+                                      "hash":  "956a7c0762eb85826d0d94325f4f56fe052e24afde8a001367100230b2ca8827",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1481,6 +1501,11 @@
                                                           "version":  "1.6.0",
                                                           "date":  "29.11.2026",
                                                           "note":  "Hook IPackageSyncHook: propunerea trimite pachetul pe serverul de pachete la creare, modificare si stergere"
+                                                      },
+                                                      {
+                                                          "version":  "1.6.1",
+                                                          "date":  "08.12.2026",
+                                                          "note":  "Filtrele de data folosesc DateField cu masca dd/mm/yyyy (PROP-0064)"
                                                       }
                                                   ]
                                   },
@@ -1577,8 +1602,8 @@
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.16.0",
-                                   "hash":  "ae7801909f91c17fa7d0e7502a1985fd809b667ad8e682ac8edc4dd57db9811f",
+                                   "version":  "1.20.1",
+                                   "hash":  "239f2fbebd2459a7a53e9f7edcc354e6f36914c302ba9f27c9c89b245d7754cb",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1774,6 +1799,66 @@
                                                        "version":  "1.16.0",
                                                        "date":  "08.12.2026",
                                                        "note":  "Rezumat angajat in doua sectiuni (informatii personale cu vechime pe functii si creion de editare, informatii sold), vechime in functie in fereastra angajatului, salvarea generala inchide fereastra (PROP-0061, PROP-0062)"
+                                                   },
+                                                   {
+                                                       "version":  "1.16.1",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Campurile de data folosesc DateField cu masca dd/mm/yyyy (PROP-0064)"
+                                                   },
+                                                   {
+                                                       "version":  "1.17.0",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Ordinea angajatilor din nomenclator aranjata prin drag and drop, coloana Nr., migrarea 114 (PROP-0066)"
+                                                   },
+                                                   {
+                                                       "version":  "1.17.1",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Numarul curent din nomenclator (Number) pentru lista de angajati; foaia de pontaj isi numeroteaza propria lista (PROP-0066)"
+                                                   },
+                                                   {
+                                                       "version":  "1.18.0",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "PROP-0067: editare ore lucrate din legenda (1-16 ore intregi), culori pentru zile peste/sub norma, descriere detaliata a soldului"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.0",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "PROP-0068: proprietatea Uzual pe tipurile de zile si comutatorul Toate tipurile de zile in Pontaj lunar"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.1",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "BUG-0058: fereastra Tip de zi - campul pentru ore nu mai iese din fereastra, are denumirea Cum se socotesc orele zilei si o explicatie"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.2",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Creion si cos de gunoi inapoi pe celula zilei (fara unealta Editare in legenda), comutatorul Toate tipurile de zile deasupra glifelor, descrieri in pagina, Uzual salvat pe loc fara reincarcarea listei"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.3",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Uzual: mesajele din Tipuri de zile plutesc (nu mai muta lista), salvari in ordinea clicurilor; comutatorul Toate tipurile de zile cu textul lipit de el"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.4",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Tipuri de zile: Activ salvat pe loc ca Uzual; Ore lucrate = implicit norma angajatului (text clarificat)"
+                                                   },
+                                                   {
+                                                       "version":  "1.19.5",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Zile de concediu pe anul curent (fereastra angajatului): pas 1, numere intregi"
+                                                   },
+                                                   {
+                                                       "version":  "1.20.0",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Sold angajat: tiparire, export PDF si Excel (solduri + concediu pe an)"
+                                                   },
+                                                   {
+                                                       "version":  "1.20.1",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Raport sold angajat: PDF compact, text fara suprapuneri"
                                                    }
                                                ]
                                }

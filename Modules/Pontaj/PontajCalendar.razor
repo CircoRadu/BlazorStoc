@@ -28,7 +28,7 @@
         <ChildContent>
             <div class="pontaj-form pontaj-day-form">
                 <label class="wide">Denumire<input @bind="form.Name" maxlength="150" aria-label="Denumire" /></label>
-                <label>Data<input type="date" @bind="form.Date" aria-label="Data" /></label>
+                <label>Data<DateField TValue="DateTime?" @bind-Value="form.Date" AriaLabel="Data" /></label>
                 <label>Tip de zi<select @bind="form.TypeId" aria-label="Tip de zi">@foreach (var type in types.Where(item => item.Active || item.Id == form.TypeId)) { <option value="@type.Id">@type.Name (@type.Code)</option> }</select></label>
             </div>
         </ChildContent>

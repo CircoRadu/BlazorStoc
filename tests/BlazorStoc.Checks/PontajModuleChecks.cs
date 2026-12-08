@@ -195,6 +195,20 @@ public static class PontajModuleChecks
         var rowOfAna = grid is null ? 0 : Enumerable.Range(1, grid.LastRow).FirstOrDefault(row => grid.Text(row, 1) == "Ana X");
         check(grid is not null && rowOfAna > 0 && grid.Text(3, 9) == "Rămase" && grid.Number(rowOfAna, 9) == 35d && grid.Number(rowOfAna, 4) == 17d && grid.Text(rowOfAna, 10).Contains("02.02.2026 – 03.02.2026 (2)"),
             "Pontaj leave Excel: one row per employee with entitlement, carried, earned, taken, remaining and the periods of leave");
+        // The report of one employee (page "Sold angajat"): the same content as an Excel workbook and as a PDF.
+        var extra = new PontajBalance(2, 1, PontajBalanceKinds.ExtraWorked, new DateOnly(2026, 2, 7), 8m, PontajBalanceKinds.Open, "Sâmbătă lucrată", null, []);
+        var report = new PontajEmployeeReport(ana, 2026, "SC Firma SRL", new DateTime(2026, 12, 8, 14, 5, 0), 0m, 8m, [recovered], [extra], a);
+        using var reportStream = new MemoryStream(PontajEmployeeExcel.Build(report));
+        var reportGrid = BlazorStoc.Services.XlsxReader.Read(reportStream).Sheet("Sold");
+        var netRow = reportGrid is null ? 0 : Enumerable.Range(1, reportGrid.LastRow).FirstOrDefault(row => reportGrid.Text(row, 1) == "Sold net");
+        check(reportGrid is not null && reportGrid.Text(1, 1).StartsWith("Ana X") && netRow > 0 && reportGrid.Number(netRow, 2) == 8d
+              && Enumerable.Range(1, reportGrid.LastRow).Any(row => reportGrid.Text(row, 1) == "02.02.2026 – 03.02.2026") && Enumerable.Range(1, reportGrid.LastRow).Any(row => reportGrid.Text(row, 5) == "Sâmbătă lucrată"),
+            "Pontaj employee report Excel: summary, balances with their state and description, and the leave of the year in one sheet");
+        var pdf = new PontajEmployeePdfWriter().Write(report);
+        using var pdfDocument = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        var pdfText = string.Join(" ", pdfDocument.GetPages().Select(page => page.Text));
+        check(pdf.Length > 1000 && pdfText.Contains("Ana X") && pdfText.Contains("Sold net") && pdfText.Contains("Sâmbătă lucrată") && pdfText.Contains("Concediu de odihnă 2026") && report.FileStem == "sold-ana-x-2026",
+            "Pontaj employee report PDF: the same content as the Excel, with Romanian diacritics, and the file named after the employee and the year");
     }
 
     private static void Wiring(Action<bool, string> check)

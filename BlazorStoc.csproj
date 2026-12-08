@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);BLAZORSTOC_APP</DefineConstants>
@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The version of the application as a whole (shown in Setari -> Module and in /health); tools
 elease.ps1 sets it for a release. -->
-    <Version>0.6.47</Version>
+    <Version>0.6.50</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;keys/**;keys-test/**</DefaultItemExcludes>
   </PropertyGroup>
 

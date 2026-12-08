@@ -27,7 +27,8 @@ public static partial class MariaExtendedChecks
             await repository.TimeDaysAsync([employee.Id], tuesday, tuesday, worked.Id, 0m, "", true);
             Check((await Mine()).Count == 0, "A day timed with the norm opens no balance");
             await Rejects<PontajOperationException>(() => repository.SetDayHoursAsync(employee.Id, tuesday, 0m), "Zero hours are refused");
-            await Rejects<PontajOperationException>(() => repository.SetDayHoursAsync(employee.Id, tuesday, 12.5m), "More than 12 hours a day are refused");
+            await Rejects<PontajOperationException>(() => repository.SetDayHoursAsync(employee.Id, tuesday, 17m), "More than 16 hours a day are refused");
+            await Rejects<PontajOperationException>(() => repository.SetDayHoursAsync(employee.Id, tuesday, 7.5m), "Hours that are not whole numbers are refused");
             await Rejects<PontajOperationException>(() => repository.SetDayHoursAsync(employee.Id, tuesday.AddDays(1), 8m), "A day that is not timed cannot get hours");
 
             await repository.SetDayHoursAsync(employee.Id, tuesday, 10m);

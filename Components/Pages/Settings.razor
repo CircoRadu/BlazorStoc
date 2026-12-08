@@ -12,15 +12,25 @@
 
 <PageTitle>Setări · BlazorStoc</PageTitle>
 <UnsavedChangesHost />
-<div class="page-heading"><div><p class="eyebrow">@(isAdmin ? "ADMINISTRARE" : "FACTURI")</p><h1>Setări</h1><p class="muted">@(isAdmin ? "Configurări și operații rezervate administratorului." : "Șabloanele de citire a facturilor: creare și modificare.")</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">@(isAdmin ? "ADMINISTRARE" : "FACTURI")</p><h1>Setări aplicație</h1><p class="muted">@(isAdmin ? "Configurări și operații rezervate administratorului." : "Șabloanele de citire a facturilor: creare și modificare.")</p></div></div>
 <section class="catalog settings-panel">
     @* The settings are a dashboard: one tile for each section the user has the right to; a tile opens its section, and the bar above the section leads back to the tiles. *@
     @if (activeTab is null)
     {
         <div class="settings-dashboard" id="settings-dashboard">
-            @foreach (var tab in VisibleTabs)
+            @foreach (var group in TileGroups)
             {
-                <button type="button" class="settings-tile" id="tile-@tab.Id" aria-label="@tab.Title" @onclick="() => SelectTab(tab.Id)"><span class="main-menu-icon" aria-hidden="true">@TileIcon(tab.Id)</span><strong>@tab.Title@if (tab.Id == BugTab) { <DevelopmentBadge Kind="DevelopmentBadgeKind.Total" Id="tile-dezvoltare-badge" /> }</strong><small>@TileText(tab.Id)</small></button>
+                var groupTabs = group.Tabs.SelectMany(id => VisibleTabs.Where(tab => tab.Id == id)).ToArray();
+                if (groupTabs.Length == 0) continue;
+                <section class="settings-group" data-settings-group="@group.Title">
+                    <h2 class="settings-group-title">@group.Title</h2>
+                    <div class="settings-group-tiles">
+                    @foreach (var tab in groupTabs)
+                    {
+                        <button type="button" class="settings-tile" id="tile-@tab.Id" aria-label="@tab.Title" @onclick="() => SelectTab(tab.Id)"><span class="settings-tile-head"><span class="main-menu-icon" aria-hidden="true">@TileIcon(tab.Id)</span><span class="settings-tile-category">@group.Title</span></span><span class="settings-tile-body"><strong>@tab.Title@if (tab.Id == BugTab) { <DevelopmentBadge Kind="DevelopmentBadgeKind.Total" Id="tile-dezvoltare-badge" /> }</strong><small>@TileText(tab.Id)</small></span></button>
+                    }
+                    </div>
+                </section>
             }
         </div>
     }
@@ -290,7 +300,7 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Nume firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
@@ -300,6 +310,17 @@
     private readonly HashSet<string> allowedTabs = [];
     // The open section; null shows the dashboard of the sections.
     private string? activeTab;
+
+    // The groups of the settings dashboard, in order; a tab missing here would not show on the dashboard.
+    internal static readonly (string Title, string[] Tabs)[] TileGroups =
+    [
+        ("Setări generale", [CompanyTab, MapTab, CatalogTab, ModulesTab, JournalTab]),
+        ("Autentificare", [UsersTab, AuthTab]),
+        ("Preluare date din sisteme conexe", [AnafTab, ActivityImportTab, ElcomturTab]),
+        ("Șabloane", [InvoicesTab, NotificationsTab]),
+        ("Bază de date", [DatabaseTab, BackupTab]),
+        ("Aplicație - Dezvoltare", [UpdateTab, BugTab, AnnouncementsTab]),
+    ];
 
     // The glyph on the tile of a section of the settings dashboard (the same icon box as the tiles of the main page).
     private static string TileIcon(string id) => id switch

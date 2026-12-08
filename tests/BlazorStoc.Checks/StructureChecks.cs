@@ -25,6 +25,29 @@ public static class StructureChecks
         PermissionCatalog(check);
         LoginRateLimits(check);
         StartupResilience(check);
+        DateInputs(check);
+    }
+
+    // ---- date fields ----
+
+    // A date is typed and chosen in the mask dd/mm/yyyy (DateField); the native date input shows the order of the browser (mm/dd/yyyy on an English one),
+    // so no page may use it directly: only DateField and PickOnlyDate (the hidden picker behind them) hold an input of type date.
+    private static void DateInputs(Action<bool, string> check)
+    {
+        var root = FindApplicationRoot();
+        if (root is null) { check(false, "Date fields: the application folder was not found"); return; }
+        var offenders = new List<string>();
+        foreach (var folder in new[] { "Components", "Modules" })
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, folder), "*.razor", SearchOption.AllDirectories))
+            {
+                var name = Path.GetFileName(file);
+                if (name is "DateField.razor" or "PickOnlyDate.razor") continue;
+                if (File.ReadAllText(file).Contains("type=\"date\"", StringComparison.Ordinal)) offenders.Add(name);
+            }
+        check(offenders.Count == 0, "Date fields: no page uses a native date input (DateField with the mask dd/mm/yyyy is used)" + (offenders.Count == 0 ? "" : ": " + string.Join(", ", offenders)));
+        var field = File.ReadAllText(Path.Combine(root, "Components", "Shared", "DateField.razor"));
+        check(field.Contains("zz/ll/aaaa", StringComparison.Ordinal) && field.Contains("\"dd/MM/yyyy\"", StringComparison.Ordinal) && File.Exists(Path.Combine(root, "wwwroot", "date-field.js")),
+            "Date fields: DateField shows the mask dd/mm/yyyy and has its script");
     }
 
     // ---- startup ----

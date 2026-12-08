@@ -12,7 +12,7 @@
 
 <PageTitle>Pontaj lunar · BlazorStoc</PageTitle>
 <div class="page-heading">
-    <div><p class="eyebrow">PONTAJ</p><h1>Pontaj lunar</h1><p class="muted">Completează pontajul după foile primite de la angajați: alege un tip de zi din legenda de deasupra tabelului (sau radiera), apoi dă clic sau trage cu mouse-ul peste zilele unui angajat.</p></div>
+    <div><p class="eyebrow">PONTAJ</p><h1>Pontaj lunar</h1><p class="muted">Completează pontajul după foile primite de la angajați: alege un tip de zi din legenda de deasupra tabelului (sau radiera), apoi dă clic sau trage cu mouse-ul peste zilele unui angajat. Pe o zi deja pontată, la trecerea mouse-ului apar în colț un creion (modifică orele unei zile lucrate) și un coș de gunoi (șterge pontajul zilei).</p></div>
     <div class="heading-actions">
         @if (CanExport) { <a class="refresh act-export" id="pontaj-export-excel" href="@($"/api/pontaj/luna.xlsx?an={year}&luna={month}")" download title="Descarcă pontajul lunii în format Excel (.xlsx), cu tipurile de zile în dreapta tabelului">Export Excel</a> }
         <button class="refresh act-nav pontaj-month-arrow" disabled="@Busy" @onclick="() => MoveMonthAsync(-1)" aria-label="Luna anterioară" title="Luna anterioară"><span class="arrow-glyph">‹</span></button>
@@ -31,7 +31,7 @@
         <ChildContent>
             <div class="pontaj-form">
                 @if (hoursError is not null) { <div class="error-banner" role="alert">@hoursError</div> }
-                <label>Ore lucrate<input id="pontaj-hours-input" type="number" step="0.25" min="0.25" max="@PontajRules.MaximumWorkedHoursPerDay" @bind="hoursValue" aria-label="Ore lucrate" /></label>
+                <label>Ore lucrate<input id="pontaj-hours-input" type="number" step="1" min="1" max="@PontajRules.MaximumWorkedHoursPerDay" @bind="hoursValue" aria-label="Ore lucrate" /></label>
                 <p class="muted">Norma funcției: @Hours(hoursEmployee.NormHours) ore. Maximum @Hours(PontajRules.MaximumWorkedHoursPerDay) ore pe zi. Diferența față de normă intră în soldul angajatului, ca ore în plus sau de recuperat.</p>
             </div>
         </ChildContent>
@@ -44,12 +44,12 @@
 
 <section class="catalog">
     <div class="catalog-heading"><h2>Pontaj @PontajRules.MonthName(month) @year <span class="count-badge">@employees.Count</span></h2>
-        <small class="pontaj-legend"><button type="button" class="refresh act-nav" id="pontaj-legend-open" @onclick="() => legendOpen = true">Vezi descriere iconițe</button>@if (CanDelete) { <button type="button" id="pontaj-chip-eraser" data-code="✕" class="pontaj-chip pontaj-chip-tool pontaj-chip-eraser @(brushTypeId == EraserId ? "active" : "")" aria-pressed="@(brushTypeId == EraserId ? "true" : "false")" aria-label="Radieră" title="Radieră: alege-o, apoi clic sau trage peste zilele unui angajat ca să le ștergi din pontaj (Esc sau clic dreapta o lasă jos)" @onclick="() => ToggleBrush(EraserId)"><span class="eraser-glyph" aria-hidden="true"></span></button> }<span class="pontaj-legend-chips">@foreach (var type in types.Where(item => item.Active))
+        <small class="pontaj-legend"><button type="button" class="refresh act-nav" id="pontaj-legend-open" @onclick="() => legendOpen = true">Vezi descriere iconițe</button><span class="pontaj-legend-body"><span class="pontaj-legend-all" id="pontaj-all-types"><ToggleSwitch Value="showAllTypes" ValueChanged="SetAllTypes" AriaLabel="Toate tipurile de zile">Toate tipurile de zile</ToggleSwitch></span><span class="pontaj-legend-row">@if (CanDelete) { <button type="button" id="pontaj-chip-eraser" data-code="✕" class="pontaj-chip pontaj-chip-tool pontaj-chip-eraser @(brushTypeId == EraserId ? "active" : "")" aria-pressed="@(brushTypeId == EraserId ? "true" : "false")" aria-label="Radieră" title="Radieră: alege-o, apoi clic sau trage peste zilele unui angajat ca să le ștergi din pontaj (Esc sau clic dreapta o lasă jos)" @onclick="() => ToggleBrush(EraserId)"><span class="eraser-glyph" aria-hidden="true"></span></button> }<span class="pontaj-legend-chips">@foreach (var type in types.Where(item => item.Active && (showAllTypes || item.IsCommon)))
             {
                 if (CanEdit) { <button type="button" id="pontaj-chip-@type.Id" data-code="@type.Code" class="pontaj-chip pontaj-chip-tool @PontajColors.Class(type.Color) @(brushTypeId == type.Id ? "active" : "")" style="@PontajColors.Style(type.Color)" aria-pressed="@(brushTypeId == type.Id ? "true" : "false")" title="@($"{type.Name}: alege pensula, apoi clic sau trage peste zilele unui angajat (Esc sau clic dreapta o lasă jos)")" @onclick="() => ToggleBrush(type.Id)">@type.Code</button> }
                 else { <span class="pontaj-chip @PontajColors.Class(type.Color)" style="@PontajColors.Style(type.Color)" title="@type.Name">@type.Code</span> }
                 <span> </span>
-            }</span></small></div>
+            }</span></span></span></small></div>
     @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă pontajul</h3></div> }
     else if (employees.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există angajați activi în această lună</h3><p>Adaugă angajați în Nomenclator · Angajați.</p></div> }
     else
@@ -67,8 +67,8 @@
                     var type = entry is null ? DefaultType(day) : typeById.GetValueOrDefault(entry.DayTypeId);
                     var isDefault = entry is null && type is not null;
                     <td class="@(IsOff(day) ? "pontaj-off" : "")" data-emp="@employee.Id" data-day="@day.Day">
-                        <button type="button" class="pontaj-cell @(type is null ? "" : PontajColors.Class(type.Color)) @(isDefault ? "pontaj-default" : "")" style="@(type is null ? null : PontajColors.Style(type.Color))" disabled="@(!CanEdit || Busy)" aria-label="@($"{employee.FullName}, {Date(day)}: {type?.Name ?? "nepontat"}")" title="@($"{Date(day)} · {type?.Name ?? "nepontat"}{(holidayNames.TryGetValue(day, out var holidayName) && holidayName.Length > 0 ? $" · {holidayName}" : isDefault ? " (precompletat: zi liberă)" : "")}")">@if (entry is not null && type?.HoursMode == PontajHoursModes.Worked) { @Hours(entry.Hours > 0 ? entry.Hours : employee.NormHours) } else { @(type?.Code ?? "·") }</button>
-                        @if (entry is not null && !Busy && (CanDelete || (CanEdit && type?.HoursMode == PontajHoursModes.Worked)))
+                        <button type="button" class="pontaj-cell @(type is null ? "" : PontajColors.Class(type.Color)) @(isDefault ? "pontaj-default" : "") @HoursClass(employee, day, entry, type)" style="@(type is null ? null : PontajColors.Style(type.Color))" disabled="@(!CanEdit || Busy)" aria-label="@($"{employee.FullName}, {Date(day)}: {type?.Name ?? "nepontat"}")" title="@($"{Date(day)} · {type?.Name ?? "nepontat"}{HoursTitle(employee, day, entry, type)}{(holidayNames.TryGetValue(day, out var holidayName) && holidayName.Length > 0 ? $" · {holidayName}" : isDefault ? " (precompletat: zi liberă)" : "")}")">@if (entry is not null && type?.HoursMode == PontajHoursModes.Worked) { @Hours(entry.Hours > 0 ? entry.Hours : employee.NormHours) } else { @(type?.Code ?? "·") }</button>
+                        @if (entry is not null && !Busy && CanDelete)
                         {
                             var capturedEmployee = employee; var capturedDay = day; var capturedEntry = entry;
                             <span class="pontaj-cell-tools">
@@ -96,6 +96,8 @@
                 <thead><tr><th>Iconiță</th><th>Denumire</th><th>Cum se numără</th></tr></thead>
                 <tbody>
                     <tr><td><span class="pontaj-chip pontaj-chip-eraser"><span class="eraser-glyph" aria-hidden="true"></span></span></td><td>Radieră</td><td>Șterge pontajul zilelor peste care dai clic sau tragi; o zi de weekend sau sărbătoare revine la valoarea precompletată.</td></tr>
+                    <tr><td><span class="row-icon edit pontaj-legend-icon" aria-hidden="true"></span></td><td>Creion (pe o zi lucrată)</td><td>Apare în colțul unei zile pontate cu ore lucrate, când treci cu mouse-ul peste ea: deschide fereastra în care modifici numărul de ore al zilei (1–16, numere întregi).</td></tr>
+                    <tr><td><span class="row-icon delete pontaj-legend-icon" aria-hidden="true"></span></td><td>Coș de gunoi (pe o zi pontată)</td><td>Apare în colțul oricărei zile pontate, la trecerea mouse-ului: șterge pontajul acelei zile (cu dreptul de ștergere).</td></tr>
                     @foreach (var type in types.Where(item => item.Active))
                     {
                         <tr @key="type.Id"><td><span class="pontaj-chip @PontajColors.Class(type.Color)" style="@PontajColors.Style(type.Color)">@type.Code</span></td><td>@type.Name</td><td>@PontajHoursModes.All.FirstOrDefault(mode => mode.Value == type.HoursMode).Label</td></tr>
@@ -158,6 +160,13 @@
     // The eraser is the first tool of the legend: the same drag, but it deletes the pontaj of the days (it needs the right to delete).
     private const int EraserId = -1;
     private bool legendOpen;
+    private bool showAllTypes;
+    // Off (default): the legend shows only the usual day types; on: all the active ones (PROP-0068). A brush of a type that goes out of the legend is put down.
+    private void SetAllTypes(bool value)
+    {
+        showAllTypes = value;
+        if (!value && brushTypeId > 0 && types.FirstOrDefault(item => item.Id == brushTypeId) is { IsCommon: false }) brushTypeId = 0;
+    }
     private void CloseLegend() => legendOpen = false;
     private int brushTypeId;
     private IJSObjectReference? brushModule;
@@ -172,7 +181,7 @@
     private void OpenHours(PontajEmployee employee, DateOnly day, PontajDay entry)
     {
         Problem = null; Notice = null; hoursError = null;
-        hoursEmployee = employee; hoursDay = day; hoursValue = entry.Hours > 0 ? entry.Hours : employee.NormHours;
+        hoursEmployee = employee; hoursDay = day; hoursValue = Math.Clamp(Math.Round(entry.Hours > 0 ? entry.Hours : employee.NormHours, MidpointRounding.AwayFromZero), 1m, PontajRules.MaximumWorkedHoursPerDay);
     }
 
     private void CloseHours() { hoursEmployee = null; hoursError = null; }
@@ -196,6 +205,17 @@
         await RunAsync(() => Repository.ClearDaysAsync([employeeId], day, day), reload: true);
         if (Problem is null) Notice = "Ziua a fost ștearsă din pontaj.";
     }
+
+    // A day worked on a working day with more / fewer hours than the norm of the position is written in another colour (PROP-0067); weekends and holidays earn a day of leave and have no norm.
+    private string HoursClass(PontajEmployee employee, DateOnly day, PontajDay? entry, PontajDayType? type) =>
+        entry is null || type?.HoursMode != PontajHoursModes.Worked || IsOff(day) || entry.Hours <= 0 ? "" : entry.Hours > employee.NormHours ? "pontaj-hours-over" : entry.Hours < employee.NormHours ? "pontaj-hours-under" : "";
+
+    private string HoursTitle(PontajEmployee employee, DateOnly day, PontajDay? entry, PontajDayType? type) => HoursClass(employee, day, entry, type) switch
+    {
+        "pontaj-hours-over" => $" · {Hours(entry!.Hours)} ore, cu {Hours(entry.Hours - employee.NormHours)} peste normă ({Hours(employee.NormHours)})",
+        "pontaj-hours-under" => $" · {Hours(entry!.Hours)} ore, cu {Hours(employee.NormHours - entry.Hours)} sub normă ({Hours(employee.NormHours)})",
+        _ => ""
+    };
 
     private void ToggleBrush(int id) { brushTypeId = brushTypeId == id ? 0 : id; Notice = null; Problem = null; }
 

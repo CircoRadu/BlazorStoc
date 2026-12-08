@@ -118,7 +118,7 @@ public static partial class MariaExtendedChecks
                   await Events(task.Id, AuditActions.ChangeUserTaskStatus) == 4, "Each kind of change (title, deadline, user, status) is a journal event of its own");
             await Rejects<UserTaskOperationException>(() => tasks.UpdateAsync(current, edit), "A stale edit is refused");
             // ---- Priority: Scazut by default (also for the tasks that existed before), changed by the administrator with an event of its own ----
-            Check(task.Priority == UserTaskPriority.Low && moved.Priority == UserTaskPriority.Low, "A new task has the priority \"Scăzut\" by default");
+            Check(task.Priority == UserTaskPriority.Low && moved.Priority == UserTaskPriority.Low, "A new task has the priority \"Scăzută\" by default");
             var prioEdit = UserTaskInput.From(moved); prioEdit.Priority = UserTaskPriority.High;
             var prioritised = await tasks.UpdateAsync(moved, prioEdit);
             Check(prioritised.Priority == UserTaskPriority.High && await Events(task.Id, AuditActions.EditUserTaskPriority) == 1 && (await tasks.GetAsync(task.Id))!.Priority == UserTaskPriority.High, "Changing the priority is saved and journaled with its own action");

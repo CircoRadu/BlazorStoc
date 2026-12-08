@@ -9,6 +9,8 @@
 @using BlazorStoc.Modules.Pontaj
 @inherits PontajPageBase
 @inject NavigationManager Navigation
+@inject Microsoft.JSInterop.IJSRuntime JS
+@implements IAsyncDisposable
 <PageBoundary>
 
 @if (employee is null && Loaded)
@@ -22,7 +24,14 @@ else if (employee is not null)
     <div class="page-heading">
         <div><p class="eyebrow">PONTAJ · SOLDURI</p><h1 id="pontaj-employee-title">@employee.FullName</h1>
             <p class="muted">@(employee.JobTitle.Length == 0 ? "Angajat" : employee.JobTitle)@(IsFormer ? " · fost angajat" : "")</p></div>
-        <div class="heading-actions"><a class="refresh act-nav" href="/pontaj/solduri">← Toți angajații</a></div>
+        <div class="heading-actions">
+            @if (CanExport)
+            {
+                <button type="button" class="refresh act-export" id="pontaj-balance-print" @onclick="PrintAsync" title="@($"Tipărește soldurile și concediul {reportYear} ale angajatului")">Tipărește</button>
+                <a class="refresh act-export" id="pontaj-balance-pdf" href="@ReportUrl("pdf", "descarca")" download title="@($"Descarcă soldurile și concediul {reportYear} ale angajatului în format PDF")">Export PDF</a>
+                <a class="refresh act-export" id="pontaj-balance-excel" href="@ReportUrl("xlsx", null)" download title="@($"Descarcă soldurile și concediul {reportYear} ale angajatului în format Excel (.xlsx)")">Export Excel</a>
+            }
+            <a class="refresh act-nav" href="/pontaj/solduri">← Toți angajații</a></div>
     </div>
     @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 
@@ -68,7 +77,7 @@ else if (employee is not null)
     }
     else if (tab == "de-recuperat") { <PontajBalanceTab @key="@("r" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ToRecover" /> }
     else if (tab == "lucrat-in-plus") { <PontajBalanceTab @key="@("e" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ExtraWorked" /> }
-    else { <PontajLeaveTab @key="@("c" + employee.Id)" EmployeeId="employee.Id" /> }
+    else { <PontajLeaveTab @key="@("c" + employee.Id)" EmployeeId="employee.Id" YearChanged="year => reportYear = year" /> }
     </div>
 }
 
@@ -85,6 +94,24 @@ else if (employee is not null)
     private PontajLeaveSummary? leave;
     private IReadOnlyList<PontajEmployee> personPositions = [];
     private string tab = "rezumat";
+    // The year of the leave in the report: the current year, or the one chosen in the tab Concediu.
+    private int reportYear = DateTime.Today.Year;
+    private Microsoft.JSInterop.IJSObjectReference? printModule;
+
+    private string ReportUrl(string kind, string? action) =>
+        $"/api/pontaj/sold-angajat.{kind}?id={Id}&an={reportYear}{(action is null ? "" : "&actiune=" + action)}";
+
+    // Prints the PDF of the report in a hidden frame (the page itself is not printed); the print is journaled.
+    private Task PrintAsync() => RunAsync(async () =>
+    {
+        printModule ??= await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "/pontaj-sheets.js");
+        await printModule.InvokeVoidAsync("printPdf", ReportUrl("pdf", "tipareste"));
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (printModule is not null) { try { await printModule.DisposeAsync(); } catch (Microsoft.JSInterop.JSDisconnectedException) { } }
+    }
 
     private bool IsFormer => employee is not null && (!employee.Active || (employee.EndDate is { } end && end < DateOnly.FromDateTime(DateTime.Today)));
 
@@ -94,6 +121,7 @@ else if (employee is not null)
         var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
         if (Id == 0 && !path.EndsWith("/pontaj/solduri", StringComparison.OrdinalIgnoreCase)) { Navigation.NavigateTo("/pontaj/solduri", replace: true); return; }
         tab = Tabs.Any(item => item.Id == TabParameter) ? TabParameter! : "rezumat";
+        if (tab != "concediu") reportYear = DateTime.Today.Year;
     }
 
     protected override async Task LoadAsync()
