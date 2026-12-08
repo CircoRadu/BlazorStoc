@@ -503,6 +503,13 @@ public static class AuditActions
     public const string ModuleManualStart = "Pornire manuală modul";
     // Package server (Setari -> Dezvoltare, Setari -> Actualizare): each operation names exactly what happened.
     public const string PackageServerSettingsEdited = "Setări server de pachete modificate";
+    public const string DevMachineRequestMade = "Generare cerere de încredere";
+    public const string DevMachineApproved = "Aprobare calculator de dezvoltare";
+    public const string DevMachineNamed = "Modificare nume calculator de dezvoltare";
+    public const string DevMachineNameRemoved = "Ștergere nume calculator de dezvoltare";
+    public const string TrustStatementUploaded = "Încărcare declarație de încredere";
+    public const string TrustKeyRevoked = "Revocare cheie de încredere";
+    public const string DevMachineFingerprinted = "Amprentare calculator de dezvoltare";
     public const string PackageSent = "Pachet trimis pe server";
     public const string PackageRemoved = "Pachet șters de pe server";
     public const string PackageImported = "Pachet preluat de pe server";

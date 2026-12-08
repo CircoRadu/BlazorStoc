@@ -3,6 +3,7 @@ using BlazorStoc.Updater;
 
 // BlazorStoc.Updater (docs/PROPUNERE_ACTUALIZARE.md). Commands:
 //   -- on a build machine --
+//   request --out <file.bsr> [--name <machine>] [--key-dir <folder>] [--overwrite]   the request file (.bsr) of this machine, to be approved on a machine the server already trusts
 //   keygen [--key-dir <folder>] [--replace]        makes the signing key of this machine (DPAPI, current user) and prints its fingerprint
 //   fingerprint [--key-dir <folder>]               prints the fingerprint of the key of this machine
 //   key-export --out <file> [--overwrite] [--key-dir <folder>]   a copy of the signing key, encrypted with a passphrase typed at the console (for the offline backup of the key)
@@ -26,7 +27,8 @@ using BlazorStoc.Updater;
 //   repair [--version <v>]                         puts the files of the version back from its signed package in updates/applied (extracted aside, verified, then moved into place); exit 21 no package
 //   fallback                                       switches to the previous version when it passes the same check and has the same schema; exit 22 none
 //   status                                         the installed versions, the last update, the signers trusted, what /health says
-//   trust list | add <fingerprint> [--note <text>] | remove <fingerprint>
+//   trust list | add <fingerprint> [--name <machine>] [--note <text>] | name <fingerprint> <machine> | remove <fingerprint>
+//   trust server-id | export <file> | import <file>   (the id of this server for trust statements; the list to another server)
 // Exit codes: 0 ok; 1 error; 2 the package is not valid; 3 valid but the signer is not trusted (verify); 4 install refused (nothing changed); 5 install rolled back (the old version answers; the rollback command itself returns 0);
 // 6 failed (the application may be down).
 return await Cli.RunAsync(args);
@@ -71,6 +73,16 @@ public static class Cli
                 case "fingerprint":
                     Console.WriteLine(keys.Exists ? SigningKeyStore.Display(SigningKeyStore.Fingerprint(keys.LoadPublic())) : "(no signing key on this machine)");
                     return keys.Exists ? 0 : 1;
+                case "request":
+                {
+                    if (!keys.Exists) throw new ArgumentException("This machine has no signing key yet: run keygen first.");
+                    var target = options.Require("out");
+                    if (File.Exists(target) && !options.Has("overwrite")) throw new ArgumentException($"{target} exists; give another file or --overwrite.");
+                    var machine = options.Get("name") ?? Environment.MachineName;
+                    await File.WriteAllTextAsync(target, TrustStatements.CreateRequest(keys, machine, DateTime.UtcNow), new System.Text.UTF8Encoding(false));
+                    Console.WriteLine($"Request written to {target} for \"{machine}\". Fingerprint: {SigningKeyStore.Display(SigningKeyStore.Fingerprint(keys.LoadPublic()))}");
+                    return 0;
+                }
                 case "pack":
                     var manifest = await PackageBuilder.PackAsync(options.Require("app"), await File.ReadAllTextAsync(options.Require("describe")), options.Require("out"), keys,
                         options.Get("platform") ?? "win-x64", options.Get("runtime") ?? "net9.0", options.Get("min-from"), DateTime.UtcNow,
@@ -533,20 +545,54 @@ public static class Cli
         switch (action)
         {
             case "list":
-                foreach (var key in keys.Load()) Console.WriteLine($"{SigningKeyStore.Display(key.Fingerprint)}   added {key.AddedUtc:yyyy-MM-dd HH:mm} by {key.AddedBy}   {key.Note}");
+                foreach (var key in keys.Load()) Console.WriteLine($"{SigningKeyStore.Display(key.Fingerprint)}   added {key.AddedUtc:yyyy-MM-dd HH:mm} by {key.AddedBy}   {key.Name ?? "(no name)"}   {key.Note}");
                 return 0;
             case "add":
-                var added = keys.Add(args.Length > 2 ? args[2] : throw new ArgumentException("trust add needs the fingerprint"), options.Get("actor") ?? Environment.UserName, options.Get("note") ?? "added by hand", DateTime.UtcNow);
+                var added = keys.Add(args.Length > 2 ? args[2] : throw new ArgumentException("trust add needs the fingerprint"), options.Get("actor") ?? Environment.UserName, options.Get("note") ?? "added by hand", DateTime.UtcNow, options.Get("name"));
                 Console.WriteLine($"Trusted: {SigningKeyStore.Display(added.Fingerprint)}");
                 return 0;
+            case "name":
+                {
+                    if (args.Length < 4) throw new ArgumentException("trust name needs the fingerprint and the name of the machine");
+                    var named = keys.SetName(args[2], args[3]);
+                    Console.WriteLine(named ? "Named." : "That fingerprint was not trusted.");
+                    return named ? 0 : 1;
+                }
             case "remove":
                 var removed = keys.Remove(args.Length > 2 ? args[2] : throw new ArgumentException("trust remove needs the fingerprint"));
                 Console.WriteLine(removed ? "Removed." : "That fingerprint was not trusted.");
                 return removed ? 0 : 1;
+            case "server-id":
+                Console.WriteLine(ServerIdentity.Ensure(layout));
+                return 0;
+            case "export":
+                {
+                    var file = args.Length > 2 ? args[2] : throw new ArgumentException("trust export needs the file to write");
+                    File.WriteAllText(file, JsonSerializer.Serialize(new { format = "bst-list1", exportedUtc = DateTime.UtcNow, keys = keys.Load() }, InstallLayout.Json));
+                    Console.WriteLine($"{keys.Load().Count} trusted keys written to {file} (fingerprints, names and dates only; no secrets).");
+                    return 0;
+                }
+            case "import":
+                {
+                    var file = args.Length > 2 ? args[2] : throw new ArgumentException("trust import needs the file written by trust export");
+                    var imported = JsonSerializer.Deserialize<TrustListFile>(File.ReadAllText(file), InstallLayout.Json);
+                    if (imported?.Format != "bst-list1" || imported.Keys is null) throw new ArgumentException("That file was not written by trust export.");
+                    var newKeys = 0;
+                    foreach (var key in imported.Keys)
+                    {
+                        if (keys.Contains(key.Fingerprint)) continue;
+                        keys.Add(key.Fingerprint, options.Get("actor") ?? Environment.UserName, string.IsNullOrWhiteSpace(key.Note) ? "imported" : key.Note, DateTime.UtcNow, key.Name);
+                        newKeys++;
+                    }
+                    Console.WriteLine($"{newKeys} keys added, {imported.Keys.Count - newKeys} were already trusted.");
+                    return 0;
+                }
             default:
                 return Usage();
         }
     }
+
+    private sealed record TrustListFile(string? Format, List<TrustedKey>? Keys);
 
     // ---- integrity of the installed version (the supervisor calls these before it starts the application) ----
 

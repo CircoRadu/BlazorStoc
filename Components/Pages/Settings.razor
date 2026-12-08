@@ -189,6 +189,10 @@
             {
                 <div role="tabpanel" id="subpanel-@DevServerSubtab" aria-labelledby="subtab-@DevServerSubtab"><ModuleGate ModuleId="@BlazorStoc.Modules.PackageServer.PackageServerModule.ModuleId" Section="Server de pachete"><BlazorStoc.Modules.PackageServer.PackageServerPanel /></ModuleGate></div>
             }
+            else if (devSubtab == DevKeysSubtab)
+            {
+                <div role="tabpanel" id="subpanel-@DevKeysSubtab" aria-labelledby="subtab-@DevKeysSubtab"><ModuleGate ModuleId="@BlazorStoc.Modules.PackageServer.PackageServerModule.ModuleId" Section="Chei de amprentare"><BlazorStoc.Modules.PackageServer.SigningKeysPanel /></ModuleGate></div>
+            }
             else
             {
                 <div role="tabpanel" id="subpanel-@DevErrorsSubtab" aria-labelledby="subtab-@DevErrorsSubtab"><ModuleGate ModuleId="@BlazorStoc.Modules.BugReports.BugReportsModule.ModuleId" Section="Rapoarte erori"><BugReportsPanel /></ModuleGate><ModuleGate ModuleId="@BlazorStoc.Modules.PackageServer.PackageServerModule.ModuleId" Section="Pachete pe server"><BlazorStoc.Modules.PackageServer.ServerPackagesTable Folder="bugs" /></ModuleGate></div>
@@ -251,8 +255,8 @@
     private const string JournalTab = "jurnal";
     private const string BugTab = "dezvoltare";
     private const string AnnouncementsTab = "anunturi";
-    private const string DevErrorsSubtab = "erori", DevProposalsSubtab = "propuneri", DevServerSubtab = "server";
-    private static readonly (string Id, string Title)[] DevSubtabs = [(DevErrorsSubtab, "Erori"), (DevProposalsSubtab, "Propuneri"), (DevServerSubtab, "Server de pachete")];
+    private const string DevErrorsSubtab = "erori", DevProposalsSubtab = "propuneri", DevServerSubtab = "server", DevKeysSubtab = "chei";
+    private static readonly (string Id, string Title)[] DevSubtabs = [(DevErrorsSubtab, "Erori"), (DevProposalsSubtab, "Propuneri"), (DevServerSubtab, "Server de pachete"), (DevKeysSubtab, "Chei de amprentare")];
     private string devSubtab = DevErrorsSubtab;
     // The Administrator role sees this tab (adancimea maxima a arborelui de subcategorii); like the Database tab it is not a key of the catalog.
     private const string CatalogTab = "catalog";

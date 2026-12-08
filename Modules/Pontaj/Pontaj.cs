@@ -146,6 +146,42 @@ public sealed record PontajMonthTotals(decimal WorkedHours, IReadOnlyDictionary<
 
 public sealed class PontajOperationException(string message) : Exception(message);
 
+/// <summary>
+/// The seniority in a position (PROP-0061, PROP-0062): never typed, always counted from the hire date of THAT position (contract) to today, or to its end date when the contract ended
+/// before today. Written as years, months and days ("2 ani, 3 luni și 5 zile").
+/// </summary>
+public static class PontajSeniority
+{
+    /// <summary>Whole years, months and days from <paramref name="from"/> to <paramref name="to"/>; null when the position has not started yet on <paramref name="to"/>.</summary>
+    public static (int Years, int Months, int Days)? Between(DateOnly from, DateOnly to)
+    {
+        if (from > to) return null;
+        var months = (to.Year - from.Year) * 12 + to.Month - from.Month;
+        if (to.Day < from.Day) months--;
+        var anchor = from.AddMonths(months);
+        return (months / 12, months % 12, to.DayNumber - anchor.DayNumber);
+    }
+
+    /// <summary>The seniority of a position as text; "–" without a hire date or before it.</summary>
+    public static string Text(DateOnly? hire, DateOnly? end, DateOnly today)
+    {
+        if (hire is not { } start) return "–";
+        var until = end is { } ended && ended < today ? ended : today;
+        if (Between(start, until) is not { } span) return "–";
+        var parts = new List<string>();
+        if (span.Years > 0) parts.Add(Unit(span.Years, "an", "ani"));
+        if (span.Months > 0) parts.Add(Unit(span.Months, "lună", "luni"));
+        if (span.Days > 0 || parts.Count == 0) parts.Add(Unit(span.Days, "zi", "zile"));
+        return parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} și {parts[^1]}";
+    }
+
+    public static string Text(PontajEmployee employee, DateOnly today) => Text(employee.HireDate, employee.EndDate, today);
+
+    // Romanian numbers from 20 up take "de" (20 de ani, 105 zile); 1 is singular.
+    private static string Unit(int count, string singular, string plural) =>
+        count == 1 ? $"1 {singular}" : count != 0 && count % 100 is 0 or >= 20 ? $"{count} de {plural}" : $"{count} {plural}";
+}
+
 public static class PontajRules
 {
     public const string ConcurrentMessage = "Înregistrarea a fost modificată între timp. Reîncarcă pagina.";

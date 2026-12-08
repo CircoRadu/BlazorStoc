@@ -154,9 +154,12 @@ Coduri de iesire: 0 reusit; 2 pachet invalid; 3 semnatar neacceptat; 4 refuzat (
 
 ## 7. Cheile de incredere
 
-Serverul accepta doar pachete semnate de o cheie din `updater\trusted-keys.json`. Din aplicatie nu se poate adauga o cheie. Se adauga:
+Serverul accepta doar pachete semnate de o cheie din `updater\trusted-keys.json`. Aplicatia singura nu poate acorda incredere unei chei. Se adauga: (a) la installer sau la consola, ca mai jos, sau (b) din aplicatie (Setari -> Dezvoltare -> Chei de amprentare), numai printr-o declaratie `.bst` semnata de o cheie DEJA din lista serverului: un calculator nou isi face cheia din aplicatie si descarca o cerere `.bsr`; pe un calculator deja de incredere se aproba cererea (se compara amprenta, se alege id-ul serverului, valabilitate 24 h - 7 zile) si se descarca `.bst`; pe server, in browser pe `http://127.0.0.1:<port>` (direct, fara proxy invers), se incarca `.bst`, iar Updater-ul il verifica (semnatura, semnatar de incredere, id server, expirare, folosire o singura data) si adauga amprenta. Id-ul serverului se vede in acelasi tab (`BlazorStoc.Updater trust server-id`). Mutare pe alt server: `trust export <fisier>` pe cel vechi, `trust import <fisier>` pe cel nou. Se adauga si:
 - la installer, cu `--trust <amprenta completa>` sau tastand primele 8 caractere cand o cere, dupa ce ai comparat amprenta cu cea tiparita de `release.ps1` pe calculatorul de build;
 - cu `BlazorStoc.Updater trust add <amprenta>` / `trust list` / `trust remove <amprenta>` (consola administrator, din `updater\`).
+- calculator de acasa, fara proiect si fara .NET: `BlazorStoc-Amprentare.exe` (proiectul `tools\BlazorStoc.Amprentare`, `dotnet publish -c Release -o <folder>`) face cheia o singura data si pune cererea `.bsr` pe Desktop; la dublu clic cere numele calculatorului.
+- calculator nou de dezvoltare, fara aplicatie pornita: `.\tools\amprentare-pc.ps1 [-Name <nume>] [-Out <fisier.bsr>]` face cheia (o singura data) si scrie cererea `.bsr`, de aprobat pe un calculator deja de incredere.
+- numele calculatorului unei chei: `trust add <amprenta> --name <nume>` sau, pentru o cheie deja adaugata, `trust name <amprenta> <nume>`; aplicatia il arata in Setari -> Dezvoltare -> Chei de amprentare. Din acelasi tab (de pe 127.0.0.1) o cheie se poate revoca prin Updater; ultima cheie de incredere se revoca doar din consola (`trust remove`).
 
 Cheie compromisa sau pierduta: `trust remove`, apoi pachet semnat cu cheia noua si confirmat la installer.
 

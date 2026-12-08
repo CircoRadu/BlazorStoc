@@ -49,6 +49,17 @@ public static class PontajModuleChecks
             "Pontaj: the net balance is the open extra hours minus the open hours to recover; a closed entry does not count");
         check(PontajRules.HoursText(20m, 8m) == "2 zile și 4 ore" && PontajRules.HoursText(-8m, 8m) == "-1 zi" && PontajRules.HoursText(3m, 8m) == "3 ore",
             "Pontaj: hours are shown as days and hours against the norm of the day");
+
+        // PROP-0061/0062: the seniority in a position is counted from its hire date, to today or to the end of the contract.
+        var today = new DateOnly(2026, 12, 8);
+        check(PontajSeniority.Text(new DateOnly(2024, 9, 3), null, today) == "2 ani, 3 luni și 5 zile"
+            && PontajSeniority.Text(new DateOnly(2026, 12, 8), null, today) == "0 zile" && PontajSeniority.Text(new DateOnly(2026, 11, 8), null, today) == "1 lună"
+            && PontajSeniority.Text(new DateOnly(2006, 12, 7), null, today) == "20 de ani și 1 zi" && PontajSeniority.Text(new DateOnly(2025, 12, 8), null, today) == "1 an"
+            && PontajSeniority.Text(new DateOnly(2026, 1, 31), null, today) == "10 luni și 8 zile" && PontajSeniority.Text(new DateOnly(2000, 2, 29), null, new DateOnly(2001, 2, 28)) == "11 luni și 30 de zile",
+            "Pontaj: the seniority is counted in years, months and days from the hire date, with the Romanian plural (1 an, 2 ani, 20 de ani)");
+        check(PontajSeniority.Text(new DateOnly(2020, 1, 10), new DateOnly(2022, 3, 12), today) == "2 ani, 2 luni și 2 zile" && PontajSeniority.Text(new DateOnly(2020, 1, 10), new DateOnly(2030, 1, 1), today) == "6 ani, 10 luni și 28 de zile"
+            && PontajSeniority.Text(null, null, today) == "–" && PontajSeniority.Text(new DateOnly(2027, 1, 1), null, today) == "–",
+            "Pontaj: the seniority stops at the end of the contract when it ended, is empty without a hire date or before the contract starts");
     }
 
     private static void Employees(Action<bool, string> check)

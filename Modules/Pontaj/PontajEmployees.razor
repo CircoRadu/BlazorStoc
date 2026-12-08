@@ -5,6 +5,7 @@
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using BlazorStoc.Modules.Pontaj
 @inherits PontajPageBase
+@inject NavigationManager Navigation
 <PageBoundary>
 
 <PageTitle>Angajați pontaj · BlazorStoc</PageTitle>
@@ -38,6 +39,7 @@
                             <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
                             <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
                             <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
+                            <span class="muted">Vechime în funcție</span><span id="@($"pontaj-seniority-view-{positions.IndexOf(position)}")">@Seniority(position)</span>
                             <span class="muted">Zile de concediu pe anul curent (@LeaveYear)</span><span>@(position.LeaveDays is null ? "–" : Hours(position.LeaveDays.Value))</span>
                             <span class="muted">Activ</span><span>@(position.Active ? "Da" : "Nu")</span>
                             <span class="muted">Observații</span><span>@(position.Notes.Length == 0 ? "–" : position.Notes)</span>
@@ -73,6 +75,7 @@
                                 <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
                                 <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
                                 <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
+                                <span class="muted">Vechime în funcție</span><span id="@($"pontaj-seniority-{positions.IndexOf(position)}")">@Seniority(position)</span>
                                 <span class="muted">Zile de concediu pe anul curent (@LeaveYear)</span><span>@(position.LeaveDays is null ? "–" : Hours(position.LeaveDays.Value))</span>
                                 <span class="muted">Observații</span><span>@(position.Notes.Length == 0 ? "–" : position.Notes)</span>
                             </div>
@@ -85,6 +88,7 @@
                                     <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="position.Norm" required aria-required="true" aria-label="Norma pe zi" /></label>
                                     <label>Data angajării<input type="date" @bind="position.Hire" required aria-required="true" aria-label="Data angajării" /></label>
                                     <label>Data încetării contractului<input type="date" @bind="position.End" aria-label="Data încetării contractului" /></label>
+                                    <label>Vechime în funcție<input readonly tabindex="-1" id="@($"pontaj-seniority-edit-{at}")" value="@Seniority(position)" aria-label="Vechime în funcție (se calculează din data angajării)" title="Se calculează din data angajării pe această funcție; nu se introduce manual" /></label>
                                     <label>Zile de concediu pe anul curent (@LeaveYear)<input type="number" step="0.5" min="0" max="60" @bind="position.LeaveDays" required aria-required="true" aria-label="Zile de concediu pe anul curent" /></label>
                                     <label class="wide">Observații<input @bind="position.Notes" maxlength="1000" aria-label="Observații" /></label>
                                 </div>
@@ -177,6 +181,10 @@
 
     private static int LeaveYear => DateTime.Today.Year;
 
+    // Counted from the hire date of the position (PROP-0061), never typed.
+    private static string Seniority(PositionForm position) =>
+        PontajSeniority.Text(position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, position.End is { } end ? DateOnly.FromDateTime(end) : null, DateOnly.FromDateTime(DateTime.Today));
+
     private IReadOnlyList<PontajEmployee> employees = [];
     private PontajEmployee? deleting;
     private PositionForm? removing;
@@ -197,7 +205,19 @@
     private string PositionTitle(PositionForm position) =>
         $"Funcția {positions.IndexOf(position) + 1} · {(position.JobTitle.Length == 0 ? "fără funcție" : position.JobTitle)} · {Hours(position.Norm)} h{(position.Id == 0 ? " · nouă" : "")}";
 
-    protected override async Task LoadAsync() => employees = await Repository.GetEmployeesAsync();
+    // From the summary of the balances (PROP-0062) the pencil of "Informații personale" opens this window for that employee: /pontaj/angajati?modifica=<id>&inapoi=<id>.
+    // Closing the window (saved or not) returns to the balances of that employee.
+    [SupplyParameterFromQuery(Name = "modifica")] public int? EditId { get; set; }
+    [SupplyParameterFromQuery(Name = "inapoi")] public int? BackToBalances { get; set; }
+    private bool openedFromAddress;
+
+    protected override async Task LoadAsync()
+    {
+        employees = await Repository.GetEmployeesAsync();
+        if (openedFromAddress || EditId is not { } id || !CanEdit) return;
+        openedFromAddress = true;
+        if (employees.FirstOrDefault(item => item.Id == id) is { } target) await OpenAsync(target, false);
+    }
 
     private async Task OpenAsync(PontajEmployee? employee, bool view)
     {
@@ -229,7 +249,11 @@
         Hire = employee.HireDate?.ToDateTime(TimeOnly.MinValue), End = employee.EndDate?.ToDateTime(TimeOnly.MinValue), Notes = employee.Notes
     };
 
-    private void CloseDialog() { dialogOpen = false; Problem = null; removing = null; }
+    private void CloseDialog()
+    {
+        dialogOpen = false; Problem = null; removing = null;
+        if (BackToBalances is { } back) Navigation.NavigateTo($"/pontaj/solduri/{back}");
+    }
 
     private void ExpandOnly(PositionForm position)
     {
@@ -255,7 +279,7 @@
     {
         var changed = positions.Where(IsChanged).ToList();
         if (changed.Count == 0 && PersonChanged() && positions.FirstOrDefault(item => item.Id != 0) is { } carrier) changed.Add(carrier);
-        if (changed.Count == 0) { Problem = null; Notice = "Nu există modificări de salvat."; return; }
+        if (changed.Count == 0) { Problem = null; Notice = "Nu există modificări de salvat."; CloseDialog(); return; }
         foreach (var position in changed)
             if (!await SaveCoreAsync(position)) { position.Expanded = true; position.Editing = true; return; }
         Notice = "Angajatul a fost salvat.";

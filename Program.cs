@@ -295,6 +295,22 @@ app.MapPost("/api/actualizare/pachet", async (HttpContext context, BlazorStoc.Se
     catch (BlazorStoc.Services.Update.UpdateOperationException exception) { return Results.BadRequest(new { error = exception.Message }); }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For(BlazorStoc.Services.Update.ApplicationUpdateService.ApplyPermission));
+// The trust statement (.bst) of a development machine (Setari -> Dezvoltare -> Chei de amprentare): a few hundred bytes, accepted only when the request comes from the server itself (the
+// connection is loopback and no proxy header is present: decided here from the connection, never inside the page), and still only applied by the updater after it verifies the signature.
+app.MapPost("/api/chei/declaratie", async (HttpContext context, BlazorStoc.Modules.PackageServer.TrustStatementService trust, CancellationToken token) =>
+{
+    if (context.Request.Headers["X-Requested-With"] != "BlazorStoc") return Results.BadRequest(new { error = "Cerere nevalidă." });
+    if (context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit) limit.MaxRequestBodySize = 16 * 1024;
+    var serverLocal = AccessSecurityRules.IsServerLocal(context.Connection.RemoteIpAddress, context.Request.Headers);
+    try
+    {
+        var result = await trust.UploadStatementAsync(context.Request.Body, serverLocal, token);
+        return Results.Ok(new { ok = result.Ok, message = result.Message });
+    }
+    catch (PackageServerOperationException exception) { return Results.BadRequest(new { error = exception.Message }); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.edit"));
 // The Elcomtur backup (Administrare -> Preluare date Elcomtur, hundreds of MB) arrives as one raw HTTP body, like the update package; same header against a cross-site post.
 app.MapPost("/api/elcomtur/incarcare", async (HttpContext context, BlazorStoc.Modules.Elcomtur.IElcomturImportService import, CancellationToken token) =>
 {

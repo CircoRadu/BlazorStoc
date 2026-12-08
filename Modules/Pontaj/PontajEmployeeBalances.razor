@@ -37,8 +37,26 @@ else if (employee is not null)
     <div role="tabpanel" aria-labelledby="pontaj-tab-@tab">
     @if (tab == "rezumat")
     {
+        @* PROP-0062: the summary has two sections, each in its own card: the personal information of the employee and the balances. *@
+        <section class="catalog" id="pontaj-employee-personal">
+            <div class="catalog-heading"><h2>Informații personale</h2>
+                @if (CanEdit) { <a class="row-icon edit" id="pontaj-summary-edit" href="@($"/pontaj/angajati?modifica={employee.Id}&inapoi={employee.Id}")" aria-label="@($"Modifică datele personale ale angajatului {employee.FullName}")" title="Modifică angajatul (se deschide fereastra de modificare; la închidere revii aici)"></a> }
+            </div>
+            <div class="table-scroll"><table class="pontaj-leave-table"><tbody>
+                <tr><th scope="row">Data nașterii</th><td class="number" id="pontaj-summary-birth">@(employee.BirthDate is null ? "–" : Date(employee.BirthDate.Value))</td></tr>
+                <tr><th scope="row">Număr de telefon</th><td class="number" id="pontaj-summary-phone">@(employee.Phone.Length == 0 ? "–" : employee.Phone)</td></tr>
+                <tr><th scope="row">Adresă de e-mail</th><td class="number" id="pontaj-summary-email">@(employee.Email.Length == 0 ? "–" : employee.Email)</td></tr>
+                @foreach (var position in personPositions)
+                {
+                    <tr id="@($"pontaj-summary-seniority-{position.Id}")"><th scope="row">Vechime ca @(position.JobTitle.Length == 0 ? "angajat" : position.JobTitle)@(position.Id == employee.Id ? " (funcția acestei pagini)" : "")
+                            <small class="muted">@PositionPeriod(position)</small></th>
+                        <td class="number">@PontajSeniority.Text(position, DateOnly.FromDateTime(DateTime.Today))</td></tr>
+                }
+            </tbody></table></div>
+            <div class="catalog-body"><p class="muted">Vechimea se calculează din data angajării pe fiecare funcție, până astăzi sau până la încetarea contractului; nu se introduce manual.</p></div>
+        </section>
         <section class="catalog" id="pontaj-employee-summary">
-            <div class="catalog-heading"><h2>Rezumat</h2></div>
+            <div class="catalog-heading"><h2>Informații sold</h2></div>
             <div class="table-scroll"><table class="pontaj-leave-table"><tbody>
                 <tr><th scope="row">De recuperat (deschis)</th><td class="number">@PontajRules.HoursText(balance.OpenToRecover, employee.NormHours)</td></tr>
                 <tr><th scope="row">Lucrat în plus (deschis)</th><td class="number">@PontajRules.HoursText(balance.OpenExtra, employee.NormHours)</td></tr>
@@ -65,6 +83,7 @@ else if (employee is not null)
     private PontajEmployee? employee;
     private PontajEmployeeBalance balance = new(new PontajEmployee(0, "", "", "", 8m, null, null, "", true, 0), 0m, 0m);
     private PontajLeaveSummary? leave;
+    private IReadOnlyList<PontajEmployee> personPositions = [];
     private string tab = "rezumat";
 
     private bool IsFormer => employee is not null && (!employee.Active || (employee.EndDate is { } end && end < DateOnly.FromDateTime(DateTime.Today)));
@@ -83,9 +102,14 @@ else if (employee is not null)
         var employees = await Repository.GetEmployeesAsync();
         employee = employees.FirstOrDefault(item => item.Id == Id);
         if (employee is null) return;
+        personPositions = [.. employees.Where(item => item.PersonKey == employee.PersonKey).OrderBy(item => item.Id)];
         balance = PontajRules.Balances([employee], await Repository.GetBalancesAsync())[0];
         leave = (await Repository.GetLeaveAsync(DateTime.Today.Year, Id)).FirstOrDefault();
     }
+
+    // "angajat de la 03.09.2024" or "03.09.2024 – 12.03.2026" when the contract ended.
+    private static string PositionPeriod(PontajEmployee position) =>
+        position.HireDate is null ? "" : position.EndDate is { } end ? $"{Date(position.HireDate.Value)} – {Date(end)}" : $"angajat de la {Date(position.HireDate.Value)}";
 
     private void Select(string tabId) => Navigation.NavigateTo($"/pontaj/solduri/{Id}?tab={tabId}");
 }

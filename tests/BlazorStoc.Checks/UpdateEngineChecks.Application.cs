@@ -19,6 +19,7 @@ public static partial class UpdateEngineChecks
     {
         Contracts(check, folder);
         await RequestProcessingAsync(check, folder, keys, keysOther, signer);
+        await TrustStatementsAsync(check, folder, keys, keysOther, signer);
         await ServiceAsync(check, folder, keys, keysOther, signer);
         await JournalAsync(check, folder, keys, signer);
         await ScreenAsync(check, folder, keys, signer);

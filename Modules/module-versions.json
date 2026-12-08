@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.10.2",
-                                    "hash":  "dfb74163ff827046d14ff751953c012844325c3d27b06d6724d0de5d2b480b20",
+                                    "version":  "1.10.5",
+                                    "hash":  "7e901ce31894c796cb5eec4b246b5d1bcd5eea0f516d2a20589f17b5aa4068ff",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -623,6 +623,21 @@
                                                         "version":  "1.10.2",
                                                         "date":  "04.12.2026",
                                                         "note":  "Scoase din filtrul jurnalului entitatea si operatiile preluarii ESPStoc (punct zero), eliminata din aplicatie"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.3",
+                                                        "date":  "08.12.2026",
+                                                        "note":  "Filtrul de actiuni: Amprentare calculator de dezvoltare"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.4",
+                                                        "date":  "08.12.2026",
+                                                        "note":  "Filtrul de actiuni: cerere, aprobare, nume, declaratie de incredere"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.5",
+                                                        "date":  "08.12.2026",
+                                                        "note":  "Filtru pentru actiunea Revocare cheie de incredere"
                                                     }
                                                 ]
                                 },
@@ -1526,8 +1541,8 @@
                                                       ]
                                       },
                     "PackageServer":  {
-                                          "version":  "1.0.2",
-                                          "hash":  "ff37896c03362b58f8b1aaa6c9e1c9626967c2beac40fd9bd9b2409e0854bc6a",
+                                          "version":  "1.3.0",
+                                          "hash":  "999be2954bca2c97e71a197cae17f894d6919c36fbab10598d491b00c04160a7",
                                           "history":  [
                                                           {
                                                               "version":  "1.0.0",
@@ -1543,12 +1558,27 @@
                                                               "version":  "1.0.2",
                                                               "date":  "02.12.2026",
                                                               "note":  "iconita de descarcare este inactiva pentru versiunea deja instalata"
+                                                          },
+                                                          {
+                                                              "version":  "1.1.0",
+                                                              "date":  "08.12.2026",
+                                                              "note":  "Chei de amprentare (Setari -\u003e Dezvoltare): cheia de semnare a calculatorului de dezvoltare se face din aplicatie, amprenta se arata; pe server, lista semnatarilor de incredere (doar citire)"
+                                                          },
+                                                          {
+                                                              "version":  "1.2.0",
+                                                              "date":  "08.12.2026",
+                                                              "note":  "Chei de amprentare etapele 2-3: cerere .bsr, aprobare cu declaratie .bst semnata, incarcare doar de pe 127.0.0.1 prin Updater, nume calculatoare (migrarea 113), id server"
+                                                          },
+                                                          {
+                                                              "version":  "1.3.0",
+                                                              "date":  "08.12.2026",
+                                                              "note":  "Chei de amprentare: numele calculatorului in lista serverului si revocarea unei chei din aplicatia de pe server (cerere catre Updater)"
                                                           }
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.15.6",
-                                   "hash":  "e9737232d0846dad9b1dfd2556960bccf2960d2c33dac8d561f0732e426d03fe",
+                                   "version":  "1.16.0",
+                                   "hash":  "ae7801909f91c17fa7d0e7502a1985fd809b667ad8e682ac8edc4dd57db9811f",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1734,6 +1764,16 @@
                                                        "version":  "1.15.6",
                                                        "date":  "04.12.2026",
                                                        "note":  "Fereastra angajatului: functiile pornesc restranse, la deschidere se vad doar informatiile, editarea doar dupa iconita de editare"
+                                                   },
+                                                   {
+                                                       "version":  "1.15.7",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Pontaj lunar: in ziua lucrata celula arata numarul de ore (norma implicit), nu pictograma (PROP-0060)"
+                                                   },
+                                                   {
+                                                       "version":  "1.16.0",
+                                                       "date":  "08.12.2026",
+                                                       "note":  "Rezumat angajat in doua sectiuni (informatii personale cu vechime pe functii si creion de editare, informatii sold), vechime in functie in fereastra angajatului, salvarea generala inchide fereastra (PROP-0061, PROP-0062)"
                                                    }
                                                ]
                                }

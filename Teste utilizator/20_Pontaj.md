@@ -63,3 +63,13 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 7. Sold angajat -> "Export Excel concedii": se descarca tabelul concediilor pe angajati pentru anul curent.
 8. Adresele vechi Solduri (de-recuperat, lucrat-in-plus, sold) duc la lista de angajati; Nomenclatoare din meniu deschide pagina cu 3 tile-uri.
 **Rezultat:** ...
+
+## Modificari de testat (08.12.2026): vechime, Rezumat in doua sectiuni (PROP-0060, 0061, 0062; modulul Pontaj 1.16.0)
+
+**Ce s-a adaugat:** in tabelul lunar o zi lucrata arata numarul de ore (nu pictograma); in fereastra angajatului „Vechime in functie" calculata; „Salveaza" general inchide fereastra; Solduri -> Rezumat are cardurile „Informatii personale" (data nasterii, telefon, e-mail, vechime pe fiecare functie, creion de editare) si „Informatii sold".
+**Ce face acum:** vechimea se calculeaza din data angajarii pe fiecare functie, pana azi sau pana la incetarea contractului (nu se introduce); creionul din „Informatii personale" deschide fereastra de modificare a angajatului, iar la inchidere revii in Rezumat.
+**Pasi:**
+1. Pontaj lunar: o zi pontata ca lucrata arata orele (norma sau orele salvate), nu codul; concediul si zilele libere pastreaza codul.
+2. Nomenclatoare -> Angajati -> vizualizeaza / modifica: fiecare functie arata „Vechime in functie" (in modificare este doar citire). „Salveaza" general inchide fereastra, si cand nu ai schimbat nimic.
+3. Sold angajat -> un angajat -> Rezumat: doua carduri; vechimea pe fiecare functie, cu perioada sub nume; creionul de la „Informatii personale" deschide fereastra, iar „Inchide" te intoarce in Rezumat.
+Rezultat: ...

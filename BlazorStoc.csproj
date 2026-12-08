@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <DefineConstants>$(DefineConstants);BLAZORSTOC_APP</DefineConstants>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <!-- Only Release is built in development: a plain "dotnet build" (or one asking for Debug) builds Release. -->
@@ -9,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The version of the application as a whole (shown in Setari -> Module and in /health); tools
 elease.ps1 sets it for a release. -->
-    <Version>0.6.45</Version>
+    <Version>0.6.47</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;keys/**;keys-test/**</DefaultItemExcludes>
   </PropertyGroup>
 
@@ -22,6 +23,7 @@ elease.ps1 sets it for a release. -->
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.0.2" />
     <PackageReference Include="QRCoder" Version="1.8.1" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.10" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="9.0.10" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="PDFsharp" Version="6.2.1" />
@@ -41,9 +43,12 @@ elease.ps1 sets it for a release. -->
     <!-- The updater tool (tools/BlazorStoc.Updater) is its own project. The private files of the accounts (local-secrets), the settings and data of the developer's
          machine (data), the logs and the dump of the database are never part of what is published: a release must not carry passwords or the data of the
          machine it was built on (the data of an installation live in the data root, see AppDataRoot). -->
-    <Compile Remove="tools/BlazorStoc.Updater/**/*.cs;tools/BlazorStoc.Installer/**/*.cs;tools/BlazorStoc.PackageServer/**/*.cs" />
-    <Content Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
-    <None Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
+    <Compile Remove="tools/BlazorStoc.Updater/**/*.cs;tools/BlazorStoc.Amprentare/**/*.cs;tools/BlazorStoc.Installer/**/*.cs;tools/BlazorStoc.PackageServer/**/*.cs" />
+    <Content Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
+    <None Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
+    <!-- The signing key of a development machine (Setari -> Dezvoltare -> Chei de amprentare) is the same code the updater and release.ps1 use: one key, one folder. -->
+    <Compile Include="tools/BlazorStoc.Updater/SigningKeyStore.cs" Link="Modules/PackageServer/SigningKeyStore.cs" />
+    <Compile Include="tools/BlazorStoc.Updater/TrustStatements.cs" Link="Modules/PackageServer/TrustStatements.cs" />
     <Content Remove="Assets/Fonts/**" />
     <None Remove="Assets/Fonts/**" />
     <EmbeddedResource Include="Assets/Fonts/PTSans-Regular.ttf" />

@@ -1,3 +1,17 @@
+## 0.6.47 | 08.12.2026
+### Diverse
+- Setări → Dezvoltare → Chei de amprentare: pe un server instalat, mesajul explică când Updater-ul este o versiune mai veche (lipsește lista semnatarilor), iar formularul de încărcare a declarației apare doar după ce serverul are identificator.
+- Setări → Dezvoltare → Chei de amprentare: lista serverului arată numele calculatorului (din declarație sau din consola Updater-ului: trust add --name, trust name), iar o cheie se poate revoca din aplicația de pe server, de pe 127.0.0.1, prin Updater; ultima cheie de încredere nu se revocă.
+
+## 0.6.46 | 08.12.2026
+### Funcționalități noi
+- PROP-0060: în tabelul lunar de pontaj, o zi lucrată arată acum numărul de ore (norma sau orele salvate pentru zi), nu pictograma; concediul și zilele libere își păstrează codul.
+- PROP-0061: în fereastra angajatului apare „Vechime în funcție", calculată din data angajării pe fiecare funcție, iar „Salvează" general închide fereastra și când nu sunt modificări.
+- PROP-0062: Solduri → Rezumat are două carduri, „Informații personale" (data nașterii, telefon, e-mail, vechime pe fiecare funcție, creion pentru modificare) și „Informații sold".
+### Diverse
+- Setări → Dezvoltare → Chei de amprentare: cheia de semnare a calculatorului de dezvoltare se face din aplicație, iar un calculator nou poate fi aprobat printr-o declarație semnată, încărcată pe server doar de pe 127.0.0.1 (migrarea 113 pentru numele calculatoarelor; Updater: comenzile trust server-id, export și import).
+- Serverul de pachete: pe un server instalat, tabul arată identificatorul serverului și semnatarii în care are încredere.
+
 ## 0.6.45 | 04.12.2026
 ### Funcționalități noi
 - Verificarea integrității fișierelor instalate: înainte de fiecare pornire, supervizorul compară fișierele versiunii cu manifestul semnat. Până la 21.12.2026 o nepotrivire este doar raportată; după aceea fișierele se repară din pachetul semnat, se revine la versiunea anterioară sau aplicația pornește în mod sigur (doar o pagină de stare). Evenimentele ajung în jurnalul de audit.

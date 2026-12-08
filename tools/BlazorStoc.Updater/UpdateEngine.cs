@@ -37,6 +37,7 @@ public sealed class UpdateEngine(InstallLayout layout, IApplicationHost host, IR
             Phase("verifying", from, to, request, started, "Checking the package");
             var trusted = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile);
             trusted.PublishAnchor();
+            ServerIdentity.Ensure(layout);
             var verification = await PackageVerifier.VerifyAsync(request.PackagePath, trusted.Fingerprints(), cancellationToken).ConfigureAwait(false);
             if (!verification.Ok) throw new UpdateRefusedException("The package is not valid: " + string.Join(" ", verification.Problems));
             var manifest = verification.Manifest!;

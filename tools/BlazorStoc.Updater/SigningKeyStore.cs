@@ -1,7 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 
+// The application compiles this same file (BlazorStoc.csproj, Setari -> Dezvoltare -> Chei de amprentare) under its own namespace so a project that references both has no clash.
+#if BLAZORSTOC_APP
+namespace BlazorStoc.Modules.PackageServer.Keys;
+#else
 namespace BlazorStoc.Updater;
+#endif
 
 /// <summary>
 /// The signing key of the machine that builds a release (docs/PROPUNERE_ACTUALIZARE.md, section 7): ECDSA P-256 / SHA-256. The private key stays on the machine that
