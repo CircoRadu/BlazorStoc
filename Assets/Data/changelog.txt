@@ -1,3 +1,19 @@
+## 0.6.53 | 09.12.2026
+### Diverse
+- Decorul de Crăciun: dacă muți mouse-ul în altă aplicație sau treci pe alt tab și revii, animațiile (moș, brad, ghirlande, zăpadă) nu se mai opresc singure; contează doar mișcarea făcută în aplicație.
+
+## 0.6.52 | 09.12.2026
+### Diverse
+- Decorul de Crăciun nu mai este în testare: administratorul îl poate aplica tuturor utilizatorilor din Setări → Teme, iar fiecare utilizator îl poate opri sau alege din Setări afișare → Tema mea.
+
+## 0.6.51 | 09.12.2026
+### Diverse
+- Setări → Teme (administrator): tema globală a aplicației are trei alegeri independente, modul (luminos / întunecat), paleta de culori și decorul. Se aplică tuturor utilizatorilor care nu și-au ales una proprie.
+- Setări afișare → „Tema mea”: fiecare utilizator își poate alege modul, paleta și decorul; prima opțiune a fiecărui strat, „Ca în aplicație”, readuce la tema globală.
+- Butonul de mod din bara de sus (luminos / întunecat) se salvează acum pe cont, nu doar în browser, și te urmărește pe orice calculator.
+- Decorul de Crăciun (zăpadă cu troiene, moș, brad cu luminițe, cadou, ghirlande, căciulă pe litera numelui firmei) este în testare și se vede doar conturilor marcate ca dezvoltatori.
+- Jurnal activitate: schimbarea temei globale se înscrie ca „Modificare temă globală”, cu valorile vechi și noi.
+
 ## 0.6.50 | 08.12.2026
 ### Diverse
 - Fereastra angajatului: „Zile de concediu pe anul curent” se introduc cu pasul 1, ca numere întregi (nu mai din jumătate în jumătate).

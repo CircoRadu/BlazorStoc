@@ -175,6 +175,12 @@
             <CompanySettingsPanel />
         </div>
     }
+    else if (activeTab == ThemesTab && allowedTabs.Contains(ThemesTab))
+    {
+        <div role="tabpanel" id="panel-@ThemesTab" aria-labelledby="tab-@ThemesTab" class="settings-body">
+            <ThemesPanel />
+        </div>
+    }
     else if (activeTab == JournalTab && allowedTabs.Contains(JournalTab))
     {
         <div role="tabpanel" id="panel-@JournalTab" aria-labelledby="tab-@JournalTab" class="settings-body">
@@ -271,6 +277,7 @@
     // The Administrator role sees this tab (adancimea maxima a arborelui de subcategorii); like the Database tab it is not a key of the catalog.
     private const string CatalogTab = "catalog";
     private const string CompanyTab = "firma";
+    private const string ThemesTab = "teme";
     // The Administrator role (every administrator, also the one configured in the private file) sees this tab; it is not a key of the catalog.
     private const string DatabaseTab = "baza-de-date";
     private const string AuthTab = "autentificare";
@@ -300,7 +307,7 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Nume firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Nume firmă"), (ThemesTab, "Teme"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
@@ -314,7 +321,7 @@
     // The groups of the settings dashboard, in order; a tab missing here would not show on the dashboard.
     internal static readonly (string Title, string[] Tabs)[] TileGroups =
     [
-        ("Setări generale", [CompanyTab, MapTab, CatalogTab, ModulesTab, JournalTab]),
+        ("Setări generale", [CompanyTab, ThemesTab, MapTab, CatalogTab, ModulesTab, JournalTab]),
         ("Autentificare", [UsersTab, AuthTab]),
         ("Preluare date din sisteme conexe", [AnafTab, ActivityImportTab, ElcomturTab]),
         ("Șabloane", [InvoicesTab, NotificationsTab]),
@@ -337,6 +344,7 @@
         AnnouncementsTab => "✉",
         CatalogTab => "⊞",
         CompanyTab => "▣",
+        ThemesTab => "◐",
         ModulesTab => "▦",
         UpdateTab => "↻",
         UsersTab => "♙",
@@ -360,6 +368,7 @@
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
         CompanyTab => "Numele firmei tipărit pe foile de pontaj.",
+        ThemesTab => "Tema globală a aplicației (mod, paletă de culori și decor); fiecare utilizator o poate suprascrie în setările lui.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",
         DatabaseTab => "Starea serverului bazei de date și conexiunea aplicației la el.",
@@ -386,7 +395,7 @@
         Navigation.LocationChanged += OnLocationChanged;
         // The Database tab depends only on the Administrator role (from the sign-in cookie, no database involved): it must open when the database is down,
         // because it is where the connection is fixed. A key that cannot be read (the database does not answer) only hides its own tab.
-        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(CompanyTab); allowedTabs.Add(AuthTab); }
+        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(CompanyTab); allowedTabs.Add(ThemesTab); allowedTabs.Add(AuthTab); }
         foreach (var (tab, key) in TabKeys)
         {
             try { if (await Access.HasAsync(key)) allowedTabs.Add(tab); }

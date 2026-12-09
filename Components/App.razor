@@ -1,14 +1,16 @@
+@inject BlazorStoc.Services.IThemeResolver Themes
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="ro" data-theme="@(theme.Dark ? "dark" : null)" data-palette="@(theme.Palette.Length > 0 ? theme.Palette : null)" data-decor="@(theme.Decor != BlazorStoc.Services.ThemeRules.NoDecor ? theme.Decor : null)">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <script>try { if (localStorage.getItem("blazorstoc-theme") === "dark") document.documentElement.setAttribute("data-theme", "dark"); var p = localStorage.getItem("blazorstoc-palette"); if (p) document.documentElement.setAttribute("data-palette", p); } catch (e) { }</script>
+    @* The theme comes from the server (own choice of the user, else the global theme): no flash of the wrong theme at the first paint. *@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["theme-dark.css"]" />
     <link rel="stylesheet" href="@Assets["theme-palettes.css"]" />
+    <link rel="stylesheet" href="@Assets["tema-decor.css"]" />
     <ImportMap />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <HeadOutlet @rendermode="InteractiveServer" />
@@ -44,6 +46,7 @@
     <script src="@Assets["searchable-select.js"]"></script>
     <script src="@Assets["logout-dialog.js"]"></script>
     <script src="@Assets["theme.js"]"></script>
+    <script src="@Assets["tema-decor.js"]"></script>
     <script src="@Assets["display-settings.js"]"></script>
     <script src="@Assets["floating-panel.js"]"></script>
     <script src="@Assets["help.js"]"></script>
@@ -58,3 +61,9 @@
 </body>
 
 </html>
+
+@code {
+    private BlazorStoc.Services.EffectiveTheme theme = BlazorStoc.Services.EffectiveTheme.Default;
+
+    protected override async Task OnInitializedAsync() => theme = await Themes.GetEffectiveAsync();
+}

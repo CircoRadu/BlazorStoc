@@ -336,8 +336,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.10.7",
-                                    "hash":  "5ec9083b05d6426420a1fed18218b362f16172f987b5aac7b11c9089841c361a",
+                                    "version":  "1.10.8",
+                                    "hash":  "5ba2daa3f657453daed5c85f7adf378a9db253c44fff534d9e4e2ce8adcd4227",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -648,6 +648,11 @@
                                                         "version":  "1.10.7",
                                                         "date":  "08.12.2026",
                                                         "note":  "Filtre jurnal: Sold angajat pontaj exportat / tiparit"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.8",
+                                                        "date":  "09.12.2026",
+                                                        "note":  "Filtrul de actiuni din jurnal include noua actiune Modificare tema globala (Setari -\u003e Teme)"
                                                     }
                                                 ]
                                 },

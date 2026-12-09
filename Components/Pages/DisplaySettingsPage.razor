@@ -3,6 +3,9 @@
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @inject IUserDisplayService Display
 @inject IJSRuntime JS
+@inject IAppThemeSettings GlobalTheme
+@inject IThemeResolver Themes
+@inject IAccessControl Access
 @inject ILogger<DisplaySettingsPage> Logger
 <PageBoundary>
 
@@ -16,7 +19,7 @@
         <div class="display-presets" role="group" aria-label="Presetări">
             @foreach (var (name, percent) in DisplayRules.Presets)
             {
-                <button type="button" class="refresh act-confirm" title="Setează toate valorile la @percent% (în previzualizare)" @onclick="() => draft = DisplayRules.Preset(percent) with { Palette = draft.Palette, TableGear = draft.TableGear }">@name</button>
+                <button type="button" class="refresh act-confirm" title="Setează toate valorile la @percent% (în previzualizare)" @onclick="() => draft = DisplayRules.Preset(percent) with { Palette = draft.Palette, Mode = draft.Mode, Decor = draft.Decor, TableGear = draft.TableGear }">@name</button>
             }
         </div>
         <div class="display-table-gear-toggle" id="display-table-gear">
@@ -107,18 +110,40 @@
                 </div>
             </div>
         </details>
-        <details class="display-section" id="display-section-colors">
-            <summary><span>Culori (tema luminoasă)</span><button type="button" class="refresh act-close display-section-reset" disabled="@(draft.Palette is null)" title="Readuce secțiunea la valorile implicite (în previzualizare, până aplici modificările)" @onclick="() => ResetColors()" @onclick:preventDefault="true" @onclick:stopPropagation="true">Resetează</button></summary>
+        <details class="display-section" id="display-section-theme">
+            <summary><span>Tema mea</span><button type="button" class="refresh act-close display-section-reset" disabled="@(draft.Mode is null && draft.Palette is null && draft.Decor is null)" title="Readuce secțiunea la tema aplicației (în previzualizare, până aplici modificările)" @onclick="() => ResetTheme()" @onclick:preventDefault="true" @onclick:stopPropagation="true">Resetează</button></summary>
             <div class="display-section-body">
-                <p class="form-note muted">Alege o paletă pentru tema luminoasă; toate sunt tonuri calme, apropiate de aspectul original. Tema întunecată nu se schimbă. Paleta se vede în mostre și se aplică în aplicație după „Aplică modificările”.</p>
-                <div class="palette-options" role="radiogroup" aria-label="Paleta de culori">
-                    @foreach (var option in DisplayRules.Palettes)
+                <p class="form-note muted">Fiecare alegere are prima opțiune „Ca în aplicație”: tema stabilită de administrator (acum: @ThemeRules.ModeName(globalTheme.Mode), @ThemeRules.PaletteName(globalTheme.Palette), @ThemeRules.DecorName(globalTheme.Decor)). Ce alegi aici se aplică numai pe contul tău, după „Aplică modificările”. Paleta se vede în mostre.</p>
+                <h3 class="theme-block-title">Mod</h3>
+                <div class="theme-choices" role="radiogroup" aria-label="Modul meu" id="theme-user-mode">
+                    <button type="button" role="radio" aria-checked="@(draft.Mode is null ? "true" : "false")" class="theme-choice @(draft.Mode is null ? "selected" : "")" data-value="" @onclick="() => draft = draft with { Mode = null }">Ca în aplicație (@ThemeRules.ModeName(globalTheme.Mode))</button>
+                    @foreach (var option in ThemeRules.Modes)
                     {
-                        var selected = (draft.Palette ?? "") == option.Id;
-                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="palette-option @(selected ? "selected" : "")" data-palette="@(option.Id.Length == 0 ? "implicit" : option.Id)" title="Previzualizează paleta @option.Name" @onclick="() => draft = draft with { Palette = DisplayRules.KnownPalette(option.Id) }">
+                        var selected = draft.Mode == option.Id;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" @onclick="() => draft = draft with { Mode = option.Id }">@option.Name</button>
+                    }
+                </div>
+                <h3 class="theme-block-title">Paletă (tema luminoasă)</h3>
+                <div class="theme-choices" role="radiogroup" aria-label="Paleta mea" id="theme-user-palette-inherit">
+                    <button type="button" role="radio" aria-checked="@(draft.Palette is null ? "true" : "false")" class="theme-choice @(draft.Palette is null ? "selected" : "")" data-value="" @onclick="() => draft = draft with { Palette = null }">Ca în aplicație (@ThemeRules.PaletteName(globalTheme.Palette))</button>
+                </div>
+                <div class="palette-options" role="radiogroup" aria-label="Paleta de culori" id="theme-user-palette">
+                    @foreach (var option in ThemeRules.PaletteOptions)
+                    {
+                        var selected = draft.Palette == option.Id;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="palette-option @(selected ? "selected" : "")" data-palette="@(option.Id == ThemeRules.OriginalPalette ? "implicit" : option.Id)" data-value="@option.Id" title="Previzualizează paleta @option.Name" @onclick="() => draft = draft with { Palette = option.Id }">
                             <span class="palette-name">@option.Name</span>
                             <span class="palette-mini" aria-hidden="true"><span class="palette-mini-button">Salvează</span><span class="palette-mini-tab">Tab</span><span class="palette-mini-chip">12</span></span>
                         </button>
+                    }
+                </div>
+                <h3 class="theme-block-title">Decor</h3>
+                <div class="theme-choices" role="radiogroup" aria-label="Decorul meu" id="theme-user-decor">
+                    <button type="button" role="radio" aria-checked="@(draft.Decor is null ? "true" : "false")" class="theme-choice @(draft.Decor is null ? "selected" : "")" data-value="" @onclick="() => draft = draft with { Decor = null }">Ca în aplicație (@ThemeRules.DecorName(globalTheme.Decor))</button>
+                    @foreach (var option in ThemeRules.Decors.Where(option => !option.DevelopersOnly || isDeveloper))
+                    {
+                        var selected = draft.Decor == option.Id;
+                        <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" @onclick="() => draft = draft with { Decor = option.Id }">@option.Name@if (option.DevelopersOnly) { <small class="theme-choice-note">în testare</small> }</button>
                     }
                 </div>
             </div>
@@ -141,9 +166,19 @@
     // The preview follows the draft; the application follows what is saved.
     private bool Pending => draft != saved || clearTables;
     private string sampleStyle => DisplayRules.ToStyle(draft);
-    private string paletteOfDraft => string.IsNullOrEmpty(draft.Palette) ? "implicit" : draft.Palette;
+    private AppTheme globalTheme = new();
+    private bool isDeveloper;
+    // The samples follow the palette of the draft; "Ca in aplicatie" (null) shows the global one.
+    private string paletteOfDraft => (draft.Palette ?? globalTheme.Palette) is var id && (string.IsNullOrEmpty(id) || id == ThemeRules.OriginalPalette) ? "implicit" : (draft.Palette ?? globalTheme.Palette);
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // The mode of the top bar is saved outside this circuit: the page starts from what is saved.
+        await Display.ReloadAsync();
+        try { globalTheme = await GlobalTheme.GetAsync(); isDeveloper = await Access.HasAsync(ThemeRules.DeveloperKey); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { Logger.LogWarning("The global theme could not be read ({ErrorType}).", exception.GetType().Name); }
+        await LoadAsync();
+    }
 
     private async Task LoadAsync()
     {
@@ -160,7 +195,7 @@
     private void ResetControls() => draft = draft with { Buttons = null, Fields = null };
     private void ResetFrame() => draft = draft with { Menu = null, Topbar = null };
     private void ResetDialogs() => draft = draft with { Dialogs = null };
-    private void ResetColors() => draft = draft with { Palette = null };
+    private void ResetTheme() => draft = draft with { Mode = null, Palette = null, Decor = null };
     private void ResetAll() { draft = new(); clearTables = hasTables; }
 
     // Saves the draft on the account and puts it on the application (the shell of the page and the palette) at once.
@@ -175,7 +210,8 @@
             await LoadAsync();
             var pairs = sampleStyle.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split(':', 2)).ToArray();
             await JS.InvokeVoidAsync("displaySettings.apply", pairs.Select(pair => pair[0].Replace("--ui-", "")).ToArray(), pairs.Select(pair => pair[1]).ToArray());
-            await JS.InvokeVoidAsync("themePalette.set", saved.Palette ?? "");
+            var effective = await Themes.GetEffectiveAsync();
+            await JS.InvokeVoidAsync("themeState.set", effective.Mode, effective.Palette, effective.Decor);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

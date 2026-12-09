@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup - Tema Craciun (BlazorStoc)</title>
+<style>
+:root{--ink:#192d31;--muted:#748387;--green:#13796a;--line:#e4eae8;--paper:#f5f7f6;font-family:Inter,'Segoe UI',sans-serif;color:var(--ink);font-size:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper)}
+a{color:var(--green);text-decoration:none}
+
+/* ---- layout preluat din aplicatie (sidebar 236px, topbar 80px) ---- */
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:236px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:32px 18px 0;position:fixed;height:100vh;display:flex;flex-direction:column;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);padding:0 12px}
+.brand-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:39px;height:42px;flex-shrink:0;background:var(--green);color:#fff;font-size:25px;font-weight:750;border-radius:12px 12px 12px 3px}
+.brand-name{font-size:16px;line-height:1.15;font-weight:800;text-transform:uppercase;letter-spacing:.2px}
+.brand small{display:block;font-size:9px;letter-spacing:2.5px;color:var(--muted);margin-top:5px;font-weight:600}
+.nav-label{font-size:10px;letter-spacing:1.7px;color:#8c999b;margin:42px 14px 14px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:8px;font-weight:600;font-size:13px;color:var(--ink)}
+.nav-item.active{background:#eaf4f0;color:#176d5e;box-shadow:inset 4px 0 0 var(--green)}
+.nav-item>span:first-child{font-size:19px;width:22px;text-align:center}
+.nav-arrow{margin-left:auto}
+
+/* ---- mosul: iese din spatele "peretelui" = blocul Gestiune produse ---- */
+.santa-wrap{position:relative;margin-top:auto}
+.santa{position:absolute;left:50%;bottom:100%;width:130px;height:auto;pointer-events:none;user-select:none;
+  transform:translate(-50%,102%);transition:transform 1.8s cubic-bezier(.55,0,.85,.45)}   /* coboara (ascuns) */
+html.craciun-santa-up .santa{transform:translate(-50%,5%);transition:transform 3.4s cubic-bezier(.2,.75,.3,1)} /* urca incet */
+/* bradul (stanga) si cadoul (dreapta) urca din spatele aceluiasi "perete", in spatele mosului, la 10 s unul dupa altul */
+.prop{position:absolute;bottom:100%;pointer-events:none;user-select:none;transform:translateY(110%);transition:transform 1.8s cubic-bezier(.55,0,.85,.45)}
+.prop img{display:block;width:100%;height:auto}
+.tree{left:-4px;width:140px}              /* cu 30% mai ingust decat 200 px, aceeasi inaltime (221 px) */
+.tree img{height:221px}
+.gift{right:-12px;width:62px}
+html.craciun-tree-up .tree,html.craciun-gift-up .gift{transform:translateY(4%);transition:transform 2.8s cubic-bezier(.2,.75,.3,1)}
+.tree-lights{position:absolute;inset:0}
+.tree-lights i{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0 28%,var(--c) 58%,transparent 78%);box-shadow:0 0 5px 1px var(--c);
+  animation:twinkle var(--t) ease-in-out var(--d) infinite}
+html:not(.craciun-tree-up) .tree-lights i{animation-play-state:paused}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7)}45%{opacity:1;transform:scale(1.45)}70%{opacity:.7;transform:scale(1)}}
+.sidebar-bottom{position:relative;z-index:2;background:#fff;border-top:1px solid var(--line);padding:24px 14px 32px;font-size:12px;color:#5c706d;margin:0 -18px;padding-left:32px;padding-right:32px}
+.sidebar-bottom p{margin:14px 0 5px;font-weight:600}
+.sidebar-bottom small{color:var(--muted)}
+.status-dot{display:inline-block;width:6px;height:6px;background:#48a88b;border-radius:50%;margin-right:7px}
+
+/* ---- caciula pe coltul literei E (activa doar cu tema) ---- */
+.brand-e{position:relative;display:inline-block}
+.brand-hat{display:none;position:absolute;width:25px;height:auto;left:-15px;top:-8px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+html.tema-craciun .brand-hat{display:block}
+
+/* ---- zapada ---- */
+.craciun-flakes,.craciun-drift{position:fixed;left:0;top:0;pointer-events:none}
+.craciun-flakes{z-index:0}
+.craciun-drift{z-index:3}
+.craciun-garland{position:fixed;left:0;top:0;pointer-events:none;z-index:4}
+
+/* ---- continut pagina ---- */
+.main-shell{position:relative;z-index:1;margin-left:236px;width:calc(100% - 236px);min-height:100vh}
+.topbar{height:80px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px;font-size:12px}
+.breadcrumb{color:#8a989b}
+.topbar-actions{display:flex;gap:16px;align-items:center}
+.mode-pill{padding:7px 11px;background:#f4f6f5;border:1px solid var(--line);border-radius:6px;color:#5a6d68;font-size:11px}
+.avatar{width:33px;height:33px;display:grid;place-items:center;background:#e6eee9;border-radius:50%;font-size:11px;font-weight:700}
+.workspace{padding:34px 38px}
+h1{font-size:30px;letter-spacing:-1px;font-weight:650;margin:0 0 8px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--green);font-weight:700;margin-bottom:12px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;margin:24px 0 26px}
+.metrics article{background:#fff;border:1px solid var(--line);border-radius:9px;padding:19px 22px}
+.metrics span{font-size:12px;color:#6f8081}
+.metrics strong{display:block;font-size:30px;font-weight:600;margin:10px 0 6px;letter-spacing:-1px}
+.metrics small{font-size:11px;color:#8a9697}
+.catalog{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.catalog h2{font-size:17px;font-weight:650;margin:0;padding:22px 24px 16px}
+table{width:100%;border-collapse:collapse;text-align:left}
+thead{background:#f8faf9}
+th{padding:12px 18px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#60766c;border-top:1px solid #edf1ee;border-bottom:1px solid #edf1ee}
+td{padding:14px 18px;border-bottom:1px solid #eff2f0;font-size:12px}
+th:first-child,td:first-child{padding-left:24px}
+.badge{display:inline-block;font-size:10px;border-radius:5px;padding:4px 8px;background:#eaf5ee;color:#3a8964}
+
+/* ---- panou de control al mockup-ului (nu face parte din aplicatie) ---- */
+.mock-panel{position:fixed;right:18px;bottom:18px;z-index:100;width:330px;background:#fff;border:1px solid #cfdad6;border-radius:12px;box-shadow:0 8px 30px #0002;padding:14px 16px;font-size:12px}
+.mock-panel h3{margin:0 0 10px;font-size:13px}
+.mock-panel .row{display:flex;gap:8px;align-items:center;margin-bottom:9px;flex-wrap:wrap}
+.mock-panel button{border:1px solid #d8e2de;background:#fff;border-radius:7px;padding:7px 11px;font-size:12px;font-weight:600;color:#36514b;cursor:pointer}
+.mock-panel button.on{background:var(--green);border-color:var(--green);color:#fff}
+.mock-panel .stat{background:#f4f7f6;border-radius:7px;padding:8px 10px;line-height:1.7;color:#4c615c;font-variant-numeric:tabular-nums}
+.mock-panel .hint{color:#8a9992;margin:8px 0 0;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">E</span>
+      <div><div class="brand-name"><span class="brand-e">E<img class="brand-hat" src="glyph-caciula.png" alt="" aria-hidden="true"></span>lectric<br>Standard<br>Prest</div><small>GESTIUNE</small></div>
+    </div>
+    <div class="nav-label">MENIU</div>
+    <a class="nav-item active" href="#"><span>⌂</span> Panou <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>▤</span> Produse <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>⇄</span> Mișcări stoc <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>✉</span> Notificări <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>≡</span> Jurnal activitate <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>☰</span> Setări <span class="nav-arrow">→</span></a>
+    <a class="nav-item" href="#"><span>?</span> Ajutor <span class="nav-arrow">→</span></a>
+
+    <div class="santa-wrap">
+      <div class="prop tree" aria-hidden="true"><img src="brad.png" alt=""><div class="tree-lights" id="tree-lights"></div></div>
+      <div class="prop gift" aria-hidden="true"><img src="cadou.svg" alt=""></div>
+      <img class="santa" src="mos.png" alt="" aria-hidden="true">
+      <div class="sidebar-bottom"><span class="status-dot"></span> Versiunea 0.6.50 <p>Gestiune produse</p><small>ELECTRIC STANDARD PREST · MariaDB</small></div>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <span class="breadcrumb">Gestiune / Panou</span>
+      <div class="topbar-actions"><span class="mode-pill">Sesiune autentificată</span><span class="avatar">D</span></div>
+    </header>
+    <main class="workspace">
+      <div class="eyebrow">GESTIUNE PRODUSE</div>
+      <h1>Panou de control</h1>
+      <p class="muted" style="color:var(--muted);margin:0">Mockup: pagina e doar un decor pentru a vedea cum se așază elementele temei.</p>
+      <section class="metrics">
+        <article><span>Produse active</span><strong>1.248</strong><small>în 14 categorii</small></article>
+        <article><span>Intrări luna aceasta</span><strong>86</strong><small>+12 față de luna trecută</small></article>
+        <article><span>Sub stocul minim</span><strong>17</strong><small>necesită comandă</small></article>
+        <article><span>Rezervări deschise</span><strong>9</strong><small>3 expiră săptămâna aceasta</small></article>
+      </section>
+      <section class="catalog">
+        <h2>Ultimele mișcări de stoc</h2>
+        <table>
+          <thead><tr><th>Produs</th><th>Tip</th><th>Cantitate</th><th>Data</th><th>Stare</th></tr></thead>
+          <tbody>
+            <tr><td>Cablu CYY-F 3x1,5</td><td>Intrare</td><td>120 buc</td><td>08.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Siguranță automată C16</td><td>Ieșire</td><td>24 buc</td><td>08.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Doză aparat 68 mm</td><td>Intrare</td><td>300 buc</td><td>07.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Tub copex Ø20</td><td>Ieșire</td><td>40 buc</td><td>07.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Panou 12 module</td><td>Rezervare</td><td>2 buc</td><td>05.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Corp iluminat LED 36W</td><td>Intrare</td><td>60 buc</td><td>04.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Întrerupător simplu</td><td>Ieșire</td><td>35 buc</td><td>03.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+            <tr><td>Bandă izolatoare PVC</td><td>Intrare</td><td>200 buc</td><td>02.12.2026</td><td><span class="badge">Confirmat</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</div>
+
+<aside class="mock-panel" id="panel">
+  <h3>Mockup · Tema Crăciun</h3>
+  <div class="row">Utilizator:
+    <button id="u-dev" class="on">Dezvoltator</button>
+    <button id="u-usr">Utilizator obișnuit</button>
+  </div>
+  <div class="row">Timpi:
+    <button id="t-demo" class="on">Demo (scurți)</button>
+    <button id="t-real">Reali (1 min)</button>
+  </div>
+  <div class="row"><button id="b-idle">Simulează inactivitate acum</button><button id="b-snow">Arată zăpada depusă</button></div>
+  <div class="stat" id="stat">–</div>
+  <p class="hint">După cele două butoane ai 8 s în care poți muta mouse-ul liber, apoi se aplică regula normală. Orice mișcare de mouse pornește o fereastră de liniște (10 s; 3 s în Demo): moșul dispare, ninsoarea se oprește, troienele se topesc. După ce mouse-ul a stat nemișcat cât durează fereastra, ninsoarea reîncepe și zăpada se depune în troiene (max 10% din înălțime); moșul apare după 1 min fără activitate (8 s în Demo); la încă 10 s (4 s în Demo) apare bradul cu luminițe, la alte 10 s cadoul.</p>
+</aside>
+
+<script src="craciun.js"></script>
+<script>
+(function(){
+  // luminitele bradului (x, y, raza) ca fractii din imaginea brad.png, detectate automat din desen
+  var LIGHTS = [[0.4413,0.1559],[0.4678,0.1679],[0.4951,0.1757],[0.5559,0.175],[0.5239,0.1793],[0.6271,0.2843],[0.6029,0.3022],[0.5774,0.3177],[0.5541,0.3286],[0.3349,0.3366],[0.5251,0.3382],[0.365,0.3421],[0.3962,0.347],[0.4922,0.3451],[0.4228,0.3484],[0.4577,0.3493],[0.2786,0.4953],[0.3001,0.5183],[0.3227,0.5396],[0.3452,0.5574],[0.3733,0.5738],[0.3994,0.5883],[0.4251,0.6006],[0.4545,0.612],[0.7983,0.6132],[0.4858,0.6227],[0.7718,0.6283],[0.5189,0.633],[0.5525,0.6386],[0.7428,0.6367],[0.7137,0.6429],[0.5843,0.6447],[0.6812,0.6455],[0.6167,0.6467],[0.6508,0.6479],[0.8376,0.7921],[0.104,0.8018],[0.8093,0.8095],[0.1273,0.8153],[0.7761,0.8222],[0.1549,0.8289],[0.7393,0.8315],[0.7055,0.8397],[0.1918,0.8429],[0.668,0.847],[0.2202,0.8517],[0.6329,0.8547],[0.2517,0.8591],[0.5993,0.8592],[0.2858,0.8655],[0.5601,0.8651],[0.3189,0.8682],[0.3551,0.8703],[0.3945,0.8706],[0.4368,0.8718],[0.4815,0.8708],[0.5221,0.871]];
+  var COLORS = ['#ffd24a','#fff0a0','#ffb23a','#ffe27a','#ffffff','#ff9d4a'];
+  (function(){
+    var box = document.getElementById('tree-lights');
+    LIGHTS.forEach(function(p){
+      var i = document.createElement('i');
+      i.style.left = (p[0]*100) + '%'; i.style.top = (p[1]*100) + '%';
+      i.style.setProperty('--c', COLORS[Math.floor(Math.random()*COLORS.length)]);
+      i.style.setProperty('--t', (0.9 + Math.random()*1.5).toFixed(2) + 's');
+      i.style.setProperty('--d', (-Math.random()*2.5).toFixed(2) + 's');
+      box.appendChild(i);
+    });
+  })();
+  var dev = true, demo = true;
+  var $ = function(id){ return document.getElementById(id); };
+  function apply(){
+    document.documentElement.classList.toggle('tema-craciun', dev);
+    $('u-dev').classList.toggle('on', dev); $('u-usr').classList.toggle('on', !dev);
+    $('t-demo').classList.toggle('on', demo); $('t-real').classList.toggle('on', !demo);
+    if (dev) TemaCraciun.start(demo ? {idleSantaMs: 8000, settleAfterMs: 3000, depositBoost: 14, propStepMs: 4000}
+                                    : {idleSantaMs: 60000, settleAfterMs: 10000, depositBoost: 2, propStepMs: 10000});
+    else TemaCraciun.stop();
+  }
+  $('u-dev').onclick = function(){ dev = true; apply(); };
+  $('u-usr').onclick = function(){ dev = false; apply(); };
+  $('t-demo').onclick = function(){ demo = true; apply(); };
+  $('t-real').onclick = function(){ demo = false; apply(); };
+  // 8 s de gratie: mouse-ul poate fi mutat de pe buton fara sa anuleze starea simulata
+  $('b-idle').onclick = function(){ if (dev) TemaCraciun.forceIdle(8000); };
+  $('b-snow').onclick = function(){ if (dev) TemaCraciun.previewDrift(8000); };
+  setInterval(function(){
+    var s = TemaCraciun.status();
+    $('stat').innerHTML = dev
+      ? 'Fără activitate: <b>' + s.idleS + ' s</b> · mouse nemișcat: <b>' + s.stillS + ' s</b><br>Moș: <b>' + (s.santaUp ? 'afișat' : 'ascuns') + '</b> · ninsoare: <b>' + (s.calm ? 'oprită' : 'activă') + '</b> · zăpadă depusă: <b>' + s.driftPct + '%</b> din înălțime'
+      : 'Tema este dezactivată pentru acest utilizator.';
+  }, 250);
+  apply();
+})();
+</script>
+</body>
+</html>

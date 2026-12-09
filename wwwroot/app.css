@@ -2515,3 +2515,12 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .row-icon.lock.auto { opacity:.5; }
 .row-icon.lock { --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
 .row-icon.unlock { --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 7.5-1.9'/%3E%3C/svg%3E"); }
+
+/* Teme (Setari -> Teme, Setari afisare -> Tema mea): alegerile de mod si de decor */
+.theme-block-title { margin: 18px 0 8px; font-size: 13px; font-weight: 650; color: var(--c-192d31); }
+.theme-block-title:first-of-type { margin-top: 6px; }
+.theme-choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 10px; }
+.theme-choice { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--c-e4eae8); border-radius: 8px; background: var(--c-ffffff); color: var(--c-192d31); font-size: 12px; font-weight: 600; }
+.theme-choice:hover:not(:disabled) { border-color: var(--c-9fc9bd); }
+.theme-choice.selected { border-color: var(--c-13796a); box-shadow: 0 0 0 1px var(--c-13796a); background: var(--c-eaf4f0); }
+.theme-choice-note { color: var(--c-748387); font-weight: 500; }

@@ -111,7 +111,7 @@ public static class AuditFilterOptions
         (AuditActions.DeleteParameterValue, AuditActions.DeleteParameterValue), (AuditActions.EditParameterValue, AuditActions.EditParameterValue),
         (AuditActions.AddChildSubcategory, AuditActions.AddChildSubcategory), (AuditActions.MoveProductsToChildSubcategory, AuditActions.MoveProductsToChildSubcategory),
         (AuditActions.SetMaxSubcategoryDepth, AuditActions.SetMaxSubcategoryDepth),
-        (AuditActions.EditCompanyName, AuditActions.EditCompanyName),
+        (AuditActions.EditCompanyName, AuditActions.EditCompanyName), (AuditActions.EditGlobalTheme, AuditActions.EditGlobalTheme),
         (AuditActions.MoveSubcategory, AuditActions.MoveSubcategory), (AuditActions.PromoteSubcategory, AuditActions.PromoteSubcategory),
         (AuditActions.AddSubcategoryTag, AuditActions.AddSubcategoryTag), (AuditActions.RenameSubcategoryTag, AuditActions.RenameSubcategoryTag),
         (AuditActions.DeleteSubcategoryTag, AuditActions.DeleteSubcategoryTag), (AuditActions.EditProductTags, AuditActions.EditProductTags),

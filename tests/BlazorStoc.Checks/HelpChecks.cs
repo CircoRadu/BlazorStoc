@@ -248,6 +248,8 @@ public static class HelpChecks
         "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-catalog", "setari-firma", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
         // New 16.11.2026: user display settings (PROP-0034); the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "setari-afisare",
+        // New 09.12.2026: Setari -> Teme (global theme); the picture is made on request (docs/HELP_DE_REGENERAT.md).
+        "setari-teme",
         // New 20.11.2026: personalisation of the main page (PROP-0048); the picture is made on request.
         "personalizare-pagina-principala"
     };

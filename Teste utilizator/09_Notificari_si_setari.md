@@ -4,6 +4,23 @@ Fluxul: Setari (administrator: ANAF, notificari, harta, Facturi) -> sabloane de 
 
 ## Modificari de testat
 
+### 09.12.2026 - Setari -> Teme (tema globala) si Setari afisare -> Tema mea; decorul de Craciun
+
+**Ce s-a adaugat:** in Setari apare placa "Teme" (numai administrator): tema globala are trei straturi independente - mod (Luminos / Intunecat), paleta de culori si decor (Fara decor / Craciun). In Setari afisare sectiunea "Culori" a devenit "Tema mea": fiecare utilizator isi poate alege modul, paleta si decorul, iar prima optiune a fiecarui strat este "Ca in aplicatie". Butonul de mod din bara de sus se salveaza acum pe cont (nu doar in browser). Decorul de Craciun (zapada, mos, brad cu luminite, cadou, ghirlande, caciula pe litera din numele firmei) este disponibil tuturor (09.12.2026, versiunea 0.6.52): administratorul il poate aplica global, iar fiecare utilizator il poate opri sau alege in Tema mea.
+
+**Ce face acum:**
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Administrator: Setari -> Teme | Se vad Mod, Paleta, Decor; "Salveaza" e inactiv pana schimbi ceva |
+| 2 | Alege Intunecat + o paleta, "Salveaza" | Pagina se reincarca intunecata; in Jurnal activitate apare "Modificare tema globala" cu valorile vechi si noi |
+| 3 | Cont de utilizator simplu | Vede tema globala; Setari nu are placa "Teme" |
+| 4 | Utilizator: Setari afisare -> Tema mea, alege Luminos, "Aplica modificarile" | Se aplica la loc, numai pe contul lui; alt cont ramane pe tema globala |
+| 5 | Utilizator: alege "Ca in aplicatie" la mod | Revine la tema globala |
+| 6 | Butonul de mod din bara de sus, apoi te autentifici din alt browser | Alegerea te urmareste (e pe cont) |
+| 7 | Administrator: Setari -> Teme -> Decor Craciun, "Salveaza" | Cu mouse-ul nemiscat ninge; dupa ~1 min apare mosul, dupa inca 10 s bradul, dupa inca 10 s cadoul; ghirlande sub bara de sus; caciula pe prima litera din numele firmei |
+| 8 | Misca mouse-ul | Mosul, bradul, cadoul si ghirlandele coboara/se strang, ninsoarea se opreste 10 s si troienele se topesc |
+| 9 | Utilizator simplu, aceeasi tema globala cu Craciun | Vede decorul; in Setari afisare -> Tema mea alege "Fara decor" si decorul dispare numai pentru el |
+
 ### 04.12.2026 - Setari -> Backup: lacat pe pachete; preluarea ESPStoc eliminata
 
 **Ce s-a adaugat:** fiecare pachet de backup are un lacat: cele mai noi 4 sunt blocate automat (lacat estompat, rosu), un administrator poate bloca manual orice pachet (rosu, culoare plina), iar un pachet deblocat are lacat verde. Un pachet blocat nu se sterge nici automat, nici manual. Fila "Preluare stoc ESPStoc" a fost scoasa din Setari.

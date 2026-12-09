@@ -53,6 +53,7 @@ public static partial class MariaExtendedChecks
             await Section("Pontaj hours: hours of a worked day by hand, limits, balances of extra / to recover hours, journal", () => PontajHoursAsync(configuration, admin, audit, probe));
             await Section("Pontaj leave: flags of the day types, entitlement, manual values, weekend days, balances from the leave of absence, journal", () => PontajLeaveAsync(configuration, admin, audit, probe));
             await Section("Company settings: name of the firm, default, validation, journal", () => CompanySettingsAsync(configuration, admin, audit, probe));
+            await Section("Global theme: defaults, save and read back, normalised values, journal with old and new value", () => ThemeSettingsAsync(configuration, admin, audit, probe));
             await Section("Beneficiary files: free files, listing with sections, rename without extension, delete, journal", () => BeneficiaryFilesAsync(configuration, admin, audit, probe));
             await Section("User tasks: creation, access of the user, taking over, status, files, moves, alerts, warning days, deletion, journal", () => UserTasksAsync(configuration, admin, audit, probe));
             await Section("Announcements: drafts, publishing, audience, seen and read, preference, republishing, expiry, ZIP, pictures, journal", () => AnnouncementsAsync(configuration, admin, audit, probe));

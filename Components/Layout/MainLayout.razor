@@ -9,15 +9,18 @@
 @inject IExpiryNotificationService Notifications
 @inject BlazorStoc.Modules.Tasks.IUserTaskAlerts TaskAlerts
 @inject IUserDisplayService Display
+@inject IThemeResolver Themes
 @inject ICompanySettings Company
 @inject NavigationManager Navigation
 @inject ILogger<MainLayout> Logger
 
 <div class="app-shell" data-palette="@palette" style="@($"--sidebar-extra:{SidebarExtra()}px;{displayStyle}")">
+    @* The theme of the signed-in user (user -> global -> default); theme.js adopts it (mode, palette, decor) at every navigation. *@
+    <span id="theme-data" hidden data-mode="@theme.Mode" data-palette="@theme.Palette" data-decor="@theme.Decor"></span>
     <aside class="sidebar">
         @* The brand shows the name of the firm saved in Setari -> Firma with "GESTIUNE" under it; while none is saved it keeps the name of the application. *@
         <span id="brand-data" hidden data-name="@(brandName is null ? "" : CompanySettingsRules.DisplayName(brandName))"></span>
-        <a class="brand" href="/">@if (brandName is not null) { <span class="brand-icon">@CompanySettingsRules.Initial(brandName)</span><span class="brand-firm"><span class="brand-firm-name" title="@brandName">@CompanySettingsRules.DisplayName(brandName)</span><small>GESTIUNE</small></span> } else { <span class="brand-icon">B</span><span>Blazor<span class="brand-light">Stoc</span><small>ESP · GESTIUNE</small></span> }</a>
+        <a class="brand" href="/">@if (brandName is not null) { <span class="brand-icon">@CompanySettingsRules.Initial(brandName)</span><span class="brand-firm"><img class="decor-hat" data-decor-src="images/craciun/glyph-caciula.png" alt="" aria-hidden="true" /><span class="brand-firm-name" title="@brandName">@CompanySettingsRules.DisplayName(brandName)</span><small>GESTIUNE</small></span> } else { <span class="brand-icon">B</span><span>Blazor<span class="brand-light">Stoc</span><small>ESP · GESTIUNE</small></span> }</a>
         @* Dashboard is fixed: it stays at the top of the sidebar on every page, whatever menu is shown under it. *@
         <NavLink class="nav-item nav-dashboard" href="/" Match="NavLinkMatch.All"><span>⌂</span> Dashboard <span class="nav-arrow">→</span></NavLink>
         @if (productSection)
@@ -129,7 +132,11 @@
             @if (Modules.IsAvailable(BlazorStoc.Modules.Journal.JournalModule.ModuleId)) { <AuthorizeView Policy="perm:jurnal.view"><Authorized><NavLink class="nav-item" href="/jurnal" Match="NavLinkMatch.Prefix"><span>≡</span> Jurnal activitate <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView> }
             <AuthorizeView Policy="perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|utilizatori.view|tipuri-utilizatori.view"><Authorized><NavLink class="nav-item" href="/setari" Match="NavLinkMatch.Prefix"><span>☰</span> Setări <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView><a class="nav-item" href="#ajutor" id="nav-help" data-help-index aria-haspopup="dialog"><span>?</span> Ajutor <span class="nav-arrow">→</span></a>
         }
+        @* The decor (Setari -> Teme): Santa, the tree and the gift come out from behind the top edge of the block below; drawn only while <html data-decor> is set (wwwroot/tema-decor.js). *@
+        <div class="santa-wrap">
+        <div class="decor-props" aria-hidden="true"><div class="prop tree"><img data-decor-src="images/craciun/brad.png" alt="" /><div class="tree-lights"></div></div><div class="prop gift"><img data-decor-src="images/craciun/cadou.svg" alt="" /></div><div class="prop santa"><img data-decor-src="images/craciun/mos.png" alt="" /></div></div>
         <div class="sidebar-bottom"><span class="status-dot"></span> Versiunea @BlazorStoc.Services.AppVersion.Current <p>Gestiune produse</p><small>@(brandName is null ? BrandName.Default : CompanySettingsRules.DisplayName(brandName)) · MariaDB</small></div>
+        </div>
     </aside>
     <div class="main-shell"><header class="topbar">@RouteTrail()<div class="topbar-actions"><AuthorizeView Policy="perm:setari-bug-raport.view"><Authorized Context="devAccess"><a class="topbar-report" href="/setari?tab=dezvoltare" id="nav-development" title="Pagina de dezvoltare (Setări → Dezvoltare)"><span aria-hidden="true">⚑</span> Dezvoltare</a><AuthorizeView Policy="perm:setari-actualizare.view"><Authorized><a class="topbar-report" href="/setari?tab=actualizare" id="nav-update" title="Actualizează aplicația (Setări → Actualizare)"><span aria-hidden="true">↻</span> Actualizează aplicația</a></Authorized></AuthorizeView></Authorized></AuthorizeView>@if (Modules.IsAvailable(BlazorStoc.Modules.BugReports.BugReportsModule.ModuleId)) { <a class="topbar-report" href="#raport-eroare" id="nav-bug" data-bug-open aria-haspopup="dialog" title="Raportează o eroare (cu captura paginii)"><span aria-hidden="true">⚑</span> Raportează o eroare</a> }@if (Modules.IsAvailable(BlazorStoc.Modules.Proposals.ProposalsModule.ModuleId)) { <a class="topbar-report" href="#propune-modificare" id="nav-proposal" data-proposal-open aria-haspopup="dialog" title="Propune o modificare (cu captura paginii)"><span aria-hidden="true">✎</span> Propune o modificare</a> }<span class="mode-pill">Sesiune autentificată</span><button type="button" class="help-icon" data-help-open aria-haspopup="dialog" aria-label="Ajutor pentru această fereastră" title="Ajutor pentru această fereastră"></button><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Treci la tema întunecată" title="Treci la tema întunecată"></button><AccountMenu @rendermode="@(new InteractiveServerRenderMode(prerender: true))" /><AuthorizeView Context="avatarUser"><Authorized><span class="avatar" title="@avatarUser.User.Identity?.Name">@UserInitial(avatarUser.User.Identity?.Name)</span></Authorized></AuthorizeView></div></header>
         @if (activeOperation is not null && !onRestorePage && !onWaitingPage)
@@ -170,10 +177,11 @@
 
     // The display scale chosen by the signed-in user (Setari afisare), put on the shell as CSS custom properties.
     private string displayStyle = "", palette = "";
+    private EffectiveTheme theme = EffectiveTheme.Default;
 
     protected override async Task OnInitializedAsync()
     {
-        displayStyle = await Display.StyleAsync(); palette = (await Display.GetAsync()).Global.Palette ?? "";
+        displayStyle = await Display.StyleAsync(); theme = await Themes.GetEffectiveAsync(); palette = theme.Palette;
         await LoadBrandAsync();
         Navigation.LocationChanged += LocationChanged;
         // A module stopped or started again (Setări -> Module) changes the menu at once, not at the next navigation.

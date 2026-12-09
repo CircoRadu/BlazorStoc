@@ -1,0 +1,103 @@
+@using BlazorStoc.Services
+@inject IAppThemeSettings Settings
+@inject NavigationManager Navigation
+@inject IAccessControl Access
+@inject ILogger<ThemesPanel> Logger
+@implements IDisposable
+@* Setari -> Teme (administrator only): the global theme of the application - mode, palette and decor (see ThemeRules). Every user may override each layer in Setari afisare -> Tema mea. *@
+<section class="catalog" aria-labelledby="themes-title">
+    <div class="catalog-heading"><h2 id="themes-title">Teme</h2><HelpButton Topic="setari-teme" About="Temele aplicației" /></div>
+    <div class="catalog-body">
+        @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă</h3></div> }
+        else
+        {
+            @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+            @if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
+            <p class="muted">Tema globală se aplică tuturor utilizatorilor care nu și-au ales una proprie în Setări afișare → Tema mea. Fiecare utilizator poate suprascrie separat modul, paleta și decorul.</p>
+
+            <h3 class="theme-block-title">Mod</h3>
+            <div class="theme-choices" role="radiogroup" aria-label="Modul global" id="theme-global-mode">
+                @foreach (var option in ThemeRules.Modes)
+                {
+                    var selected = draft.Mode == option.Id;
+                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Mode = option.Id }">@option.Name</button>
+                }
+            </div>
+
+            <h3 class="theme-block-title">Paletă (tema luminoasă)</h3>
+            <div class="palette-options" role="radiogroup" aria-label="Paleta globală" id="theme-global-palette">
+                @foreach (var option in ThemeRules.PaletteOptions)
+                {
+                    var selected = draft.Palette == option.Id;
+                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="palette-option @(selected ? "selected" : "")" data-palette="@(option.Id == ThemeRules.OriginalPalette ? "implicit" : option.Id)" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Palette = option.Id }">
+                        <span class="palette-name">@option.Name</span>
+                        <span class="palette-mini" aria-hidden="true"><span class="palette-mini-button">Salvează</span><span class="palette-mini-tab">Tab</span><span class="palette-mini-chip">12</span></span>
+                    </button>
+                }
+            </div>
+
+            <h3 class="theme-block-title">Decor</h3>
+            <div class="theme-choices" role="radiogroup" aria-label="Decorul global" id="theme-global-decor">
+                @foreach (var option in ThemeRules.Decors)
+                {
+                    var selected = draft.Decor == option.Id;
+                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Decor = option.Id }">@option.Name@if (option.DevelopersOnly) { <small class="theme-choice-note">în testare</small> }</button>
+                }
+            </div>
+            @if (ThemeRules.DecorsInTesting(draft.Decor)) { <p class="form-note muted" id="theme-decor-testing">Decorul „@ThemeRules.DecorName(draft.Decor)” este în testare: deocamdată se vede numai conturilor marcate ca dezvoltatori, chiar dacă îl alegi pentru toți.</p> }
+
+            <div class="editor-actions">
+                <button type="button" class="refresh act-confirm" id="themes-save" disabled="@(busy || !isAdmin || draft == saved)" @onclick="SaveAsync">@(busy ? "Se salvează…" : "Salvează")</button>
+                @if (!isAdmin) { <span class="muted">Numai administratorul poate modifica tema globală.</span> }
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private AppTheme saved = new(), draft = new();
+    private bool loading = true, busy, isAdmin;
+    private string? error, notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isAdmin = await Access.IsAdministratorAsync(lifetime.Token);
+            saved = await Settings.GetAsync(lifetime.Token);
+            draft = saved;
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            Logger.LogError("The global theme could not be read ({ErrorType}).", exception.GetType().Name);
+            error = "Tema globală nu a putut fi citită. Încearcă din nou.";
+        }
+        finally { loading = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (busy) return;
+        busy = true; error = notice = null;
+        try
+        {
+            saved = await Settings.SaveAsync(draft, lifetime.Token);
+            draft = saved;
+            // The page is drawn once per navigation: it is loaded again so the new theme shows at once (for the users who have no choice of their own).
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+            notice = "Tema globală a fost salvată.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception) when (exception is ProductOperationException or AccessDeniedException) { error = exception.Message; }
+        catch (Exception exception)
+        {
+            Logger.LogError("The global theme could not be saved ({ErrorType}).", exception.GetType().Name);
+            error = "Tema globală nu a putut fi salvată. Încearcă din nou.";
+        }
+        finally { busy = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

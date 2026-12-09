@@ -24,6 +24,7 @@ public static class AuditEntities
     public const string Elcomtur = "PreluareElcomtur";
     public const string JournalSettings = "SetariJurnal";
     public const string CompanySettings = "SetariFirma";
+    public const string ThemeSettings = "SetariTeme";
     public const string BugReport = "RaportareEroare";
     public const string Proposal = "Propunere";
     public const string Announcement = "Anunt";
@@ -167,6 +168,7 @@ public static class AuditActions
     // (by the administrator when the setting is switched on or the period shortened, by the system on the daily run).
     public const string EditNotificationSettings = "Modificare setări curățare notificări";
     public const string EditCompanyName = "Modificare nume firmă";
+    public const string EditGlobalTheme = "Modificare temă globală";
     public const string PurgeResolvedNotifications = "Curățare notificări rezolvate";
     // Work points: each kind of change is named exactly (an edit that touches only the description or only the coordinates has
     // its own name; a mixed edit is "Modificare punct de lucru"). Deleting a photo or a work point is the archived "Ștergere".
@@ -546,7 +548,7 @@ public static class AuditActions
         action is CreateAnnouncement or PublishAnnouncement or EditAnnouncement or ArchiveAnnouncement or RepublishAnnouncement or ConfirmAnnouncementRead or
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
-            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName
+            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditGlobalTheme
             or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
@@ -624,6 +626,7 @@ public static class AuditNavigation
         [AuditEntities.Notification] = _ => "/notificari",
         [AuditEntities.NotificationSettings] = _ => SettingsNavigation.NotificationSettingsUrl,
         [AuditEntities.CompanySettings] = _ => "/setari?tab=firma",
+        [AuditEntities.ThemeSettings] = _ => "/setari?tab=teme",
         // Map settings: the engine sub-tab, or the overlay sub-tab with the pin type highlighted.
         [AuditEntities.MapEngine] = _ => SettingsNavigation.MapEngineUrl,
         [AuditEntities.MapPinType] = SettingsNavigation.MapPinTypeUrl,

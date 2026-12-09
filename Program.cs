@@ -120,6 +120,15 @@ app.UseAntiforgery();
 app.MapStaticAssets().AllowAnonymous();
 app.MapHelp();
 app.MapSessionPing();
+// The mode (light / dark) of the signed-in user, saved from the button of the top bar; null puts the user back on the global theme. The custom header keeps a page of another site from changing it.
+app.MapPost("/api/tema/mod", async (HttpContext context, ThemeModeRequest body, IUserDisplayService display, CancellationToken token) =>
+{
+    if (context.Request.Headers["X-BlazorStoc-Tema"] != "1") return Results.BadRequest();
+    if (body.Mode is not null && ThemeRules.KnownMode(body.Mode) is null) return Results.BadRequest();
+    var current = (await display.ReloadAsync(token)).Global;
+    await display.SaveAsync(DisplayRules.GlobalScope, current with { Mode = body.Mode }, token);
+    return Results.NoContent();
+}).RequireAuthorization();
 app.MapGet("/api/furnizori/recunoastere.csv", async (ISupplierRecognitionLog log, CancellationToken token) =>
 {
     // While the suppliers module is out the log cannot be read: a clear 503, not an error page.
