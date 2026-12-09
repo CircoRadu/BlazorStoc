@@ -15,6 +15,9 @@ if (args is ["--ocr-worker", var ocrJobFolder]) return await BlazorStoc.Modules.
 // it talks over the standard streams and reads the same configuration (and so the same database and folders) as the application.
 if (args is [BlazorStoc.Modules.Backup.BackupWorkerRules.Argument, ..var backupWorkerArguments]) return await BlazorStoc.Modules.Backup.BackupWorker.RunAsync(backupWorkerArguments);
 
+// Safe mode of the integrity check (Startup/SafeMode.cs): started by the supervisor when the installed version does not match its signed manifest; serves one status page and nothing else.
+if (BlazorStoc.Startup.SafeMode.Requested) return await BlazorStoc.Startup.SafeMode.RunAsync(args);
+
 var builder = WebApplication.CreateBuilder(args);
 StaticWebAssetsLoader.UseStaticWebAssets(builder.Environment, builder.Configuration);
 // The passwords of the MariaDB accounts come from private files outside the repository (see Startup/PrivateConfiguration).
@@ -44,6 +47,7 @@ builder.Services
     .AddChangeTracking()
     .AddHostResilience()
     .AddRunTracking(builder.Configuration)
+    .AddAppIntegrity()
     .AddApplicationUpdate(builder.Configuration);
 var app = builder.Build();
 modules.AttachLogger(app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BlazorStoc.Modules"));
@@ -224,6 +228,86 @@ app.MapGet("/api/server-pachete/{folder}/{name}", async (string folder, string n
     try { return Results.Stream(await client.OpenReadAsync(folder, name, cancellationToken), "application/zip", name); }
     catch (PackageServerOperationException exception) { return Results.Problem(exception.Message, statusCode: StatusCodes.Status502BadGateway); }
 }).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.view"));
+// Foi de pontaj generate (modulul Pontaj): PDF of the sheets chosen by id ("ids" = the ids of the sheets separated by commas). "actiune": vezi (view, not journaled), descarca (download),
+// tipareste (print, journaled with the properties). The properties of the print come as query values (orientare, hartie, margini, scala, culoare, exemplare, randuri).
+app.MapGet("/api/pontaj/foi.pdf", async (string? ids, string? actiune, string? orientare, string? hartie, string? margini, string? scala, string? culoare, int? exemplare, string? randuri,
+    HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    var writer = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajSheetPdfWriter>();
+    if (repository is null || writer is null) return Results.NotFound();
+    var wanted = (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(item => int.TryParse(item, out var id) ? id : 0).Where(id => id > 0).ToHashSet();
+    if (wanted.Count == 0) return Results.NotFound();
+    try
+    {
+        var sheets = (await repository.GetSheetsAsync(token)).Where(sheet => wanted.Contains(sheet.Id)).OrderBy(sheet => sheet.Year).ThenBy(sheet => sheet.Month).ThenBy(sheet => sheet.Number).ToList();
+        if (sheets.Count == 0) return Results.NotFound();
+        var options = BlazorStoc.Modules.Pontaj.PontajPrintOptions.From(orientare, hartie, margini, scala != "100", culoare, exemplare, randuri == "inalte");
+        var what = string.Join("; ", sheets.GroupBy(sheet => sheet.MonthTitle).Select(group => $"{group.Key}: {string.Join(", ", group.Select(sheet => sheet.EmployeeName))}"));
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajSheetExported, $"PDF {what}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajSheetsPrinted, $"{what} · {options.Describe()}", token);
+        var bytes = writer.Write(sheets, options);
+        return actiune == "descarca"
+            ? Results.File(bytes, "application/pdf", sheets.Select(sheet => sheet.MonthTitle).Distinct().Count() == 1 ? $"foi-pontaj-{sheets[0].Year}-{sheets[0].Month:00}.pdf" : "foi-pontaj.pdf")
+            : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Pontaj lunar (modulul Pontaj): the monthly grid as an Excel workbook, with the types of day on its right. Journaled (right to export).
+app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajMonthExported, $"{BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthExcel.BuildAsync(repository, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"pontaj-{an}-{luna:00}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Concediul de odihna pe an (modulul Pontaj): the leave of every employee as an Excel workbook. Journaled (right to export).
+app.MapGet("/api/pontaj/concedii.xlsx", async (int? an, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        await repository.RecordSheetAsync(AuditActions.PontajLeaveExported, $"Concediu de odihnă {an}", token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajLeaveExcel.BuildAsync(repository, an.Value, token);
+        return Results.File(bytes, BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, $"concedii-{an}.xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Sold angajat (modulul Pontaj): the balances and the leave of one employee as a PDF (actiune: vezi / descarca / tipareste) or as an Excel workbook; an export and a print are journaled.
+app.MapGet("/api/pontaj/sold-angajat.pdf", async (int? id, int? an, string? actiune, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || id is not > 0 || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajEmployeeReport.LoadAsync(repository, id.Value, an.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajBalanceExported, $"PDF {report.Employee.FullName}, concediu {an}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajBalancePrinted, $"{report.Employee.FullName}, concediu {an}", token);
+        var bytes = new BlazorStoc.Modules.Pontaj.PontajEmployeePdfWriter().Write(report);
+        return actiune == "descarca" ? Results.File(bytes, "application/pdf", report.FileStem + ".pdf") : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+app.MapGet("/api/pontaj/sold-angajat.xlsx", async (int? id, int? an, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || id is not > 0 || an is not (>= 2000 and <= 2100)) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajEmployeeReport.LoadAsync(repository, id.Value, an.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        await repository.RecordSheetAsync(AuditActions.PontajBalanceExported, $"Excel {report.Employee.FullName}, concediu {an}", token);
+        return Results.File(BlazorStoc.Modules.Pontaj.PontajEmployeeExcel.Build(report), BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, report.FileStem + ".xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Situatia proiectului: PDF and CSV exports (the same calculation as the page).
 // The update package (Setari -> Actualizare) arrives as one raw HTTP body (a file of about 100 MB: through the connection of the page it takes many minutes on a phone).
 // The custom header keeps another site from posting a file with the cookie of the administrator (a cross-site request cannot set it without a preflight).
@@ -240,6 +324,22 @@ app.MapPost("/api/actualizare/pachet", async (HttpContext context, BlazorStoc.Se
     catch (BlazorStoc.Services.Update.UpdateOperationException exception) { return Results.BadRequest(new { error = exception.Message }); }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For(BlazorStoc.Services.Update.ApplicationUpdateService.ApplyPermission));
+// The trust statement (.bst) of a development machine (Setari -> Dezvoltare -> Chei de amprentare): a few hundred bytes, accepted only when the request comes from the server itself (the
+// connection is loopback and no proxy header is present: decided here from the connection, never inside the page), and still only applied by the updater after it verifies the signature.
+app.MapPost("/api/chei/declaratie", async (HttpContext context, BlazorStoc.Modules.PackageServer.TrustStatementService trust, CancellationToken token) =>
+{
+    if (context.Request.Headers["X-Requested-With"] != "BlazorStoc") return Results.BadRequest(new { error = "Cerere nevalidă." });
+    if (context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit) limit.MaxRequestBodySize = 16 * 1024;
+    var serverLocal = AccessSecurityRules.IsServerLocal(context.Connection.RemoteIpAddress, context.Request.Headers);
+    try
+    {
+        var result = await trust.UploadStatementAsync(context.Request.Body, serverLocal, token);
+        return Results.Ok(new { ok = result.Ok, message = result.Message });
+    }
+    catch (PackageServerOperationException exception) { return Results.BadRequest(new { error = exception.Message }); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("setari-server-pachete.edit"));
 // The Elcomtur backup (Administrare -> Preluare date Elcomtur, hundreds of MB) arrives as one raw HTTP body, like the update package; same header against a cross-site post.
 app.MapPost("/api/elcomtur/incarcare", async (HttpContext context, BlazorStoc.Modules.Elcomtur.IElcomturImportService import, CancellationToken token) =>
 {

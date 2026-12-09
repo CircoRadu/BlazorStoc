@@ -12,6 +12,7 @@ public static partial class MariaExtendedChecks
     // The repository of user types, the permissions of the users of a type and the policies built from the keys.
     private static async Task UserTypeRepositoryAsync(IConfiguration configuration, IAccessControl admin, IAuditTrail audit, MySqlConnection probe, long administrator, long limited)
     {
+        TestView.Mark("pontaj", false);   // an earlier section may have registered the module set, which leaves Pontaj in test view for the whole process; this check is about the developers keys only
         var permissions = new MariaUserPermissions(configuration);
         var repository = new MariaUserTypeRepository(configuration, admin, audit, permissions);
         var users = new MariaUserRepository(configuration, admin, audit, null, permissions);

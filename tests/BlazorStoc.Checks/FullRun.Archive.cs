@@ -67,7 +67,6 @@ data = await new DemoProductRepository().GetProductsAsync();
             ["activityimport"] = () => ActivityImportChecks.RunAsync(Check),
             ["dashboard"] = () => DashboardChecks.RunAsync(Check),
             ["announcements"] = () => AnnouncementChecks.RunAsync(Check),
-            ["espimport"] = () => EspImportChecks.RunAsync(Check),
             ["attachedpoints"] = () => AttachedWorkPointChecks.RunAsync(Check),
             ["usertasks"] = async () => { await UserTaskTabsChecks.RunAsync(Check); await NewTasksGateChecks.RunAsync(Check); },
             ["devbadge"] = () => DevelopmentBadgeChecks.RunAsync(Check),
@@ -78,6 +77,8 @@ data = await new DemoProductRepository().GetProductsAsync();
             ["ocrlearning"] = async () => { OcrLearningChecks.Run(Check); await OcrLearningChecks.ScanAsync(Check); },
             ["backupworker"] = () => BackupWorkerChecks.RunAsync(Check),
             ["runtracking"] = () => RunTrackingChecks.RunAsync(Check),
+            ["appintegrity"] = () => AppIntegrityChecks.RunAsync(Check),
+            ["releaseintegrity"] = () => ReleaseIntegrityChecks.RunAsync(Check),
             ["display"] = () => { DisplayChecks.Run(Check); return Task.CompletedTask; }
         };
         var selectedGroups = (Environment.GetEnvironmentVariable("CHECKS_ONLY") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();

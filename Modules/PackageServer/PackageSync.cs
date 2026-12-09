@@ -134,7 +134,7 @@ public sealed class PackageSyncService(IPackageServerSettingsStore settingsStore
     private async Task<bool> AutoAsync(CancellationToken cancellationToken)
     {
         var settings = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-        return settings.IsConfigured && settings.AutoSync;
+        return settings.IsConfigured;   // the upload of a created or changed proposal / bug report is always automatic once the server is configured
     }
 
     /// <summary>An item was created or changed: its package (or its removal, when it is implemented / resolved) is queued. Never throws: saving an item must not fail because of the server.</summary>

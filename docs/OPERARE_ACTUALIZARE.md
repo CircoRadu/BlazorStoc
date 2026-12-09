@@ -154,9 +154,12 @@ Coduri de iesire: 0 reusit; 2 pachet invalid; 3 semnatar neacceptat; 4 refuzat (
 
 ## 7. Cheile de incredere
 
-Serverul accepta doar pachete semnate de o cheie din `updater\trusted-keys.json`. Din aplicatie nu se poate adauga o cheie. Se adauga:
+Serverul accepta doar pachete semnate de o cheie din `updater\trusted-keys.json`. Aplicatia singura nu poate acorda incredere unei chei. Se adauga: (a) la installer sau la consola, ca mai jos, sau (b) din aplicatie (Setari -> Dezvoltare -> Chei de amprentare), numai printr-o declaratie `.bst` semnata de o cheie DEJA din lista serverului: un calculator nou isi face cheia din aplicatie si descarca o cerere `.bsr`; pe un calculator deja de incredere se aproba cererea (se compara amprenta, se alege id-ul serverului, valabilitate 24 h - 7 zile) si se descarca `.bst`; pe server, in browser pe `http://127.0.0.1:<port>` (direct, fara proxy invers), se incarca `.bst`, iar Updater-ul il verifica (semnatura, semnatar de incredere, id server, expirare, folosire o singura data) si adauga amprenta. Id-ul serverului se vede in acelasi tab (`BlazorStoc.Updater trust server-id`). Mutare pe alt server: `trust export <fisier>` pe cel vechi, `trust import <fisier>` pe cel nou. Se adauga si:
 - la installer, cu `--trust <amprenta completa>` sau tastand primele 8 caractere cand o cere, dupa ce ai comparat amprenta cu cea tiparita de `release.ps1` pe calculatorul de build;
 - cu `BlazorStoc.Updater trust add <amprenta>` / `trust list` / `trust remove <amprenta>` (consola administrator, din `updater\`).
+- calculator de acasa, fara proiect si fara .NET: `BlazorStoc-Amprentare.exe` (proiectul `tools\BlazorStoc.Amprentare`, `dotnet publish -c Release -o <folder>`) face cheia o singura data si pune cererea `.bsr` pe Desktop; la dublu clic cere numele calculatorului.
+- calculator nou de dezvoltare, fara aplicatie pornita: `.\tools\amprentare-pc.ps1 [-Name <nume>] [-Out <fisier.bsr>]` face cheia (o singura data) si scrie cererea `.bsr`, de aprobat pe un calculator deja de incredere.
+- numele calculatorului unei chei: `trust add <amprenta> --name <nume>` sau, pentru o cheie deja adaugata, `trust name <amprenta> <nume>`; aplicatia il arata in Setari -> Dezvoltare -> Chei de amprentare. Din acelasi tab (de pe 127.0.0.1) o cheie se poate revoca prin Updater; ultima cheie de incredere se revoca doar din consola (`trust remove`).
 
 Cheie compromisa sau pierduta: `trust remove`, apoi pachet semnat cu cheia noua si confirmat la installer.
 
@@ -180,3 +183,37 @@ Cheie compromisa sau pierduta: `trust remove`, apoi pachet semnat cu cheia noua 
 | Cod 12 | fisierul s-a stricat la copiere; copiaza din nou si compara SHA-256 |
 | Cod 14 | instaleaza .NET 9 runtime (`winget install Microsoft.DotNet.Runtime.9`) |
 | Dupa actualizare banda rosie | revenirea automata a avut loc: citeste `logs\updater-<data>.log`, apoi "Am luat la cunostinta" |
+
+## Integritatea fisierelor instalate (verificare, reparare, revenire, mod sigur) - 04.12.2026
+
+Doar BlazorStoc: nu atinge ActivityApp, alte servicii, firewall, Defender sau conturi. Detalii de proiectare si scenarii: `docs/PLAN_CONTINGENTA_VERIFICARE_INTEGRITATE.md` (copie a planului din sesiunea de securizare).
+
+Cine verifica ce:
+- Supervizorul (`scripts\supervisor.ps1`, folder doar pentru administratori) apeleaza `BlazorStoc.Updater verify-install` INAINTE de fiecare pornire a aplicatiei. Updaterul compara fisierele din `releases\<versiune>\app` cu manifestul semnat (`release.json`, `release.sig`, `release.pub`, scrise de updater la instalare) si cu cheile din `updater\trusted-keys.json`. Nu depinde de nimic din folderul aplicatiei.
+- Aplicatia (`Startup/AppIntegrity.cs`) face doar verificarea periodica (la 30 de minute): avertizeaza in log si in jurnalul de audit, nu opreste si nu blocheaza procesul.
+- Nu se verifica `logs\`, `data\`, `keys\` din folderul aplicatiei (aplicatia poate scrie acolo). Nu exista comutator de dezactivare: iesirea de urgenta este reinstalarea unui pachet semnat.
+
+Perioada de proba: pana la 21.12.2026 o nepotrivire este doar raportata (cod 10, aplicatia porneste). Dupa data aceea supervizorul actioneaza in trepte:
+1. fisier ilizibil momentan (antivirus, backup): reincercari la 2, 5, 10 secunde; ramas ilizibil sau "acces refuzat" nu este modificare, aplicatia porneste (cod 30);
+2. `repair`: fisierele se pun la loc din pachetul semnat din `updates\applied` (extras alaturi, verificat, apoi mutat; folderul inlocuit ramane ca `<versiune>.old-<moment>` pana la urmatoarea actualizare);
+3. `fallback`: versiunea anterioara, daca trece aceeasi verificare si are aceeasi schema de baza de date;
+4. mod sigur: aplicatia pornita cu `App__SafeMode=integrity` serveste doar o pagina de stare (503; `/health/live` raspunde 200), fara module, fara baza de date, fara scrieri, fara citirea fisierelor aplicatiei; se reverifica la 5 minute si revine singura la pornirea normala cand fisierele corespund;
+5. daca nici modul sigur nu porneste (cod de iesire 78, niciodata 75): asteptare 1, 5, 15 minute intre incercari, fara bucla rapida si fara a conta ca prabusire.
+
+Comenzi manuale (administrator): `dotnet C:\BlazorStoc\updater\BlazorStoc.Updater.dll verify-install|repair|fallback --install-root C:\BlazorStoc`. Coduri `verify-install`: 0 conform sau versiune fara semnatura (neverificabila), 10 nepotrivire in perioada de proba, 20 nepotrivire (se actioneaza), 30 fisier ilizibil, 1 eroare. `repair`: 21 = nu exista pachet semnat al versiunii. `fallback`: 22 = nicio versiune valida.
+
+Jurnal de audit (operatii cu nume exact, scrise de aplicatie la urmatoarea pornire din `state\supervisor\integrity-events.jsonl`): "Integritate aplicatie: nepotrivire detectata", "... avertizare (perioada de proba)", "... reparare din pachet", "... revenire la versiunea anterioara", "... mod sigur", "... verificare indisponibila", "... din nou conforma". Aceleasi evenimente repetate se scriu o singura data.
+
+Pastrare: `updates\applied` tine ultimele trei pachete .bsu, iar actualizarea tine versiunea curenta si pe cea anterioara in `releases\` (vezi `KeepReleases`), deci repararea si revenirea au de unde lua fisiere. Un server cu updater vechi (fara `release.sig`) ramane "nesemnat" (neverificat, fara blocare) pana se actualizeaza updaterul prin installer.
+
+Rotatia cheii de semnare (planul, scenariul 6): cheia noua se adauga mai intai in lista de incredere (`trust add`) printr-un pachet/instalator semnat cu cea veche; abia apoi se semneaza cu cea noua. Nu se schimba cheia fara acest pas.
+
+## Jurnalul de audit doar pentru adaugare (migrarea 112) - 04.12.2026
+
+`audit_events` accepta doar INSERT: doua triggere (`trg_audit_no_update`, `trg_audit_no_delete`, BEFORE UPDATE / BEFORE DELETE) refuza cu SQLSTATE 45000 si mesajul "audit_events este doar pentru adaugare ...". Contul aplicatiei nu are privilegiul TRIGGER, deci nu le poate scoate; le pot scoate doar contul de migrari sau un administrator al serverului MariaDB. TRUNCATE ar ocoli triggerele, dar cere privilegiul DROP, pe care contul aplicatiei nu il are.
+
+- Aplicare: migrarea ruleaza la urmatoarea pornire dupa actualizare, cu contul de migrari (are TRIGGER). Instructiunile sunt idempotente (DROP TRIGGER IF EXISTS, apoi CREATE).
+- Nu exista nicio alta stergere sau modificare de `audit_events` in cod (punctul zero a fost eliminat). Singura curatare era un test care sterge probe; acum probele ramase in baza de TEST nu se mai sterg.
+- Restaurare din pachet: triggerele din pachet se recreeaza dupa schimbul de scheme (definer-ul se scoate la restaurare, deci nu depinde de un cont care lipseste). Un pachet mai vechi decat migrarea 112 nu are triggerele; registrul de migrari al pachetului nu contine 112, deci migrarea ruleaza din nou la urmatoarea pornire si le recreeaza. Restaurarea nu a fost exersata pe un MariaDB real in aceasta lucrare.
+- Un pas de stergere voita (de exemplu golirea jurnalului unei baze de test) se face cu contul de migrari: `DROP TRIGGER trg_audit_no_delete`, stergerea, apoi `CREATE TRIGGER` din `Assets/Migrations/112.sql`. Nu pe productie.
+- Contul de migrari al unei baze de dezvoltare/test mai vechi poate sa nu aiba TRIGGER pe `blazorstoc_test`: `tools\setup-dev-environment.ps1` il acorda pentru un cont nou; pentru unul existent, un administrator al serverului ruleaza o data `GRANT TRIGGER ON blazorstoc_test.* TO '<contul de migrari>'@'127.0.0.1'`. Pana atunci testul `Journal: audit_events is append-only` se sare cu mesaj.

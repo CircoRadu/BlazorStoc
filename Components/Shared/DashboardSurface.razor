@@ -1,0 +1,24 @@
+@using BlazorStoc.Services
+@inject IUserDashboardRepository DashboardChoice
+@* The one frame of every dashboard page: rounded zone with 3D shadow, tiles with their own shadow (global .dash-zone CSS), and the tile sizes the user chose for the main dashboard. Put a <section class="main-menu-grid dash-row"> of .dash-tile links inside. *@
+<div class="dashboard-placed" style="@PageStyle()"><div class="dash-zones"><section class="dash-zone @Class" aria-label="@Label">
+    @if (!string.IsNullOrEmpty(Title)) { <h2 class="dash-zone-title">@Title</h2> }
+    @ChildContent
+</section></div></div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private DashboardSizes sizes = DashboardSizes.Standard;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { sizes = DashboardLayout.From(await DashboardChoice.GetAsync()).Sizes; }
+        catch (Exception) { sizes = DashboardSizes.Standard; }
+    }
+
+    private string PageStyle() => (sizes.TileWidth > 0 ? $"--dash-tw:{sizes.TileWidth}px;" : "") + (sizes.TileHeight > 0 ? $"--dash-th:{sizes.TileHeight}px;" : "") + $"--dash-cgap:{sizes.ColumnGapOrDefault}px;--dash-gap:{sizes.GapOrDefault}px";
+}

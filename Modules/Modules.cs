@@ -24,6 +24,11 @@ public interface IModule
     string Name { get; }
     Version Version { get; }
     IReadOnlyList<ModuleNavItem> Nav { get; }
+    /// <summary>
+    /// Test view: a module introduced in test view is visible and usable only by the developers (accounts marked as developer in Setari -> Utilizatori) (see <see cref="BlazorStoc.Services.TestView"/>); the others, the
+    /// administrator included, do not see it. The switch is taken out of the code when the module is released to everyone.
+    /// </summary>
+    bool TestView => false;
     /// <summary>Registers the services of the module. An exception here disables the module; the other modules are not affected.</summary>
     void Register(IServiceCollection services, IConfiguration configuration);
     /// <summary>

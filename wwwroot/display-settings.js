@@ -96,7 +96,7 @@ window.tableGears = (function () {
                     var g = gears.get(table);
                     if (!g || !ref) return;
                     var r = button.getBoundingClientRect();
-                    ref.invokeMethodAsync('Open', g.scope, g.label || 'tabel', Math.max(8, Math.min(r.right - 300, window.innerWidth - 316)), Math.max(8, Math.min(r.bottom + 6, window.innerHeight - 430)));
+                    ref.invokeMethodAsync('Open', g.scope, g.label || 'tabel', Math.max(8, Math.min(r.right - 300, window.innerWidth - 316)), Math.max(8, r.bottom + 6));
                 });
                 ensureLayer().appendChild(button);
                 gear = { scope: scope, label: label, button: button };

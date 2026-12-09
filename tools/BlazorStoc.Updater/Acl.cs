@@ -34,6 +34,7 @@ public static class Acl
         Apply(layout.Root, FileSystemRights.ReadAndExecute);
         Apply(layout.UpdaterFolder, users: null);
         Apply(layout.PrivateFolder, users: null);
+        Apply(layout.TrustFolder, FileSystemRights.ReadAndExecute);   // the signers the application trusts: it reads them, only an administrator changes them
         foreach (var writable in new[] { layout.StagedFolder, layout.LogsFolder, supervisorState }) Apply(writable, FileSystemRights.Modify);
         return true;
     }

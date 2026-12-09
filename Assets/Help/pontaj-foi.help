@@ -1,0 +1,26 @@
+# Foi de pontaj
+Ruta: /pontaj/foi
+Cautare: pontaj foi foaie generate imprimare pdf descarcare stergere angajat luna tabel
+
+Foile lunare de pontaj ale angajaților: le generezi (câte una pe angajat și lună), apoi le vizualizezi, le imprimi, le descarci în PDF sau le ștergi din tabelul foilor generate.
+
+## Elemente
+### Alege luna și angajații
+- Luna / Anul | câmpuri | Luna foilor de generat.
+- Angajați | comutatoare | Alege unul, mai mulți sau toți angajații; fără nicio selecție se generează foile tuturor angajaților activi în lună.
+- Generează foile | buton | Creează câte o foaie separată pentru fiecare angajat ales și o adaugă în tabel. Dacă angajatul are deja o foaie pentru luna aceea, o înlocuiește (rămâne ultima generată).
+- Imprimă foile generate | buton | Deschide fereastra de imprimare (luna, foile lunii și proprietățile imprimării); vezi [[pontaj-foi-tiparire]].
+### Foi generate
+- Zona unei luni | zonă pliabilă | Foile unei luni, cu numărul lor. Luna cea mai recentă este deschisă. Pe antetul zonei: imprimă foile lunii, descarcă PDF cu foile lunii și șterge foile lunii (cu confirmare).
+- Nr. / Angajat | coloane | Numărul angajatului în lista lunii (cel tipărit înaintea cuvântului „Numele”) și numele lui, ca la generare.
+- Generată | coloană | Data, ora și utilizatorul care a generat foaia.
+- Stare | coloană | „La zi” sau „Depășită”: foaia este depășită dacă zilele nelucrătoare ale lunii (calendarul firmei) s-au schimbat după generare; generează din nou foaia.
+- Vizualizează | iconiță | Deschide foaia într-o fereastră; vezi [[pontaj-foaie-vizualizare]].
+- Imprimă | iconiță | Trimite foaia la imprimantă cu proprietățile implicite.
+- Descarcă PDF | iconiță | Descarcă foaia în PDF.
+- Șterge | iconiță | Șterge foaia din tabel, după confirmare. O poți genera din nou oricând.
+
+## Flux: Cum scot foile unei luni
+1. Alege luna și angajații (sau lasă selecția goală pentru toți).
+2. Apasă „Generează foile”: foile apar în zona lunii.
+3. Vizualizează, imprimă sau descarcă foile din tabel, sau apasă „Imprimă foile generate” ca să alegi proprietățile imprimării.

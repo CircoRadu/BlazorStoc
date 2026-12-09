@@ -10,9 +10,14 @@ public static class UpdateRequestKinds
 {
     public const string Check = "check";
     public const string Apply = "apply";
+    public const string Trust = "trust";
+    public const string Untrust = "untrust";
 }
 
 /// <summary>request-&lt;id&gt;.json in updates\staged: what the application asks of the updater (the updater trusts nothing in it, see UpdateRequests.cs there).</summary>
+/// <summary>trust-&lt;id&gt;.json in state: the answer of the updater to a trust statement.</summary>
+public sealed record TrustResultView(string Id, bool Ok, string Message, string? Fingerprint, string? Name, string? Signer, string Actor, DateTime DoneUtc);
+
 public sealed record UpdateRequestDocument(string Id, string Kind, string Package, string? Sha256, string Actor, string Reason, DateTime RequestedUtc);
 
 /// <summary>check-&lt;id&gt;.json in state: what the updater found in an uploaded package. Blocking: null = can be installed, else invalid / untrusted / refused; Detail says why.</summary>
@@ -100,6 +105,23 @@ public sealed partial class UpdateInstallation(string? root)
     }
 
     public PackageCheckDocument? Check(string id) => IdShape().IsMatch(id) ? ReadJson<PackageCheckDocument>(Path.Combine(StateFolder, "check-" + id + ".json")) : null;
+
+    /// <summary>The identifier of this server for trust statements (trust/server-id.txt, written by the updater; the application only reads it), or null before the updater has made it.</summary>
+    public string? ServerId()
+    {
+        try
+        {
+            var file = Path.Combine(Require(), "trust", "server-id.txt");
+            var text = File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+            return text.Length == 32 && text.All(character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f')) ? text : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public string StatementPath(string id) => Path.Combine(StagedFolder, "trust-" + id + ".bst");
+
+    /// <summary>What the updater did with a trust statement (state/trust-&lt;id&gt;.json), or null while it has not answered.</summary>
+    public TrustResultView? TrustResult(string id) => IdShape().IsMatch(id) ? ReadJson<TrustResultView>(Path.Combine(StateFolder, "trust-" + id + ".json")) : null;
 
     public string RequestPath(string id) => Path.Combine(StagedFolder, "request-" + id + ".json");
 

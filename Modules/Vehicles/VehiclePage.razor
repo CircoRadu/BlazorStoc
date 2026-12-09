@@ -51,7 +51,7 @@ else if (vehicle is not null)
                 <tr><td>Descriere</td><td><strong>@vehicle.Description</strong></td><td></td></tr>
                 @foreach (var (field, date) in Expiries(vehicle))
                 {
-                    <tr><td>@field.Label</td><td><strong>@VehicleRules.DisplayExpiry(date)</strong> @if (permEdit) { <button class="row-icon edit" aria-label="Modifică @field.Label.ToLowerInvariant()" disabled="@(editing || editingExpiry is not null)" @onclick="() => editingExpiry = field" title="Modifică @field.Label.ToLowerInvariant()"></button> }</td><td>@ExpiryBadge(date)</td></tr>
+                    <tr><td>@field.Label</td><td><strong>@VehicleRules.DisplayExpiry(date)</strong> @if (permEdit) { <button class="row-icon edit value-edit" aria-label="Modifică @field.Label.ToLowerInvariant()" disabled="@(editing || editingExpiry is not null)" @onclick="() => editingExpiry = field" title="Modifică @field.Label.ToLowerInvariant()"></button> }</td><td>@ExpiryBadge(date)</td></tr>
                 }
             </tbody></table></div>
         </div>

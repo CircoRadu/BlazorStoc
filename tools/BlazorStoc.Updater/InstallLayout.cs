@@ -30,11 +30,14 @@ public sealed partial class InstallLayout(string root)
     public string UpdaterFolder => Path.Combine(Root, "updater");
     public string ScriptsFolder => Path.Combine(Root, "scripts");
     public string PrivateFolder => Path.Combine(Root, "private");
+    /// <summary>What the application may read but never change: the signers the application trusts (a copy of the trusted keys, written by the updater), see <see cref="TrustAnchorFile"/>.</summary>
+    public string TrustFolder => Path.Combine(Root, "trust");
     public string CurrentFile => Path.Combine(Root, "current.txt");
     public string PreviousFile => Path.Combine(Root, "previous.txt");
     public string LockFile => Path.Combine(StateFolder, "update.lock");
     public string StatusFile => Path.Combine(StateFolder, "update-status.json");
     public string HistoryFile => Path.Combine(StateFolder, "update-history.jsonl");
+    public string TrustAnchorFile => Path.Combine(TrustFolder, "signers.json");
     public string TrustedKeysFile => Path.Combine(UpdaterFolder, "trusted-keys.json");
     public string SettingsFile => Path.Combine(UpdaterFolder, "settings.json");
     public string MigrationAccountFile => Path.Combine(PrivateFolder, "migration-account.private.json");
@@ -55,7 +58,7 @@ public sealed partial class InstallLayout(string root)
 
     public void EnsureFolders()
     {
-        foreach (var folder in new[] { ReleasesFolder, StagedFolder, StateFolder, LogsFolder, UpdaterFolder, ScriptsFolder, PrivateFolder }) Directory.CreateDirectory(folder);
+        foreach (var folder in new[] { ReleasesFolder, StagedFolder, StateFolder, LogsFolder, UpdaterFolder, ScriptsFolder, PrivateFolder, TrustFolder }) Directory.CreateDirectory(folder);
     }
 
     /// <summary>Switches the pointer: written beside the file and moved over it, so a reader (the supervisor) never sees half a line and a crash leaves the old or the new one.</summary>

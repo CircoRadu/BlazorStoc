@@ -49,8 +49,8 @@
                     </select></label>
                 <label>Caută <input id="proposal-filter-text" placeholder="număr, titlu sau zonă" @bind="text" @bind:event="onchange" @bind:after="FilterChangedAsync" /></label>
                 <label>Autor <input id="proposal-filter-user" @bind="user" @bind:event="onchange" @bind:after="FilterChangedAsync" /></label>
-                <label>De la <input id="proposal-filter-from" type="date" @bind="from" @bind:after="FilterChangedAsync" /></label>
-                <label>Până la <input id="proposal-filter-to" type="date" @bind="to" @bind:after="FilterChangedAsync" /></label>
+                <label>De la <DateField TValue="DateTime?" Id="proposal-filter-from" @bind-Value="from" @bind-Value:after="FilterChangedAsync" /></label>
+                <label>Până la <DateField TValue="DateTime?" Id="proposal-filter-to" @bind-Value="to" @bind-Value:after="FilterChangedAsync" /></label>
             </div>
             <div class="editor-actions">
                 <button type="button" class="refresh act-reload" id="proposal-refresh" disabled="@busy" @onclick="LoadAsync">Actualizează</button>

@@ -116,7 +116,7 @@ else
                         </div>
                         @if (form.Kind == StockMovementKind.Entry)
                         {
-                            <EntryOriginPicker @ref="originPicker" Model="form" Disabled="saving" Changed="OriginChanged" AllowReturn="@stockIn" ProductId="Id" Vehicles="vehicles" VehicleStocks="vehicleStocks" />
+                            <EntryOriginPicker @ref="originPicker" Model="form" Disabled="saving" Changed="OriginChanged" TabChanging="OriginTabChanging" TabChanged="OriginTabChanged" AllowReturn="@stockIn" ProductId="Id" Vehicles="vehicles" VehicleStocks="vehicleStocks" />
                             <EntryComponentChoice @key="entryChoiceKey" ComponentId="form.ProjectComponentId" ComponentIdChanged="id => form.ProjectComponentId = id" ProductId="Id" Disabled="saving" />
                         }
                         @if (form.Kind == StockMovementKind.Exit)

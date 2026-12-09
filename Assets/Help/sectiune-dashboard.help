@@ -1,0 +1,16 @@
+# Pagina unei secțiuni
+Ruta: /sectiune/{Slug}
+Cautare: sectiune meniu dashboard tile operatiuni produse inventar pontaj administrare
+
+Pagina unei intrări principale din meniu care are mai multe operațiuni (Produse, Inventar, Pontaj, Administrare): arată câte un tile pentru fiecare operațiune la care ai acces.
+
+## Elemente
+### Pagina secțiunii
+- Titlul paginii | text | Numele secțiunii, ca în meniul principal.
+- Tile de operațiune | link | Deschide operațiunea. Apar numai operațiunile la care ai drept de acces, setat de administrator. Dacă modulul unei operațiuni este oprit, tile-ul rămâne gri și spune de ce.
+- Aspectul tile-urilor | setare | Dimensiunile tile-urilor sunt cele alese în „Personalizează dashboard-ul”, iar mărimea textului urmează setările tale de afișare.
+
+## Flux: Cum ajung la o operațiune
+1. În meniul principal apasă numele secțiunii (de exemplu „Pontaj”): se deschide pagina ei, iar lista operațiunilor se deschide în meniu.
+2. Alege tile-ul operațiunii dorite.
+3. Dacă ai acces la o singură operațiune din secțiune, apasă pe secțiune te duce direct la ea.

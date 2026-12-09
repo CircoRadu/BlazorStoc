@@ -209,6 +209,8 @@ internal static class BackupPackageStore
             return BackupDeleteResult.Failed("Pachet invalid.");
         var path = Path.Combine(directory, fileName);
         if (!File.Exists(path)) return BackupDeleteResult.Failed("Pachetul nu a fost gasit (poate a fost deja sters).");
+        if (BackupLocks.IsLocked(directory, await ListAsync(directory, token).ConfigureAwait(false), fileName))
+            return BackupDeleteResult.Failed("Pachetul este blocat (printre cele mai noi sau blocat manual): deblocheaza-l inainte sa-l stergi.");
         var manifest = await TryReadManifestAsync(path, token).ConfigureAwait(false);
         var kind = manifest is not null && Enum.TryParse<BackupKind>(manifest.Kind, out var parsedKind) ? parsedKind : BackupKind.InventoryPickup;
         if (kind != BackupKind.InventoryPickup)

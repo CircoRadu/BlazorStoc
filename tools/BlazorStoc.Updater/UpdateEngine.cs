@@ -35,7 +35,9 @@ public sealed class UpdateEngine(InstallLayout layout, IApplicationHost host, IR
         {
             ReportInterruptedEarlierUpdate();
             Phase("verifying", from, to, request, started, "Checking the package");
-            var trusted = new TrustedKeys(layout.TrustedKeysFile);
+            var trusted = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile);
+            trusted.PublishAnchor();
+            ServerIdentity.Ensure(layout);
             var verification = await PackageVerifier.VerifyAsync(request.PackagePath, trusted.Fingerprints(), cancellationToken).ConfigureAwait(false);
             if (!verification.Ok) throw new UpdateRefusedException("The package is not valid: " + string.Join(" ", verification.Problems));
             var manifest = verification.Manifest!;
@@ -290,7 +292,7 @@ public sealed class UpdateEngine(InstallLayout layout, IApplicationHost host, IR
         var confirmed = (request.TrustFingerprint is { } given && TrustedKeys.Normalise(given) == signer) || request.ConfirmUnknownSigner?.Invoke(signer) == true;
         if (!confirmed)
             throw new UpdateRefusedException($"The package is signed with a key this server does not know ({SigningKeyStore.Display(signer)}). An administrator must confirm the fingerprint at the installer (compare it with the one printed on the build machine).");
-        new TrustedKeys(layout.TrustedKeysFile).Add(signer, request.Actor, $"confirmed at the installation of {version}", Now);
+        new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile).Add(signer, request.Actor, $"confirmed at the installation of {version}", Now);
         log.Info($"The signer {SigningKeyStore.Display(signer)} was added to the trusted keys by {request.Actor}.");
     }
 

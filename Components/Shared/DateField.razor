@@ -1,0 +1,79 @@
+@typeparam TValue
+@using System.Globalization
+
+@* Editable date field with the mask dd/mm/yyyy (the native date input shows the browser's own order, mm/dd/yyyy on an English browser).
+   The text is typed with the mask applied in the browser (wwwroot/date-field.js); the value is read on leaving the field or on Enter.
+   The calendar button opens the native picker of a hidden date input. TValue is DateTime? or DateOnly?; an empty field is null. *@
+<div class="pick-date date-field@(invalid ? " invalid" : "")">
+    <input id="@Id" type="text" class="date-field-text" data-date-mask inputmode="numeric" maxlength="10" placeholder="zz/ll/aaaa" autocomplete="off"
+           value="@text" aria-label="@AriaLabel" aria-invalid="@(invalid ? "true" : null)" required="@Required" disabled="@Disabled" @onchange="OnTextChangedAsync" />
+    <button type="button" class="date-field-btn" data-date-open tabindex="-1" aria-label="Alege data din calendar" title="Alege data din calendar" disabled="@Disabled"></button>
+    <input type="date" class="pick-date-native" tabindex="-1" aria-hidden="true" disabled="@Disabled" min="@Min" max="@Max" value="@Iso" @onchange="OnPickedAsync" />
+</div>
+
+@code {
+    private const string Format = "dd/MM/yyyy";
+    private static readonly string[] Accepted = ["dd/MM/yyyy", "d/M/yyyy", "dd.MM.yyyy", "d.M.yyyy", "dd-MM-yyyy", "d-M-yyyy"];
+
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public string? Min { get; set; }
+    [Parameter] public string? Max { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private string text = string.Empty;
+    private bool invalid;
+    private DateOnly? shown;
+
+    private string Iso => ToDate(Value) is { } date ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        // An outside change of the value rewrites the text; a text the user is still typing (invalid) is not overwritten by an unchanged value.
+        var current = ToDate(Value);
+        if (current == shown && (invalid || text.Length > 0 || current is null)) return;
+        shown = current;
+        invalid = false;
+        text = current is { } date ? date.ToString(Format, CultureInfo.InvariantCulture) : string.Empty;
+    }
+
+    private static DateOnly? ToDate(TValue? value) => value switch
+    {
+        DateOnly date => date,
+        DateTime time => DateOnly.FromDateTime(time),
+        _ => null
+    };
+
+    private static TValue? FromDate(DateOnly? date)
+    {
+        if (date is null) return default;
+        object boxed = typeof(TValue) == typeof(DateOnly?) || typeof(TValue) == typeof(DateOnly) ? date.Value : date.Value.ToDateTime(TimeOnly.MinValue);
+        return (TValue)boxed;
+    }
+
+    private async Task OnTextChangedAsync(ChangeEventArgs args)
+    {
+        text = (args.Value?.ToString() ?? string.Empty).Trim();
+        if (text.Length == 0) { await SetAsync(null); return; }
+        if (DateOnly.TryParseExact(text, Accepted, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)) { await SetAsync(parsed); return; }
+        invalid = true; // the text stays on screen; the value is not changed until a valid date is typed
+    }
+
+    private async Task OnPickedAsync(ChangeEventArgs args)
+    {
+        if (!DateOnly.TryParseExact(args.Value?.ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var picked)) return;
+        await SetAsync(picked);
+    }
+
+    private async Task SetAsync(DateOnly? date)
+    {
+        invalid = false;
+        shown = date;
+        text = date is { } value ? value.ToString(Format, CultureInfo.InvariantCulture) : string.Empty;
+        Value = FromDate(date);
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

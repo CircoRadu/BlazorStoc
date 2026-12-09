@@ -1,0 +1,67 @@
+@using BlazorStoc.Services
+@inject IServiceProvider Services
+@inject ILogger<BeneficiaryEquipmentSection> Logger
+@implements IDisposable
+@* PROP-0058: the equipment fitted at a beneficiary, on the tab "Echipamente montate" of its page: per project and product (exits minus returns), a compact table anchored left. The project is a link
+   that opens the equipment of the project in a window (ProjectInfoDialog, with "Mergi la proiect"). The repository is resolved on demand; the section says so when there is nothing to show. *@
+<section class="catalog" id="beneficiary-equipment" aria-label="Echipamente montate">
+    <div class="catalog-heading"><h2>Echipamente montate <span class="count-badge">@rows.Count</span></h2><small>Ieșiri spre beneficiar minus retururi, pe proiect</small></div>
+    @if (!loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă echipamentele</h3></div> }
+    else if (rows.Count == 0) { <div class="empty-state"><span class="empty-icon">▦</span><h3>Niciun echipament montat</h3><p>Ieșirile de stoc spre acest beneficiar, minus retururile, apar aici.</p></div> }
+    else
+    {
+        <Paged Items="rows" Id="beneficiary-equipment-page-size" Context="pageRows" Sorts="RowSorts" DefaultSortKey="project">
+            <div class="table-scroll"><table id="beneficiary-equipment-table" class="table-compact table-compact-left"><thead><tr>
+                <th class="cell-center">NR. CRT.</th><SortTh Key="project" Class="wrap">PROIECT</SortTh><SortTh Key="subcategory" Class="wrap">SUBCATEGORIE</SortTh><SortTh Key="product" Class="wrap">COD PRODUS</SortTh><SortTh Key="quantity" Class="number">CANTITATE</SortTh>
+            </tr></thead><tbody>
+            @foreach (var item in pageRows)
+            {
+                <tr @key="(item.ProjectId, item.ProductId)">
+                    <td class="cell-center">@(rows.ToList().IndexOf(item) + 1)</td>
+                    <td class="wrap">@if (item.ProjectId == 0) { <span class="muted">Fără proiect</span> } else { <button type="button" class="audit-filter-link category-table-link project-info-link" title="Vezi echipamentele proiectului" @onclick="() => OpenProject(item)"><strong>@item.ProjectName</strong></button> }</td>
+                    <td class="wrap">@item.Subcategory</td>
+                    <td class="wrap"><a class="category-table-link" href="@StockMovementNavigation.ProductUrl(item.ProductId)"><strong>@item.ProductName</strong></a></td>
+                    <td class="number"><strong>@item.Net</strong></td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+    }
+</section>
+@if (shown is { } project) { <ProjectInfoDialog BeneficiaryId="BeneficiaryId" BeneficiaryName="@BeneficiaryName" ProjectId="project.ProjectId" ProjectName="@project.ProjectName" Closed="() => shown = null" /> }
+
+@code {
+    [Parameter, EditorRequired] public int BeneficiaryId { get; set; }
+    [Parameter] public string BeneficiaryName { get; set; } = "";
+
+    private readonly CancellationTokenSource lifetime = new();
+    private IReadOnlyList<BeneficiaryEquipment> rows = [];
+    private BeneficiaryEquipment? shown;
+    private bool loaded;
+    private int loadedFor;
+
+    private static readonly IReadOnlyDictionary<string, Func<BeneficiaryEquipment, IComparable?>> RowSorts = new Dictionary<string, Func<BeneficiaryEquipment, IComparable?>>
+    {
+        ["project"] = item => item.ProjectName, ["subcategory"] = item => item.Subcategory, ["product"] = item => item.ProductName, ["quantity"] = item => item.Net
+    };
+
+    private void OpenProject(BeneficiaryEquipment item) => shown = item;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedFor == BeneficiaryId) return;
+        loadedFor = BeneficiaryId;
+        rows = []; loaded = false;
+        var movements = Services.GetService<IStockMovementRepository>();
+        if (movements is not null)
+        {
+            try { rows = await movements.GetBeneficiaryEquipmentAsync(BeneficiaryId, lifetime.Token); }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+            catch (AccessDeniedException) { }
+            catch (Exception ex) { Logger.LogWarning("Beneficiary equipment loading failed ({ErrorType}).", ex.GetType().Name); }
+        }
+        loaded = true;
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

@@ -1,0 +1,226 @@
+@namespace BlazorStoc.Components.Pages
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+
+<p class="muted">@Description</p>
+<div class="pontaj-tab-actions">@if (CanAdd) { <button class="primary" disabled="@(Busy || panel != Panel.None)" @onclick="OpenAdd">+ Adaugă @(isRecover ? "zile de recuperat" : "zile lucrate în plus")</button> }</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (panel is Panel.Add or Panel.Edit)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>@(panel == Panel.Add ? "Adaugă" : "Modifică")</h2><small>@(panel == Panel.Add ? "Pentru o perioadă se creează câte o înregistrare pe zi" : "Se pot modifica doar înregistrările deschise")</small></div>
+        <div class="catalog-body">
+            <div class="pontaj-form">
+                <label>@(panel == Panel.Add ? "De la" : "Data")<DateField TValue="DateTime?" @bind-Value="formFrom" AriaLabel="Data de început" /></label>
+                @if (panel == Panel.Add) { <label>Până la<DateField TValue="DateTime?" @bind-Value="formTo" AriaLabel="Data de sfârșit" /></label> }
+                <label>Ore pe zi<input type="number" step="0.25" min="0.25" max="24" @bind="formHours" aria-label="Ore pe zi" /></label>
+                <label class="wide">Descriere (opțională)<input @bind="formDescription" maxlength="500" aria-label="Descriere" /></label>
+            </div>
+            <div class="editor-actions">
+                <button class="primary" disabled="@Busy" @onclick="SaveAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="ClosePanel">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+else if (panel == Panel.Settle && target is not null)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>@(isRecover ? "Marchează ca recuperat" : "Marchează ca compensat")</h2><small>@EmployeeName(target.EmployeeId) · @Date(target.Date) · @PontajRules.HoursText(target.Hours, NormOf(target.EmployeeId))</small></div>
+        <div class="catalog-body">
+            <p class="muted">@(isRecover ? "Adaugă datele la care s-a recuperat ziua." : "Adaugă datele zilelor libere acordate pentru compensare.")</p>
+            @foreach (var row in settleRows)
+            {
+                <div class="pontaj-form" @key="row">
+                    <label>Data<DateField TValue="DateTime?" @bind-Value="row.Date" AriaLabel="Data" /></label>
+                    <label>Ore<input type="number" step="0.25" min="0.25" max="24" @bind="row.Hours" aria-label="Ore" /></label>
+                    <div><button type="button" class="row-icon delete" disabled="@(settleRows.Count == 1)" aria-label="Scoate data" title="Scoate data" @onclick="() => settleRows.Remove(row)"></button></div>
+                </div>
+            }
+            <div class="editor-actions"><button class="refresh act-confirm" type="button" @onclick="AddSettleRow">+ Adaugă o dată</button></div>
+            <div class="pontaj-form"><label class="wide">Descriere (opțională)<input @bind="formDescription" maxlength="500" aria-label="Descriere" /></label></div>
+            <div class="editor-actions">
+                <button class="primary" disabled="@Busy" @onclick="SettleAsync">Salvează</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="ClosePanel">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+else if (panel == Panel.Link && target is not null)
+{
+    <section class="catalog">
+        <div class="catalog-heading"><h2>Leagă de o zi de recuperat</h2><small>@EmployeeName(target.EmployeeId) · @Date(target.Date) · @PontajRules.HoursText(target.Hours, NormOf(target.EmployeeId))</small></div>
+        <div class="catalog-body">
+            @if (linkOptions.Count == 0) { <p class="muted">Angajatul nu are zile de recuperat deschise.</p> }
+            else
+            {
+                <div class="pontaj-form"><label>Zi de recuperat<select @bind="linkId" aria-label="Zi de recuperat"><option value="0">Alege ziua</option>@foreach (var option in linkOptions) { <option value="@option.Id">@Date(option.Date) · @PontajRules.HoursText(option.Hours, NormOf(option.EmployeeId))</option> }</select></label></div>
+                <p class="muted">Cele două zile se închid împreună; soldul angajatului se echilibrează.</p>
+            }
+            <div class="editor-actions">
+                <button class="primary" disabled="@(Busy || linkId == 0)" @onclick="LinkAsync">Leagă</button>
+                <button class="refresh act-close" disabled="@Busy" @onclick="ClosePanel">Renunță</button>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>@Title <span class="count-badge">@Filtered.Count</span></h2>
+        <small>Deschis: @PontajRules.HoursText(Filtered.Where(item => item.IsOpen).Sum(item => item.Hours), 8m)</small></div>
+    <div class="filters">
+        <label>Stare<select aria-label="Filtru stare" @bind="filterState"><option value="">Toate</option><option value="@PontajBalanceKinds.Open">Deschis</option><option value="@PontajBalanceKinds.Closed">@(isRecover ? "Recuperat" : "Compensat")</option></select></label>
+    </div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă înregistrările</h3></div> }
+    else if (Filtered.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există înregistrări</h3><p>Adaugă zile cu butonul de sus sau schimbă filtrele.</p></div> }
+    else
+    {
+        <Paged Items="Filtered" Id="@($"pontaj-balances-{kind}-size")" Context="rows">
+            <div class="table-scroll"><table><thead><tr><th>DATA</th><th class="number">ORE</th><th>STARE</th><th>@(isRecover ? "RECUPERARE" : "COMPENSARE")</th><th>DESCRIERE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            @foreach (var item in rows)
+            {
+                <tr @key="item.Id">
+                    <td>@Date(item.Date) <small>@PontajRules.WeekdayName(item.Date)</small></td>
+                    <td class="number">@Hours(item.Hours) h <small>(@PontajRules.HoursText(item.Hours, NormOf(item.EmployeeId)))</small></td>
+                    <td><span class="pontaj-chip @(item.IsOpen ? "pontaj-color-galben" : "pontaj-color-verde")">@PontajBalanceKinds.StateLabel(item.Kind, item.State)</span></td>
+                    <td>@if (item.Settlements.Count > 0) { @string.Join(", ", item.Settlements.Select(settlement => $"{Date(settlement.Date)} ({Hours(settlement.Hours)} h)")) } else if (item.LinkedId is not null) { <span>Legat de o zi @(isRecover ? "lucrată în plus" : "de recuperat")</span> }</td>
+                    <td>@item.Description@if (item.SourceDate is not null) { <small class="muted"> · din pontaj</small> }</td>
+                    <td>
+                        @if (CanEdit && item.IsOpen)
+                        {
+                            <button type="button" class="row-icon check" disabled="@(Busy || panel != Panel.None)" aria-label="@($"{(isRecover ? "Marchează ca recuperat" : "Marchează ca compensat")} ziua {Date(item.Date)}")" title="@(isRecover ? "Marchează ca recuperat" : "Marchează ca compensat")" @onclick="() => OpenSettle(item)"></button>
+                            @if (!isRecover) { <button type="button" class="row-icon link" disabled="@(Busy || panel != Panel.None)" aria-label="@($"Leagă ziua {Date(item.Date)} de o zi de recuperat")" title="Leagă de o zi de recuperat" @onclick="() => OpenLink(item)"></button> }
+                            <button type="button" class="row-icon edit" disabled="@(Busy || panel != Panel.None)" aria-label="@($"Modifică ziua {Date(item.Date)}")" title="Modifică înregistrarea" @onclick="() => OpenEdit(item)"></button>
+                        }
+                        @if (CanEdit && !item.IsOpen) { <button type="button" class="row-icon undo" disabled="@Busy" aria-label="@($"Redeschide ziua {Date(item.Date)}")" title="Redeschide înregistrarea" @onclick="() => ReopenAsync(item)"></button> }
+                        @if (CanDelete) { <button type="button" class="row-icon delete" disabled="@Busy" aria-label="@($"Șterge ziua {Date(item.Date)}")" title="Șterge înregistrarea" @onclick="() => deleting = item"></button> }
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+    }
+</section>
+
+@if (deleting is not null)
+{
+    <DeleteConfirmationDialog @key="deleting.Id" Title="Ștergi înregistrarea?" Subject="Înregistrarea" ObjectLabel="@($"{EmployeeName(deleting.EmployeeId)} · {Date(deleting.Date)} · {Hours(deleting.Hours)} h")"
+                              ConfirmationNote="Operația va fi înregistrată în jurnal." Busy="@Busy" Error="@Problem" Confirmed="DeleteAsync" Cancelled="CancelDelete" />
+}
+
+
+@code {
+    [Parameter, EditorRequired] public int EmployeeId { get; set; }
+    [Parameter, EditorRequired] public string Kind { get; set; } = PontajBalanceKinds.ToRecover;
+
+    private enum Panel { None, Add, Edit, Settle, Link }
+    private sealed class SettleRow { public DateTime? Date { get; set; } = DateTime.Today; public decimal Hours { get; set; } = 8m; }
+
+    private IReadOnlyList<PontajEmployee> employees = [];
+    private IReadOnlyList<PontajBalance> all = [];
+    private List<PontajBalance> linkOptions = [];
+    private readonly List<SettleRow> settleRows = [];
+    private PontajBalance? target, deleting;
+    private Panel panel;
+    private string kind => Kind;
+    private int linkId;
+    private DateTime? formFrom = DateTime.Today, formTo = DateTime.Today;
+    private decimal formHours = 8m;
+    private string formDescription = "", filterState = "";
+
+    private bool isRecover => kind == PontajBalanceKinds.ToRecover;
+    private string Title => isRecover ? "Zile de recuperat" : "Zile lucrate în plus";
+    private string Description => isRecover
+        ? "Zile în care angajatul nu a lucrat și care sunt propuse pentru recuperare. Marchează-le ca recuperate cu data sau datele recuperării."
+        : "Zile lucrate peste normă (fără plată). Se compensează numai prin zile libere: marchează-le ca compensate cu data sau datele zilelor libere, sau leagă-le de o zi de recuperat.";
+
+    private IReadOnlyList<PontajBalance> Filtered => [.. all.Where(item => item.Kind == kind && item.EmployeeId == EmployeeId && (filterState == "" || item.State == filterState))
+        .OrderByDescending(item => item.IsOpen).ThenBy(item => item.Date)];
+
+    private string EmployeeName(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.NameWithJob ?? "?";
+    private decimal NormOf(int id) => employees.FirstOrDefault(employee => employee.Id == id)?.NormHours ?? 8m;
+
+    protected override async Task LoadAsync()
+    {
+        employees = await Repository.GetEmployeesAsync();
+        all = await Repository.GetBalancesAsync();
+    }
+
+    private void ClosePanel() { panel = Panel.None; target = null; }
+
+    private void OpenAdd()
+    {
+        Problem = null; Notice = null;
+        formFrom = formTo = DateTime.Today; formHours = employees.FirstOrDefault(employee => employee.Id == EmployeeId)?.NormHours ?? 8m; formDescription = "";
+        panel = Panel.Add;
+    }
+
+    private void OpenEdit(PontajBalance item)
+    {
+        Problem = null; Notice = null;
+        target = item; formFrom = item.Date.ToDateTime(TimeOnly.MinValue); formHours = item.Hours; formDescription = item.Description;
+        panel = Panel.Edit;
+    }
+
+    private void OpenSettle(PontajBalance item)
+    {
+        Problem = null; Notice = null;
+        target = item; formDescription = item.Description;
+        settleRows.Clear();
+        settleRows.Add(new SettleRow { Hours = item.Hours });
+        panel = Panel.Settle;
+    }
+
+    private void OpenLink(PontajBalance item)
+    {
+        Problem = null; Notice = null;
+        target = item; linkId = 0;
+        linkOptions = [.. all.Where(other => other.Kind == PontajBalanceKinds.ToRecover && other.IsOpen && other.EmployeeId == item.EmployeeId).OrderBy(other => other.Date)];
+        panel = Panel.Link;
+    }
+
+    private void AddSettleRow() => settleRows.Add(new SettleRow { Hours = target?.Hours ?? 8m });
+
+    private async Task SaveAsync()
+    {
+        if (formFrom is not { } from) { Problem = "Alege data."; return; }
+        bool ok;
+        if (panel == Panel.Edit && target is not null)
+            ok = await RunAsync(() => Repository.UpdateBalanceAsync(target, DateOnly.FromDateTime(from), formHours, formDescription), "Înregistrarea a fost salvată.", reload: true);
+        else
+        {
+            var to = DateOnly.FromDateTime(formTo ?? from);
+            var count = 0;
+            ok = await RunAsync(async () => count = await Repository.AddBalanceAsync(EmployeeId, kind, DateOnly.FromDateTime(from), to, formHours, formDescription), reload: true);
+            if (ok) Notice = count == 1 ? "A fost adăugată o zi." : $"Au fost adăugate {count} zile.";
+        }
+        if (ok) ClosePanel();
+    }
+
+    private async Task SettleAsync()
+    {
+        if (target is null) return;
+        if (settleRows.Any(row => row.Date is null)) { Problem = "Completează toate datele."; return; }
+        var dates = settleRows.Select(row => (DateOnly.FromDateTime(row.Date!.Value), row.Hours)).ToList();
+        if (await RunAsync(() => Repository.SettleBalanceAsync(target, dates, formDescription), isRecover ? "Ziua a fost marcată ca recuperată." : "Ziua a fost marcată ca compensată.", reload: true)) ClosePanel();
+    }
+
+    private async Task LinkAsync()
+    {
+        var toRecover = linkOptions.FirstOrDefault(option => option.Id == linkId);
+        if (target is null || toRecover is null) return;
+        if (await RunAsync(() => Repository.LinkBalancesAsync(target, toRecover), "Cele două zile au fost legate și închise.", reload: true)) ClosePanel();
+    }
+
+    private Task ReopenAsync(PontajBalance item) => RunAsync(() => Repository.ReopenBalanceAsync(item), "Înregistrarea a fost redeschisă.", reload: true);
+
+    private async Task DeleteAsync(string reason)
+    {
+        if (deleting is null) return;
+        if (await RunAsync(() => Repository.DeleteBalanceAsync(deleting), "Înregistrarea a fost ștearsă.", reload: true)) deleting = null;
+    }
+
+    private void CancelDelete() { deleting = null; Problem = null; }
+}

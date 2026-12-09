@@ -1,0 +1,143 @@
+@page "/pontaj/solduri/{Id:int}"
+@page "/pontaj/solduri/de-recuperat"
+@page "/pontaj/solduri/lucrat-in-plus"
+@page "/pontaj/solduri/sold"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@inherits PontajPageBase
+@inject NavigationManager Navigation
+@inject Microsoft.JSInterop.IJSRuntime JS
+@implements IAsyncDisposable
+<PageBoundary>
+
+@if (employee is null && Loaded)
+{
+    <PageTitle>Angajat negăsit · BlazorStoc</PageTitle>
+    <div class="page-heading"><div><p class="eyebrow">PONTAJ · SOLDURI</p><h1>Angajat negăsit</h1><p class="muted">Angajatul nu există. <a href="/pontaj/solduri">Înapoi la soldurile angajaților</a></p></div></div>
+}
+else if (employee is not null)
+{
+    <PageTitle>@employee.FullName · Solduri · BlazorStoc</PageTitle>
+    <div class="page-heading">
+        <div><p class="eyebrow">PONTAJ · SOLDURI</p><h1 id="pontaj-employee-title">@employee.FullName</h1>
+            <p class="muted">@(employee.JobTitle.Length == 0 ? "Angajat" : employee.JobTitle)@(IsFormer ? " · fost angajat" : "")</p></div>
+        <div class="heading-actions">
+            @if (CanExport)
+            {
+                <button type="button" class="refresh act-export" id="pontaj-balance-print" @onclick="PrintAsync" title="@($"Tipărește soldurile și concediul {reportYear} ale angajatului")">Tipărește</button>
+                <a class="refresh act-export" id="pontaj-balance-pdf" href="@ReportUrl("pdf", "descarca")" download title="@($"Descarcă soldurile și concediul {reportYear} ale angajatului în format PDF")">Export PDF</a>
+                <a class="refresh act-export" id="pontaj-balance-excel" href="@ReportUrl("xlsx", null)" download title="@($"Descarcă soldurile și concediul {reportYear} ale angajatului în format Excel (.xlsx)")">Export Excel</a>
+            }
+            <a class="refresh act-nav" href="/pontaj/solduri">← Toți angajații</a></div>
+    </div>
+    @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+
+    <div class="settings-subtabs" role="tablist" aria-label="Soldurile angajatului">
+        @foreach (var (tabId, tabTitle) in Tabs)
+        {
+            var current = tabId;
+            <button type="button" role="tab" id="pontaj-tab-@tabId" class="settings-subtab @(tab == tabId ? "active" : "")" aria-selected="@(tab == tabId ? "true" : "false")" @onclick="() => Select(current)">@tabTitle</button>
+        }
+    </div>
+
+    <div role="tabpanel" aria-labelledby="pontaj-tab-@tab">
+    @if (tab == "rezumat")
+    {
+        @* PROP-0062: the summary has two sections, each in its own card: the personal information of the employee and the balances. *@
+        <section class="catalog" id="pontaj-employee-personal">
+            <div class="catalog-heading"><h2>Informații personale</h2>
+                @if (CanEdit) { <a class="row-icon edit" id="pontaj-summary-edit" href="@($"/pontaj/angajati?modifica={employee.Id}&inapoi={employee.Id}")" aria-label="@($"Modifică datele personale ale angajatului {employee.FullName}")" title="Modifică angajatul (se deschide fereastra de modificare; la închidere revii aici)"></a> }
+            </div>
+            <div class="table-scroll"><table class="pontaj-leave-table"><tbody>
+                <tr><th scope="row">Data nașterii</th><td class="number" id="pontaj-summary-birth">@(employee.BirthDate is null ? "–" : Date(employee.BirthDate.Value))</td></tr>
+                <tr><th scope="row">Număr de telefon</th><td class="number" id="pontaj-summary-phone">@(employee.Phone.Length == 0 ? "–" : employee.Phone)</td></tr>
+                <tr><th scope="row">Adresă de e-mail</th><td class="number" id="pontaj-summary-email">@(employee.Email.Length == 0 ? "–" : employee.Email)</td></tr>
+                @foreach (var position in personPositions)
+                {
+                    <tr id="@($"pontaj-summary-seniority-{position.Id}")"><th scope="row">Vechime ca @(position.JobTitle.Length == 0 ? "angajat" : position.JobTitle)@(position.Id == employee.Id ? " (funcția acestei pagini)" : "")
+                            <small class="muted">@PositionPeriod(position)</small></th>
+                        <td class="number">@PontajSeniority.Text(position, DateOnly.FromDateTime(DateTime.Today))</td></tr>
+                }
+            </tbody></table></div>
+            <div class="catalog-body"><p class="muted">Vechimea se calculează din data angajării pe fiecare funcție, până astăzi sau până la încetarea contractului; nu se introduce manual.</p></div>
+        </section>
+        <section class="catalog" id="pontaj-employee-summary">
+            <div class="catalog-heading"><h2>Informații sold</h2></div>
+            <div class="table-scroll"><table class="pontaj-leave-table"><tbody>
+                <tr><th scope="row">De recuperat (deschis)</th><td class="number">@PontajRules.HoursText(balance.OpenToRecover, employee.NormHours)</td></tr>
+                <tr><th scope="row">Lucrat în plus (deschis)</th><td class="number">@PontajRules.HoursText(balance.OpenExtra, employee.NormHours)</td></tr>
+                <tr class="total"><th scope="row">Sold net</th><td class="number"><span class="@(balance.Net >= 0 ? "pontaj-balance-pos" : "pontaj-balance-neg")">@(balance.Net > 0 ? "+" : "")@PontajRules.HoursText(balance.Net, employee.NormHours)</span></td></tr>
+                <tr><th scope="row">Concediu de odihnă rămas @DateTime.Today.Year</th><td class="number">@(leave is null ? "–" : $"{PontajLeaveRules.DaysText(leave.Remaining)} zile")</td></tr>
+            </tbody></table></div>
+            <div class="catalog-body"><p class="muted">Soldul net este orele lucrate în plus minus orele de recuperat, din toate lunile. Detaliile sunt în tab-urile alăturate.</p></div>
+        </section>
+    }
+    else if (tab == "de-recuperat") { <PontajBalanceTab @key="@("r" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ToRecover" /> }
+    else if (tab == "lucrat-in-plus") { <PontajBalanceTab @key="@("e" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ExtraWorked" /> }
+    else { <PontajLeaveTab @key="@("c" + employee.Id)" EmployeeId="employee.Id" YearChanged="year => reportYear = year" /> }
+    </div>
+}
+
+</PageBoundary>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabParameter { get; set; }
+
+    private static readonly (string Id, string Title)[] Tabs = [("rezumat", "Rezumat"), ("de-recuperat", "De recuperat"), ("lucrat-in-plus", "Lucrat în plus"), ("concediu", "Concediu")];
+
+    private PontajEmployee? employee;
+    private PontajEmployeeBalance balance = new(new PontajEmployee(0, "", "", "", 8m, null, null, "", true, 0), 0m, 0m);
+    private PontajLeaveSummary? leave;
+    private IReadOnlyList<PontajEmployee> personPositions = [];
+    private string tab = "rezumat";
+    // The year of the leave in the report: the current year, or the one chosen in the tab Concediu.
+    private int reportYear = DateTime.Today.Year;
+    private Microsoft.JSInterop.IJSObjectReference? printModule;
+
+    private string ReportUrl(string kind, string? action) =>
+        $"/api/pontaj/sold-angajat.{kind}?id={Id}&an={reportYear}{(action is null ? "" : "&actiune=" + action)}";
+
+    // Prints the PDF of the report in a hidden frame (the page itself is not printed); the print is journaled.
+    private Task PrintAsync() => RunAsync(async () =>
+    {
+        printModule ??= await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "/pontaj-sheets.js");
+        await printModule.InvokeVoidAsync("printPdf", ReportUrl("pdf", "tipareste"));
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (printModule is not null) { try { await printModule.DisposeAsync(); } catch (Microsoft.JSInterop.JSDisconnectedException) { } }
+    }
+
+    private bool IsFormer => employee is not null && (!employee.Active || (employee.EndDate is { } end && end < DateOnly.FromDateTime(DateTime.Today)));
+
+    protected override void OnParametersSet()
+    {
+        // The old addresses (De recuperat, Lucrat în plus, Sold) have no employee: they lead to the list of the employees.
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        if (Id == 0 && !path.EndsWith("/pontaj/solduri", StringComparison.OrdinalIgnoreCase)) { Navigation.NavigateTo("/pontaj/solduri", replace: true); return; }
+        tab = Tabs.Any(item => item.Id == TabParameter) ? TabParameter! : "rezumat";
+        if (tab != "concediu") reportYear = DateTime.Today.Year;
+    }
+
+    protected override async Task LoadAsync()
+    {
+        if (Id == 0) return;
+        var employees = await Repository.GetEmployeesAsync();
+        employee = employees.FirstOrDefault(item => item.Id == Id);
+        if (employee is null) return;
+        personPositions = [.. employees.Where(item => item.PersonKey == employee.PersonKey).OrderBy(item => item.Id)];
+        balance = PontajRules.Balances([employee], await Repository.GetBalancesAsync())[0];
+        leave = (await Repository.GetLeaveAsync(DateTime.Today.Year, Id)).FirstOrDefault();
+    }
+
+    // "angajat de la 03.09.2024" or "03.09.2024 – 12.03.2026" when the contract ended.
+    private static string PositionPeriod(PontajEmployee position) =>
+        position.HireDate is null ? "" : position.EndDate is { } end ? $"{Date(position.HireDate.Value)} – {Date(end)}" : $"angajat de la {Date(position.HireDate.Value)}";
+
+    private void Select(string tabId) => Navigation.NavigateTo($"/pontaj/solduri/{Id}?tab={tabId}");
+}

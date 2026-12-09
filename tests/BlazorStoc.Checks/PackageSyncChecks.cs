@@ -70,6 +70,8 @@ public static class PackageSyncChecks
     {
         Rules(check);
         Wiring(check);
+        await DevMachineKeyAsync(check);
+        await TrustServiceAsync(check);
         var root = Path.Combine(Path.GetTempPath(), "bsu-sync-" + Guid.NewGuid().ToString("N"), "BlazorStoc");
         var port = FreePort();
         var app = PackageServerHost.Build(new PackageServerOptions(root, Read, Write, Admin, "127.0.0.1", port));
@@ -92,6 +94,138 @@ public static class PackageSyncChecks
 
     // The services of proposals and bug reports tell the package server module when an item changes, and that module reads the items through the same services: the services must be
     // created without a circular dependency (the hook is looked up when it is called, not when the service is created).
+    // Setari -> Dezvoltare -> Chei de amprentare: the key of a development machine is made once (never replaced), in a temporary folder here (never the key of the real machine); a server installed by
+    // the updater signs nothing and only shows the signers it trusts.
+    private static async Task DevMachineKeyAsync(Action<bool, string> check)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "bsu-devkey-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var audit = new TestAuditTrail();
+            var service = new DevMachineKeyService(new BlazorStoc.Services.Update.UpdateInstallation((string?)null), new TestAccessControl(true, "dev"), audit, Path.Combine(folder, "key"));
+            var before = await service.GetAsync();
+            var fingerprint = await service.FingerprintThisMachineAsync();
+            var after = await service.GetAsync();
+            check(!before.IsServer && !before.HasKey && before.Fingerprint is null && after.HasKey && after.Fingerprint == fingerprint && fingerprint.Length == 64
+                && audit.Entries.Count == 1 && audit.Entries[0].Action == AuditActions.DevMachineFingerprinted, "Chei de amprentare: o cheie nouă se face o singură dată, se arată amprenta și se jurnalizează");
+            var again = false;
+            try { await service.FingerprintThisMachineAsync(); } catch (PackageServerOperationException) { again = true; }
+            check(again && (await service.GetAsync()).Fingerprint == fingerprint && audit.Entries.Count == 1, "Chei de amprentare: o cheie existentă nu se înlocuiește");
+
+            var install = Path.Combine(folder, "install");
+            Directory.CreateDirectory(Path.Combine(install, "releases")); Directory.CreateDirectory(Path.Combine(install, "trust"));
+            var server = new DevMachineKeyService(new BlazorStoc.Services.Update.UpdateInstallation(install), new TestAccessControl(true, "dev"), audit, Path.Combine(folder, "key2"));
+            var missing = await server.GetAsync();
+            File.WriteAllText(Path.Combine(install, "trust", "signers.json"), "{\"signers\":[\"" + fingerprint + "\"],\"names\":{\"" + fingerprint + "\":\"ESP-TEST\"}}");
+            var listed = await server.GetAsync();
+            var refused = false;
+            try { await server.FingerprintThisMachineAsync(); } catch (PackageServerOperationException) { refused = true; }
+            check(missing.IsServer && missing.ServerListProblem is not null && listed.IsServer && listed.TrustedOnServer.SequenceEqual([fingerprint]) && listed.TrustedNames is { } listedNames && listedNames[fingerprint] == "ESP-TEST" && refused && !Directory.Exists(Path.Combine(folder, "key2")),
+                "Chei de amprentare: pe un server instalat se arată lista de încredere (doar citire) și nu se face nicio cheie");
+        }
+        finally { try { Directory.Delete(folder, true); } catch (IOException) { } }
+    }
+
+    private sealed class MemoryLabels : IDevMachineKeyStore
+    {
+        private readonly Dictionary<string, DevMachineLabel> items = [];
+        public Task<IReadOnlyList<DevMachineLabel>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<DevMachineLabel>>([.. items.Values.OrderBy(item => item.Name)]);
+        public Task SaveAsync(DevMachineLabel label, string createdBy, CancellationToken cancellationToken = default) { items[label.Fingerprint] = label; return Task.CompletedTask; }
+        public Task<bool> DeleteAsync(string fingerprint, CancellationToken cancellationToken = default) => Task.FromResult(items.Remove(fingerprint));
+    }
+
+    // A stand-in for the updater task: when started it answers every trust request that waits in updates/staged (the real processor is exercised in UpdateEngineChecks.Trust).
+    private sealed class AnsweringLauncher(string root, bool ok) : BlazorStoc.Services.Update.IUpdateLauncher
+    {
+        public Task<string?> StartAsync(CancellationToken cancellationToken)
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "updates", "staged"), "request-*.json"))
+            {
+                var id = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("id").GetString()!;
+                Directory.CreateDirectory(Path.Combine(root, "state"));
+                File.WriteAllText(Path.Combine(root, "state", $"trust-{id}.json"), System.Text.Json.JsonSerializer.Serialize(new BlazorStoc.Services.Update.TrustResultView(id, ok, ok ? "Cheia a fost adăugată." : "Declarația a expirat.", new string('a', 64), "Laptop Ana", new string('b', 64), "dev", DateTime.UtcNow), new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+            }
+            return Task.FromResult<string?>(null);
+        }
+    }
+
+    // Setari -> Dezvoltare -> Chei de amprentare, stages 2-3: names, the request file, the approval of another machine and the upload of a statement on the server.
+    private static async Task TrustServiceAsync(Action<bool, string> check)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "bsu-trustsvc-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var audit = new TestAuditTrail();
+            var access = new TestAccessControl(true, "dev");
+            var labels = new MemoryLabels();
+            var machineKey = new BlazorStoc.Modules.PackageServer.Keys.SigningKeyStore(Path.Combine(folder, "key-a"));
+            var subjectKey = new BlazorStoc.Modules.PackageServer.Keys.SigningKeyStore(Path.Combine(folder, "key-b"));
+            var development = new BlazorStoc.Services.Update.UpdateInstallation((string?)null);
+            var service = new TrustStatementService(development, new AnsweringLauncher(folder, true), labels, access, audit, TimeProvider.System, Path.Combine(folder, "key-a"));
+
+            var noKey = false;
+            try { await service.CreateRequestAsync("Laptop Ana"); } catch (PackageServerOperationException) { noKey = true; }
+            machineKey.Generate(); subjectKey.Generate();
+            var (requestFile, requestContent) = await service.CreateRequestAsync("Laptop Ana");
+            var (readFingerprint, readName) = await service.ReadRequestAsync(requestContent);
+            var machineFingerprint = BlazorStoc.Modules.PackageServer.Keys.SigningKeyStore.Fingerprint(machineKey.LoadPublic());
+            check(noKey && requestFile == "Laptop-Ana.bsr" && readFingerprint == machineFingerprint && readName == "Laptop Ana" && audit.Entries.Any(entry => entry.Action == AuditActions.DevMachineRequestMade),
+                "Chei de amprentare: fără cheie nu se face cererea; cererea .bsr are amprenta și numele calculatorului și se jurnalizează");
+
+            var subject = BlazorStoc.Modules.PackageServer.Keys.SigningKeyStore.Fingerprint(subjectKey.LoadPublic());
+            var serverId = new string('f', 32);
+            var (statementFile, statement) = await service.ApproveAsync(subject, "Laptop Eva", serverId, 48);
+            var verified = BlazorStoc.Modules.PackageServer.Keys.TrustStatements.Verify(statement, [machineFingerprint], serverId, DateTime.UtcNow);
+            var bad = 0;
+            foreach (var attempt in new Func<Task>[] { () => service.ApproveAsync(subject, "Laptop Eva", "nu-e-id", 48), () => service.ApproveAsync(subject, "Laptop Eva", serverId, 0), () => service.ApproveAsync("abc", "Laptop Eva", serverId, 48), () => service.ApproveAsync(subject, "a/b", serverId, 48) })
+            {
+                try { await attempt(); } catch (PackageServerOperationException) { bad++; }
+            }
+            check(statementFile == "Laptop-Eva.bst" && verified.Ok && verified.Statement!.SubjectFingerprint == subject && verified.Statement.ServerId == serverId && bad == 4
+                && audit.Entries.Any(entry => entry.Action == AuditActions.DevMachineApproved && entry.Details.Contains(serverId, StringComparison.Ordinal)) && (await service.LabelsAsync()).Any(item => item.Fingerprint == subject && item.Name == "Laptop Eva"),
+                "Chei de amprentare: aprobarea semnează o declarație pentru un singur server, refuză date greșite, jurnalizează și păstrează numele");
+
+            await service.SaveLabelAsync(subject, "Laptop Eva 2", "birou");
+            var renamed = (await service.LabelsAsync()).Single(item => item.Fingerprint == subject);
+            await service.DeleteLabelAsync(subject);
+            var invalid = false;
+            try { await service.SaveLabelAsync("abc", "x", ""); } catch (PackageServerOperationException) { invalid = true; }
+            check(renamed.Name == "Laptop Eva 2" && renamed.Note == "birou" && !(await service.LabelsAsync()).Any() && invalid && audit.Entries.Any(entry => entry.Action == AuditActions.DevMachineNamed) && audit.Entries.Any(entry => entry.Action == AuditActions.DevMachineNameRemoved),
+                "Chei de amprentare: numele calculatoarelor se adaugă, se modifică și se șterg, cu jurnal; o amprentă greșită se refuză");
+
+            // on a server: only from the server itself, and the updater answers
+            var install = Path.Combine(folder, "install");
+            Directory.CreateDirectory(Path.Combine(install, "releases")); Directory.CreateDirectory(Path.Combine(install, "updates", "staged")); Directory.CreateDirectory(Path.Combine(install, "trust"));
+            File.WriteAllText(Path.Combine(install, "trust", "server-id.txt"), serverId);
+            var managed = new BlazorStoc.Services.Update.UpdateInstallation(install);
+            var onServer = new TrustStatementService(managed, new AnsweringLauncher(install, true), labels, access, audit, TimeProvider.System, Path.Combine(folder, "key-s")) { Poll = TimeSpan.FromMilliseconds(20) };
+            var notLocal = false;
+            try { await onServer.UploadStatementAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(statement)), serverLocal: false); } catch (PackageServerOperationException exception) { notLocal = exception.Message.Contains("127.0.0.1", StringComparison.Ordinal); }
+            var tooBig = false;
+            try { await onServer.UploadStatementAsync(new MemoryStream(new byte[20000]), serverLocal: true); } catch (PackageServerOperationException) { tooBig = true; }
+            var onDevelopment = false;
+            try { await service.UploadStatementAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(statement)), serverLocal: true); } catch (PackageServerOperationException) { onDevelopment = true; }
+            var answer = await onServer.UploadStatementAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(statement)), serverLocal: true);
+            var refusing = new TrustStatementService(managed, new AnsweringLauncher(install, false), labels, access, audit, TimeProvider.System) { Poll = TimeSpan.FromMilliseconds(20) };
+            var refusingRevoke = refusing;
+            var refused = await refusing.UploadStatementAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(statement)), serverLocal: true);
+            var revokeRefusedRemote = false;
+            try { await onServer.RevokeAsync(subject, serverLocal: false); } catch (PackageServerOperationException) { revokeRefusedRemote = true; }
+            var revokeOnDevelopment = false;
+            try { await service.RevokeAsync(subject, serverLocal: true); } catch (PackageServerOperationException) { revokeOnDevelopment = true; }
+            var revokeBadFingerprint = false;
+            try { await onServer.RevokeAsync("abc", serverLocal: true); } catch (PackageServerOperationException) { revokeBadFingerprint = true; }
+            var revokedOk = await onServer.RevokeAsync(subject, serverLocal: true);
+            var revokedRefused = await refusingRevoke.RevokeAsync(subject, serverLocal: true);
+            check(revokeRefusedRemote && revokeOnDevelopment && revokeBadFingerprint && revokedOk.Ok && !revokedRefused.Ok && audit.Entries.Count(entry => entry.Action == AuditActions.TrustKeyRevoked) == 1
+                && audit.Entries.First(entry => entry.Action == AuditActions.TrustKeyRevoked).Details.Contains(BlazorStoc.Modules.PackageServer.Keys.SigningKeyStore.Display(subject), StringComparison.Ordinal),
+                "Chei de amprentare: o cheie se revocă numai de pe serverul însuși, doar pe un server instalat, cu amprentă validă; răspunsul Updater-ului se arată și revocarea reușită se jurnalizează");
+            check(notLocal && tooBig && onDevelopment && answer.Ok && !refused.Ok && managed.ServerId() == serverId && audit.Entries.Count(entry => entry.Action == AuditActions.TrustStatementUploaded) == 2,
+                "Chei de amprentare: declarația se încarcă numai de pe serverul însuși, doar pe un server instalat, se predă Updater-ului și răspunsul lui se arată și se jurnalizează");
+        }
+        finally { try { Directory.Delete(folder, true); } catch (IOException) { } }
+    }
+
     private static void Wiring(Action<bool, string> check)
     {
         var configuration = new ConfigurationBuilder().Build();
@@ -221,14 +355,19 @@ public static class PackageSyncChecks
             "Package sync: a changed item queues its package; an implemented one queues the removal");
         await service.OnChangedAsync("propunere", 1);
         check(queue.Items.Count(item => item.EntityId == 1) == 1, "Package sync: a later change of the same item replaces the waiting operation (one per item)");
-        settings.Value = settings.Value with { AutoSync = false };
+        // The sending is always automatic once the server is configured (the switch is gone); without a configured server nothing is queued.
+        var configuredSettings = settings.Value;
+        settings.Value = configuredSettings with { Address = "" };
         await service.OnChangedAsync("bug", 7);
-        check(!queue.Items.Any(item => item.Kind == "bug"), "Package sync: with automatic sending off nothing is queued");
-        settings.Value = settings.Value with { AutoSync = true };
+        check(!queue.Items.Any(item => item.Kind == "bug"), "Package sync: with the server not configured nothing is queued");
+        settings.Value = configuredSettings with { AutoSync = false };
+        await service.OnChangedAsync("bug", 7);
+        check(queue.Items.Any(item => item.Kind == "bug"), "Package sync: a created or changed bug report is queued automatically (the old switch no longer matters)");
+        settings.Value = configuredSettings with { AutoSync = true };
 
         // The worker: the queued package goes to the server and the operation leaves the queue.
         var done = await service.ProcessDueAsync();
-        check(done == 2 && queue.Items.Count == 0 && (await client.ListAsync("proposals")).Select(item => item.Name).SequenceEqual(["ESP-1_PROP-0001.zip"])
+        check(done == 3 && queue.Items.Count == 0 && (await client.ListAsync("proposals")).Select(item => item.Name).SequenceEqual(["ESP-1_PROP-0001.zip"])
             && audit.Entries.Any(entry => entry.Action == AuditActions.PackageSent && entry.ActorUsername == "sistem"), "Package sync: the worker sends the package, applies the removal and journals it as the system");
 
         // The server is out: the operation stays, is tried again later with a growing pause, and is sent when the server is back.

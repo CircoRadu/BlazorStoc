@@ -584,6 +584,9 @@ public static partial class MariaExtendedChecks
             var tooMuchFromProject = await Rejects<StockMovementOperationException>(() => movements.CreateAsync(second.Id, ProjectReturn(second.Id, 99)), "A return above what the product has at the project is refused");
             var projectReturn = await movements.CreateAsync(second.Id, ProjectReturn(second.Id, 3));
             var netAfter = (await movements.GetNetConsumptionAsync(project.Id, null)).Single(item => item.ProductId == second.Id);
+            var fitted = await movements.GetBeneficiaryEquipmentAsync(beneficiary.Id);
+            Check(fitted.Any(item => item.ProductId == second.Id && item.ProjectId == project.Id && item.ProjectName == project.Name && item.Net == netAfter.Net) && fitted.All(item => item.Net > 0) && fitted.All(item => item.ProductId != first.Id),
+                "The equipment fitted at a beneficiary is listed per project and product (exits minus returns tied to them and returns from the project); a product fully returned is not listed");
             var equipmentApi = new MariaProjectEquipmentRepository(configuration, admin);
             var holders = await equipmentApi.GetProductProjectsAsync(second.Id);
             var history = await equipmentApi.GetHistoryAsync(project.Id);

@@ -11,6 +11,10 @@ public static class RequestKinds
     public const string Check = "check";
     /// <summary>Install an uploaded package that was checked and confirmed by an administrator.</summary>
     public const string Apply = "apply";
+    /// <summary>Apply a trust statement (.bst, signed by a key the server already trusts) that adds the fingerprint of a development machine to the trusted keys (docs/PROPUNERE_CHEI_AMPRENTARE.md).</summary>
+    public const string Trust = "trust";
+    /// <summary>Take the fingerprint named in the request (Package) out of the trusted keys. Less trust, never more, so the application may ask for it; the last key is never removed this way.</summary>
+    public const string Untrust = "untrust";
 }
 
 /// <summary>
@@ -47,12 +51,24 @@ public sealed partial class RequestProcessor(InstallLayout layout, UpdateEngine 
 
     public static string RequestFileName(string id) => RequestPrefix + id + ".json";
     public static string CheckFileName(string id) => "check-" + id + ".json";
+    public static string StatementFileName(string id) => "trust-" + id + ".bst";
+    public static string TrustResultFileName(string id) => "trust-" + id + ".json";
 
     /// <summary>Why a request is not acted on, or null when it is well formed. Everything that becomes a path or a command line is checked here.</summary>
     public static string? Validate(UpdateRequestFile request)
     {
         if (!IdShape().IsMatch(request.Id ?? "")) return "the id is not 32 hexadecimal characters";
-        if (request.Kind is not (RequestKinds.Check or RequestKinds.Apply)) return $"the kind \"{request.Kind}\" is not known";
+        if (request.Kind is not (RequestKinds.Check or RequestKinds.Apply or RequestKinds.Trust or RequestKinds.Untrust)) return $"the kind \"{request.Kind}\" is not known";
+        if (request.Kind == RequestKinds.Untrust)
+        {
+            if (!HashShape().IsMatch(request.Package ?? "")) return "an untrust request names the fingerprint (64 hexadecimal characters) in the package field";
+            return string.IsNullOrWhiteSpace(request.Actor) || request.Actor.Length > 100 || request.Actor.Any(char.IsControl) ? "the actor is empty, too long or has control characters" : null;
+        }
+        if (request.Kind == RequestKinds.Trust)
+        {
+            if (request.Package != StatementFileName(request.Id)) return "a trust request names the file trust-<id>.bst in updates/staged";
+            return string.IsNullOrWhiteSpace(request.Actor) || request.Actor.Length > 100 || request.Actor.Any(char.IsControl) ? "the actor is empty, too long or has control characters" : null;
+        }
         if (!PackageName().IsMatch(request.Package ?? "")) return "the package must be the name of a .bsu file in updates/staged";
         if (request.Kind == RequestKinds.Apply && !HashShape().IsMatch(request.Sha256 ?? "")) return "an apply request must carry the SHA-256 of the package the administrator was shown";
         if (string.IsNullOrWhiteSpace(request.Actor) || request.Actor.Length > 100 || request.Actor.Any(char.IsControl)) return "the actor is empty, too long or has control characters";
@@ -88,11 +104,61 @@ public sealed partial class RequestProcessor(InstallLayout layout, UpdateEngine 
         catch (JsonException) { request = null; }
         if (request is null) { log.Warn($"{info.Name}: not readable; removed."); return; }
         if (Validate(request) is { } problem) { log.Warn($"{info.Name}: refused, {problem}; removed."); return; }
+        if (request.Kind == RequestKinds.Untrust) { await UntrustAsync(request, cancellationToken).ConfigureAwait(false); return; }
         var path = Path.Combine(layout.StagedFolder, request.Package);
         if (!File.Exists(path) || new FileInfo(path).Attributes.HasFlag(FileAttributes.ReparsePoint)) { log.Warn($"{info.Name}: the package {request.Package} is not in updates/staged; removed."); return; }
 
-        if (request.Kind == RequestKinds.Check) await CheckAsync(request, path, cancellationToken).ConfigureAwait(false);
+        if (request.Kind == RequestKinds.Trust) await TrustAsync(request, path, cancellationToken).ConfigureAwait(false);
+        else if (request.Kind == RequestKinds.Check) await CheckAsync(request, path, cancellationToken).ConfigureAwait(false);
         else await ApplyAsync(request, path, cancellationToken).ConfigureAwait(false);
+    }
+
+    // ---- trust ---------------------------------------------------------------------------------------------------------------------------------------
+
+    private async Task TrustAsync(UpdateRequestFile request, string path, CancellationToken cancellationToken)
+    {
+        var keys = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile);
+        var serverId = ServerIdentity.Ensure(layout);
+        var used = new UsedStatements(Path.Combine(layout.UpdaterFolder, "used-statements.json"));
+        var text = new FileInfo(path).Length > TrustStatements.MaximumBytes ? new string(' ', TrustStatements.MaximumBytes + 1) : await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        var check = TrustStatements.Verify(text, keys.Fingerprints(), serverId, Now);
+        bool ok;
+        string message;
+        if (!check.Ok || check.Statement is not { } statement) { ok = false; message = check.Problem ?? "Declarația nu este validă."; }
+        else if (used.WasUsed(statement.Nonce)) { ok = false; message = "Această declarație a fost deja folosită."; }
+        else
+        {
+            keys.Add(statement.SubjectFingerprint, $"{request.Actor} (declarație semnată de {statement.SignerFingerprint[..16]})", statement.SubjectName, Now, statement.SubjectName);
+            used.MarkUsed(statement.Nonce, statement.ExpiresUtc, Now);
+            ok = true;
+            message = $"Cheia calculatorului „{statement.SubjectName}” a fost adăugată la cele de încredere.";
+        }
+        log.Info($"Trust statement {request.Id} for {request.Actor}: {(ok ? "applied" : "refused")} - {message}");
+        var result = new TrustResultDocument(request.Id, ok, message, check.Statement?.SubjectFingerprint, check.Statement?.SubjectName, check.Statement?.SignerFingerprint, request.Actor, Now);
+        Directory.CreateDirectory(layout.StateFolder);
+        var target = Path.Combine(layout.StateFolder, TrustResultFileName(request.Id));
+        await File.WriteAllTextAsync(target + ".tmp", JsonSerializer.Serialize(result, InstallLayout.Json), cancellationToken).ConfigureAwait(false);
+        File.Move(target + ".tmp", target, overwrite: true);
+        TryDelete(path);
+    }
+
+    private async Task UntrustAsync(UpdateRequestFile request, CancellationToken cancellationToken)
+    {
+        var keys = new TrustedKeys(layout.TrustedKeysFile, layout.TrustAnchorFile);
+        var fingerprint = TrustedKeys.Normalise(request.Package);
+        var all = keys.Load();
+        var key = all.FirstOrDefault(item => item.Fingerprint == fingerprint);
+        bool ok;
+        string message;
+        if (key is null) { ok = false; message = "Cheia nu mai este în lista de încredere."; }
+        else if (all.Count <= 1) { ok = false; message = "Aceasta este singura cheie de încredere; dacă ar fi revocată, serverul n-ar mai accepta niciun pachet. Revocă-o din consola Updater-ului (trust remove) după ce adaugi alta."; }
+        else { keys.Remove(fingerprint); ok = true; message = $"Cheia calculatorului „{key.Name ?? "fără nume"}” a fost revocată."; }
+        log.Info($"Untrust request {request.Id} for {request.Actor}: {(ok ? "applied" : "refused")} - {message}");
+        var result = new TrustResultDocument(request.Id, ok, message, fingerprint, key?.Name, null, request.Actor, Now);
+        Directory.CreateDirectory(layout.StateFolder);
+        var target = Path.Combine(layout.StateFolder, TrustResultFileName(request.Id));
+        await File.WriteAllTextAsync(target + ".tmp", JsonSerializer.Serialize(result, InstallLayout.Json), cancellationToken).ConfigureAwait(false);
+        File.Move(target + ".tmp", target, overwrite: true);
     }
 
     // ---- check ---------------------------------------------------------------------------------------------------------------------------------------
@@ -174,7 +240,7 @@ public sealed partial class RequestProcessor(InstallLayout layout, UpdateEngine 
     private void Cleanup()
     {
         var limit = Now - Leftover;
-        foreach (var (folder, pattern) in new[] { (layout.StagedFolder, "*.bsu"), (layout.StagedFolder, "*.partial"), (layout.StagedFolder, "request-*.json"), (layout.StateFolder, "check-*.json") })
+        foreach (var (folder, pattern) in new[] { (layout.StagedFolder, "*.bsu"), (layout.StagedFolder, "*.partial"), (layout.StagedFolder, "request-*.json"), (layout.StagedFolder, "trust-*.bst"), (layout.StateFolder, "check-*.json"), (layout.StateFolder, "trust-*.json") })
         {
             if (!Directory.Exists(folder)) continue;
             foreach (var file in new DirectoryInfo(folder).GetFiles(pattern).Where(item => item.LastWriteTimeUtc < limit)) TryDelete(file.FullName);

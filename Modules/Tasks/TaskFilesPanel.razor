@@ -1,6 +1,7 @@
 @inject IUserTaskFiles Store
 @inject IAccessControl Access
 @inject ILogger<TaskFilesPanel> Logger
+@inject BlazorStoc.Services.EntityFileChanges FileChanges
 @implements IDisposable
 @* The files of a task: the user the task is addressed to and the administrator add files; the user deletes only the files they added, the administrator (taskuri.edit) any.
    Same look and checks as the attached files of the other objects (EntityFilesPanel). *@
@@ -139,6 +140,7 @@
         finally { uploading = false; }
         if (problems.Count > 0) error = string.Join(" ", problems);
         await LoadAsync();
+        FileChanges.Notify();
         await Changed.InvokeAsync();
     }
 
@@ -161,6 +163,7 @@
         }
         finally { busy = false; confirmingDelete = null; }
         await LoadAsync();
+        FileChanges.Notify();
         await Changed.InvokeAsync();
     }
 

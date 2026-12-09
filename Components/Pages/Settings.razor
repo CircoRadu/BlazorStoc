@@ -1,5 +1,5 @@
 ﻿@page "/setari"
-@attribute [Authorize(Policy = "perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-anunturi.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|setari-import-espstoc.view|utilizatori.view|tipuri-utilizatori.view")]
+@attribute [Authorize(Policy = "perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-anunturi.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|utilizatori.view|tipuri-utilizatori.view")]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using BlazorStoc.Services
 @inject BlazorStoc.Services.IDatabaseAccountService DatabaseAccountsGate
@@ -12,15 +12,25 @@
 
 <PageTitle>Setări · BlazorStoc</PageTitle>
 <UnsavedChangesHost />
-<div class="page-heading"><div><p class="eyebrow">@(isAdmin ? "ADMINISTRARE" : "FACTURI")</p><h1>Setări</h1><p class="muted">@(isAdmin ? "Configurări și operații rezervate administratorului." : "Șabloanele de citire a facturilor: creare și modificare.")</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">@(isAdmin ? "ADMINISTRARE" : "FACTURI")</p><h1>Setări aplicație</h1><p class="muted">@(isAdmin ? "Configurări și operații rezervate administratorului." : "Șabloanele de citire a facturilor: creare și modificare.")</p></div></div>
 <section class="catalog settings-panel">
     @* The settings are a dashboard: one tile for each section the user has the right to; a tile opens its section, and the bar above the section leads back to the tiles. *@
     @if (activeTab is null)
     {
         <div class="settings-dashboard" id="settings-dashboard">
-            @foreach (var tab in VisibleTabs)
+            @foreach (var group in TileGroups)
             {
-                <button type="button" class="settings-tile" id="tile-@tab.Id" aria-label="@tab.Title" @onclick="() => SelectTab(tab.Id)"><span class="main-menu-icon" aria-hidden="true">@TileIcon(tab.Id)</span><strong>@tab.Title@if (tab.Id == BugTab) { <DevelopmentBadge Kind="DevelopmentBadgeKind.Total" Id="tile-dezvoltare-badge" /> }</strong><small>@TileText(tab.Id)</small></button>
+                var groupTabs = group.Tabs.SelectMany(id => VisibleTabs.Where(tab => tab.Id == id)).ToArray();
+                if (groupTabs.Length == 0) continue;
+                <section class="settings-group" data-settings-group="@group.Title">
+                    <h2 class="settings-group-title">@group.Title</h2>
+                    <div class="settings-group-tiles">
+                    @foreach (var tab in groupTabs)
+                    {
+                        <button type="button" class="settings-tile" id="tile-@tab.Id" aria-label="@tab.Title" @onclick="() => SelectTab(tab.Id)"><span class="settings-tile-head"><span class="main-menu-icon" aria-hidden="true">@TileIcon(tab.Id)</span><span class="settings-tile-category">@group.Title</span></span><span class="settings-tile-body"><strong>@tab.Title@if (tab.Id == BugTab) { <DevelopmentBadge Kind="DevelopmentBadgeKind.Total" Id="tile-dezvoltare-badge" /> }</strong><small>@TileText(tab.Id)</small></span></button>
+                    }
+                    </div>
+                </section>
             }
         </div>
     }
@@ -81,12 +91,6 @@
     {
         <div role="tabpanel" id="panel-@ElcomturTab" aria-labelledby="tab-@ElcomturTab" class="settings-body">
             <ModuleGate ModuleId="@BlazorStoc.Modules.Elcomtur.ElcomturModule.ModuleId" Section="Import Elcomtur"><ElcomturAutoPanel /></ModuleGate>
-        </div>
-    }
-    else if (activeTab == EspImportTab && allowedTabs.Contains(EspImportTab))
-    {
-        <div role="tabpanel" id="panel-@EspImportTab" aria-labelledby="tab-@EspImportTab" class="settings-body">
-            <ModuleGate ModuleId="@BlazorStoc.Modules.EspImport.EspImportModule.ModuleId" Section="Preluare stoc ESPStoc"><EspImportPanel /></ModuleGate>
         </div>
     }
     else if (activeTab == NotificationsTab && allowedTabs.Contains(NotificationsTab))
@@ -165,6 +169,12 @@
             <CatalogSettingsPanel />
         </div>
     }
+    else if (activeTab == CompanyTab && allowedTabs.Contains(CompanyTab))
+    {
+        <div role="tabpanel" id="panel-@CompanyTab" aria-labelledby="tab-@CompanyTab" class="settings-body">
+            <CompanySettingsPanel />
+        </div>
+    }
     else if (activeTab == JournalTab && allowedTabs.Contains(JournalTab))
     {
         <div role="tabpanel" id="panel-@JournalTab" aria-labelledby="tab-@JournalTab" class="settings-body">
@@ -188,6 +198,10 @@
             else if (devSubtab == DevServerSubtab)
             {
                 <div role="tabpanel" id="subpanel-@DevServerSubtab" aria-labelledby="subtab-@DevServerSubtab"><ModuleGate ModuleId="@BlazorStoc.Modules.PackageServer.PackageServerModule.ModuleId" Section="Server de pachete"><BlazorStoc.Modules.PackageServer.PackageServerPanel /></ModuleGate></div>
+            }
+            else if (devSubtab == DevKeysSubtab)
+            {
+                <div role="tabpanel" id="subpanel-@DevKeysSubtab" aria-labelledby="subtab-@DevKeysSubtab"><ModuleGate ModuleId="@BlazorStoc.Modules.PackageServer.PackageServerModule.ModuleId" Section="Chei de amprentare"><BlazorStoc.Modules.PackageServer.SigningKeysPanel /></ModuleGate></div>
             }
             else
             {
@@ -244,7 +258,6 @@
     [SupplyParameterFromQuery(Name = "anafauth")] public string? AnafAuthResult { get; set; }
     private const string ActivityImportTab = "preluare-activityapp";
     private const string ElcomturTab = "preluare-elcomtur";
-    private const string EspImportTab = "preluare-espstoc";
     private const string NotificationsTab = SettingsNavigation.NotificationsTab;
     private const string MapTab = SettingsNavigation.MapTab;
     private const string InvoicesTab = SettingsNavigation.InvoicesTab;
@@ -252,11 +265,12 @@
     private const string JournalTab = "jurnal";
     private const string BugTab = "dezvoltare";
     private const string AnnouncementsTab = "anunturi";
-    private const string DevErrorsSubtab = "erori", DevProposalsSubtab = "propuneri", DevServerSubtab = "server";
-    private static readonly (string Id, string Title)[] DevSubtabs = [(DevErrorsSubtab, "Erori"), (DevProposalsSubtab, "Propuneri"), (DevServerSubtab, "Server de pachete")];
+    private const string DevErrorsSubtab = "erori", DevProposalsSubtab = "propuneri", DevServerSubtab = "server", DevKeysSubtab = "chei";
+    private static readonly (string Id, string Title)[] DevSubtabs = [(DevErrorsSubtab, "Erori"), (DevProposalsSubtab, "Propuneri"), (DevServerSubtab, "Server de pachete"), (DevKeysSubtab, "Chei de amprentare")];
     private string devSubtab = DevErrorsSubtab;
     // The Administrator role sees this tab (adancimea maxima a arborelui de subcategorii); like the Database tab it is not a key of the catalog.
     private const string CatalogTab = "catalog";
+    private const string CompanyTab = "firma";
     // The Administrator role (every administrator, also the one configured in the private file) sees this tab; it is not a key of the catalog.
     private const string DatabaseTab = "baza-de-date";
     private const string AuthTab = "autentificare";
@@ -286,16 +300,27 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (EspImportTab, "Preluare stoc ESPStoc"), (NotificationsTab, "Notificări"), (MapTab, "Hartă"), (InvoicesTab, "Facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Nume firmă"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
-        [AnafTab] = "setari-anaf.view", [ActivityImportTab] = "setari-import-activityapp.view", [ElcomturTab] = "setari-import-elcomtur.view", [EspImportTab] = "setari-import-espstoc.view", [NotificationsTab] = "setari-notificari.view", [MapTab] = "setari-harta.view",
+        [AnafTab] = "setari-anaf.view", [ActivityImportTab] = "setari-import-activityapp.view", [ElcomturTab] = "setari-import-elcomtur.view", [NotificationsTab] = "setari-notificari.view", [MapTab] = "setari-harta.view",
         [InvoicesTab] = "setari-facturi.view", [BackupTab] = "setari-backup.view", [ModulesTab] = "setari-module.view", [JournalTab] = "setari-jurnal.view", [BugTab] = "setari-bug-raport.view", [AnnouncementsTab] = "setari-anunturi.view", [UpdateTab] = "setari-actualizare.view"
     };
     private readonly HashSet<string> allowedTabs = [];
     // The open section; null shows the dashboard of the sections.
     private string? activeTab;
+
+    // The groups of the settings dashboard, in order; a tab missing here would not show on the dashboard.
+    internal static readonly (string Title, string[] Tabs)[] TileGroups =
+    [
+        ("Setări generale", [CompanyTab, MapTab, CatalogTab, ModulesTab, JournalTab]),
+        ("Autentificare", [UsersTab, AuthTab]),
+        ("Preluare date din sisteme conexe", [AnafTab, ActivityImportTab, ElcomturTab]),
+        ("Șabloane", [InvoicesTab, NotificationsTab]),
+        ("Bază de date", [DatabaseTab, BackupTab]),
+        ("Aplicație - Dezvoltare", [UpdateTab, BugTab, AnnouncementsTab]),
+    ];
 
     // The glyph on the tile of a section of the settings dashboard (the same icon box as the tiles of the main page).
     private static string TileIcon(string id) => id switch
@@ -303,7 +328,6 @@
         AnafTab => "⌕",
         ActivityImportTab => "⇅",
         ElcomturTab => "⇩",
-        EspImportTab => "⇆",
         NotificationsTab => "✉",
         MapTab => "⌖",
         InvoicesTab => "▤",
@@ -312,6 +336,7 @@
         BugTab => "⚑",
         AnnouncementsTab => "✉",
         CatalogTab => "⊞",
+        CompanyTab => "▣",
         ModulesTab => "▦",
         UpdateTab => "↻",
         UsersTab => "♙",
@@ -325,7 +350,6 @@
         AnafTab => "Preluarea datelor firmelor din serviciul public ANAF și autentificarea aplicației în ANAF pentru facturi.",
         ActivityImportTab => "Conexiunea la ActivityApp, tichetele preluate, corespondența câmpurilor și programarea importului.",
         ElcomturTab => "Preluarea automată, zilnică, a backup-ului Elcomtur de pe un director (NAS), firma preluată și alerta de backup lipsă.",
-        EspImportTab => "Preluarea stocului din aplicația veche ESPStoc și stabilirea punctului zero al gestiunii (produse, cantități, imagini).",
         NotificationsTab => "Șabloanele de notificări și setările lor.",
         MapTab => "Furnizorul și aspectul hărții de mentenanță.",
         InvoicesTab => "Șabloanele de citire a facturilor.",
@@ -335,6 +359,7 @@
         BugTab => "Rapoartele de eroare și propunerile de modificări trimise de utilizatori: stare, răspunsuri și export ZIP.",
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
+        CompanyTab => "Numele firmei tipărit pe foile de pontaj.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",
         DatabaseTab => "Starea serverului bazei de date și conexiunea aplicației la el.",
@@ -361,7 +386,7 @@
         Navigation.LocationChanged += OnLocationChanged;
         // The Database tab depends only on the Administrator role (from the sign-in cookie, no database involved): it must open when the database is down,
         // because it is where the connection is fixed. A key that cannot be read (the database does not answer) only hides its own tab.
-        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(AuthTab); }
+        if (await Access.IsAdministratorAsync()) { allowedTabs.Add(DatabaseTab); allowedTabs.Add(CatalogTab); allowedTabs.Add(CompanyTab); allowedTabs.Add(AuthTab); }
         foreach (var (tab, key) in TabKeys)
         {
             try { if (await Access.HasAsync(key)) allowedTabs.Add(tab); }

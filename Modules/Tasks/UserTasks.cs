@@ -17,11 +17,11 @@ public enum UserTaskStatus
 
 public enum UserTaskPriority
 {
-    /// <summary>"Scăzut" (white): the default, also for every task that existed before the priority was added.</summary>
+    /// <summary>"Scăzută" (white): the default, also for every task that existed before the priority was added.</summary>
     Low = 1,
-    /// <summary>"Mediu" (yellow).</summary>
+    /// <summary>"Medie" (yellow).</summary>
     Medium = 2,
-    /// <summary>"Ridicat" (reddish).</summary>
+    /// <summary>"Ridicată" (reddish).</summary>
     High = 3
 }
 
@@ -145,16 +145,16 @@ public static class UserTaskRules
 
     public static string PriorityLabel(UserTaskPriority priority) => priority switch
     {
-        UserTaskPriority.Low => "Scăzut",
-        UserTaskPriority.Medium => "Mediu",
-        UserTaskPriority.High => "Ridicat",
+        UserTaskPriority.Low => "Scăzută",
+        UserTaskPriority.Medium => "Medie",
+        UserTaskPriority.High => "Ridicată",
         _ => ""
     };
 
     /// <summary>The css class of a priority (the colors: high reddish, medium yellow, low white).</summary>
     public static string PriorityClass(UserTaskPriority priority) => priority switch { UserTaskPriority.High => "prio-high", UserTaskPriority.Medium => "prio-medium", _ => "prio-low" };
 
-    public static readonly IReadOnlyList<UserTaskPriority> Priorities = [UserTaskPriority.High, UserTaskPriority.Medium, UserTaskPriority.Low];
+    public static readonly IReadOnlyList<UserTaskPriority> Priorities = [UserTaskPriority.Low, UserTaskPriority.Medium, UserTaskPriority.High];
 
     public static readonly IReadOnlyList<UserTaskStatus> Statuses = [UserTaskStatus.Future, UserTaskStatus.InProgress, UserTaskStatus.Done];
 

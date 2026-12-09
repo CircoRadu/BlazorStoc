@@ -6,14 +6,15 @@ namespace BlazorStoc.Services;
 // They concern the local backup, with or without a NAS. The NAS settings (path, account, password) stay in Settings -> Backup NAS.
 
 public sealed record BackupSettings(bool ScheduleEnabled, string ScheduleTime, int MaxAgeDays, bool RetentionEnabled, int RetentionDays,
-    DateTime? LastErrorUtc = null, string LastError = "", bool TimeCheckEnabled = true, string NtpServers = "", int ScheduleDays = BackupScheduleDays.All)
+    DateTime? LastErrorUtc = null, string LastError = "", bool TimeCheckEnabled = true, string NtpServers = "", int ScheduleDays = BackupScheduleDays.All,
+    bool NasRetentionEnabled = false, int NasRetentionDays = BackupSettingsRules.DefaultNasRetentionDays)
 {
     public static BackupSettings Empty { get; } = new(false, "02:00", BackupAlertRules.BackupMaxAgeDays, false, BackupSettingsRules.DefaultRetentionDays);
 }
 
 /// <summary><c>NtpServers</c>: up to three host names separated by commas; empty = the defaults (<see cref="TrustedClock.DefaultServers"/>).</summary>
 public sealed record BackupSettingsInput(bool ScheduleEnabled, string ScheduleTime, int MaxAgeDays, bool RetentionEnabled, int RetentionDays,
-    bool TimeCheckEnabled = true, string NtpServers = "", int ScheduleDays = BackupScheduleDays.All);
+    bool TimeCheckEnabled = true, string NtpServers = "", int ScheduleDays = BackupScheduleDays.All, bool NasRetentionEnabled = false, int NasRetentionDays = BackupSettingsRules.DefaultNasRetentionDays);
 
 /// <summary>The days of the week of the scheduled backup, as a mask: Monday = 1, Tuesday = 2 ... Sunday = 64 (127 = every day).</summary>
 public static class BackupScheduleDays
@@ -71,7 +72,8 @@ public static class BackupSettingsRules
 {
     /// <summary>The newest packages are never removed by the retention, whatever their age.</summary>
     public const int KeepNewest = 4;
-    public const int DefaultRetentionDays = 30, MinRetentionDays = 4, MaxRetentionDays = 3650;
+    public const int DefaultRetentionDays = 30, MinRetentionDays = 4, MaxRetentionDays = 3650, DefaultNasRetentionDays = 90;
+    public const string NasRetentionMessage = "Pe NAS pachetele se șterg după cel puțin 4 zile (cel mult 3650) și niciodată mai devreme decât pe server; ultimele 4 pachete se păstrează oricum.";
     public const string RetentionMessage = "Pachetele se șterg după cel puțin 4 zile (cel mult 3650); ultimele 4 pachete se păstrează oricum.";
 
     public static string? Validate(BackupSettingsInput input)
@@ -80,6 +82,7 @@ public static class BackupSettingsRules
         if (input.ScheduleEnabled && !BackupScheduleDays.Valid(input.ScheduleDays)) return BackupScheduleDays.NoneMessage;
         if (input.MaxAgeDays is < 1 or > 30) return NasBackupRules.MaxAgeMessage;
         if (input.RetentionEnabled && input.RetentionDays is < MinRetentionDays or > MaxRetentionDays) return RetentionMessage;
+        if (input.NasRetentionEnabled && (input.NasRetentionDays is < MinRetentionDays or > MaxRetentionDays || (input.RetentionEnabled && input.NasRetentionDays < input.RetentionDays))) return NasRetentionMessage;
         if (input.TimeCheckEnabled && !string.IsNullOrWhiteSpace(input.NtpServers) && BackupTimeRules.Validate(input.NtpServers) is { } servers) return servers;
         return null;
     }
@@ -88,8 +91,16 @@ public static class BackupSettingsRules
     /// The packages the retention removes: older than the threshold and not among the newest <see cref="KeepNewest"/>. A package made while the time could not be
     /// verified (its date may be wrong) is never removed automatically, nor counted: only an administrator deletes it by hand.
     /// </summary>
-    public static IReadOnlyList<BackupPackage> Expired(IReadOnlyList<BackupPackage> packages, int days, DateTime nowUtc) =>
-        [.. packages.Where(package => !package.TimeUnverified).OrderByDescending(package => package.CreatedAtUtc).Skip(KeepNewest).Where(package => package.CreatedAtUtc < nowUtc.AddDays(-days))];
+    public static IReadOnlyList<BackupPackage> Expired(IReadOnlyList<BackupPackage> packages, int days, DateTime nowUtc, IReadOnlySet<string>? manualLocks = null) =>
+        [.. packages.Where(package => !package.TimeUnverified).OrderByDescending(package => package.CreatedAtUtc).Skip(KeepNewest)
+            .Where(package => package.CreatedAtUtc < nowUtc.AddDays(-days) && (manualLocks is null || !manualLocks.Contains(package.FileName)))];
+
+    /// <summary>The names of the newest <see cref="KeepNewest"/> packages: locked by the rule, never removed.</summary>
+    public static IReadOnlySet<string> NewestNames(IEnumerable<(string FileName, DateTime CreatedAtUtc)> packages) =>
+        packages.OrderByDescending(package => package.CreatedAtUtc).Take(KeepNewest).Select(package => package.FileName).ToHashSet(StringComparer.Ordinal);
+    /// <summary>The same rule for the packages on the NAS (the share, with or without a local copy): older than the threshold of the NAS and not among the newest <see cref="KeepNewest"/> of the share; a package with an unverified time is left alone.</summary>
+    public static IReadOnlyList<BackupCatalogRow> ExpiredOnNas(IReadOnlyList<BackupCatalogRow> rows, int days, DateTime nowUtc) =>
+        [.. rows.Where(row => row.OnNas && row.TimeSource != TrustedClock.SourceUnverified).OrderByDescending(row => row.CreatedAtUtc).Skip(KeepNewest).Where(row => row.CreatedAtUtc < nowUtc.AddDays(-days) && !row.ManualLock)];
 }
 
 public interface IBackupSettingsRepository
@@ -115,13 +126,13 @@ public sealed class MariaBackupSettingsStore(IConfiguration configuration, IAcce
     {
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = new MySqlCommand("""
-            SELECT schedule_enabled,schedule_time,last_scheduled_date,max_age_days,retention_enabled,retention_days,last_error_utc,last_error,ntp_check_enabled,ntp_servers,schedule_days FROM backup_settings WHERE id=1
+            SELECT schedule_enabled,schedule_time,last_scheduled_date,max_age_days,retention_enabled,retention_days,last_error_utc,last_error,ntp_check_enabled,ntp_servers,schedule_days,retention_nas_enabled,retention_nas_days FROM backup_settings WHERE id=1
             """, connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return (BackupSettings.Empty, null);
         return (new BackupSettings(reader.GetBoolean(0), reader.GetString(1), reader.GetInt32(3), reader.GetBoolean(4), reader.GetInt32(5),
             reader.IsDBNull(6) ? null : MariaTimeText.Parse(reader.GetString(6)), reader.IsDBNull(7) ? "" : reader.GetString(7),
-            reader.GetBoolean(8), reader.IsDBNull(9) ? "" : reader.GetString(9), reader.GetInt32(10)), reader.IsDBNull(2) ? null : reader.GetString(2));
+            reader.GetBoolean(8), reader.IsDBNull(9) ? "" : reader.GetString(9), reader.GetInt32(10), reader.GetBoolean(11), reader.GetInt32(12)), reader.IsDBNull(2) ? null : reader.GetString(2));
     }
 
     /// <summary>
@@ -149,9 +160,9 @@ public sealed class MariaBackupSettingsStore(IConfiguration configuration, IAcce
         await using (var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false))
         {
             await using var command = new MySqlCommand("""
-                INSERT INTO backup_settings (id,schedule_enabled,schedule_time,last_scheduled_date,max_age_days,retention_enabled,retention_days,ntp_check_enabled,ntp_servers,schedule_days,updated_by,updated_utc)
-                VALUES (1,@schedule,@time,IF(@resetSchedule=1,@scheduleDate,NULL),@maxAge,@retention,@days,@ntpOn,@ntp,@weekdays,@by,@now)
-                ON DUPLICATE KEY UPDATE schedule_enabled=@schedule,schedule_time=@time,max_age_days=@maxAge,retention_enabled=@retention,retention_days=@days,ntp_check_enabled=@ntpOn,ntp_servers=@ntp,schedule_days=@weekdays,
+                INSERT INTO backup_settings (id,schedule_enabled,schedule_time,last_scheduled_date,max_age_days,retention_enabled,retention_days,ntp_check_enabled,ntp_servers,schedule_days,retention_nas_enabled,retention_nas_days,updated_by,updated_utc)
+                VALUES (1,@schedule,@time,IF(@resetSchedule=1,@scheduleDate,NULL),@maxAge,@retention,@days,@ntpOn,@ntp,@weekdays,@nasRetention,@nasDays,@by,@now)
+                ON DUPLICATE KEY UPDATE schedule_enabled=@schedule,schedule_time=@time,max_age_days=@maxAge,retention_enabled=@retention,retention_days=@days,ntp_check_enabled=@ntpOn,ntp_servers=@ntp,schedule_days=@weekdays,retention_nas_enabled=@nasRetention,retention_nas_days=@nasDays,
                     last_scheduled_date=IF(@resetSchedule=1,@scheduleDate,last_scheduled_date),updated_by=@by,updated_utc=@now
                 """, connection);
             command.Parameters.AddWithValue("@schedule", input.ScheduleEnabled);
@@ -159,6 +170,8 @@ public sealed class MariaBackupSettingsStore(IConfiguration configuration, IAcce
             command.Parameters.AddWithValue("@maxAge", input.MaxAgeDays);
             command.Parameters.AddWithValue("@retention", input.RetentionEnabled);
             command.Parameters.AddWithValue("@days", input.RetentionDays);
+            command.Parameters.AddWithValue("@nasRetention", input.NasRetentionEnabled);
+            command.Parameters.AddWithValue("@nasDays", input.NasRetentionDays is >= BackupSettingsRules.MinRetentionDays and <= BackupSettingsRules.MaxRetentionDays ? input.NasRetentionDays : old.NasRetentionDays);
             command.Parameters.AddWithValue("@weekdays", BackupScheduleDays.Valid(input.ScheduleDays) ? input.ScheduleDays : BackupScheduleDays.All);
             command.Parameters.AddWithValue("@ntpOn", input.TimeCheckEnabled);
             command.Parameters.AddWithValue("@ntp", string.Join(", ", BackupTimeRules.Parse(input.NtpServers)));
@@ -177,6 +190,7 @@ public sealed class MariaBackupSettingsStore(IConfiguration configuration, IAcce
                 input.ScheduleEnabled ? $"{BackupScheduleDays.Describe(BackupScheduleDays.Valid(input.ScheduleDays) ? input.ScheduleDays : BackupScheduleDays.All)} la {time}" : "oprit"),
             new AuditChange("Vechime maximă backup", $"{old.MaxAgeDays} zile", $"{input.MaxAgeDays} zile"),
             new AuditChange("Ștergere pachete vechi", old.RetentionEnabled ? $"după {old.RetentionDays} zile" : "oprită", input.RetentionEnabled ? $"după {input.RetentionDays} zile" : "oprită"),
+            new AuditChange("Ștergere pachete vechi de pe NAS", old.NasRetentionEnabled ? $"după {old.NasRetentionDays} zile" : "oprită", input.NasRetentionEnabled ? $"după {input.NasRetentionDays} zile" : "oprită"),
             new AuditChange("Verificare oră pe internet", old.TimeCheckEnabled ? string.Join(", ", BackupTimeRules.Servers(old.NtpServers)) : "oprită",
                 input.TimeCheckEnabled ? string.Join(", ", BackupTimeRules.Servers(input.NtpServers)) : "oprită")
         };
@@ -259,29 +273,39 @@ public static class BackupTimeCheck
 public static class BackupRetention
 {
     /// <summary>
-    /// The local packages the retention would remove now for this threshold (nothing is removed here). <c>Blocked</c> says why nothing is selected:
+    /// What the retention would remove now (nothing is removed here): the local packages for <paramref name="retentionDays"/> (0 = the removal on the server is off) and, with
+    /// <paramref name="nasRetentionDays"/> above 0 and the NAS copy on, the packages on the share for their own threshold. <c>Blocked</c> says why nothing is selected:
     /// the server clock cannot be trusted (checked against the internet time) or the NAS copy is on but the share cannot be read.
     /// </summary>
     public static async Task<RetentionSelection> SelectAsync(IConfiguration configuration, int retentionDays, bool nasCopyEnabled, INasBackupCopier copier,
-        CancellationToken cancellationToken, Func<CancellationToken, Task<ClockCheck>>? clockCheck = null)
+        CancellationToken cancellationToken, Func<CancellationToken, Task<ClockCheck>>? clockCheck = null, int nasRetentionDays = 0)
     {
         var directory = MariaAssetPaths.DatabaseBackups(configuration);
-        var expired = BackupSettingsRules.Expired(await BackupPackageStore.ListAsync(directory, cancellationToken).ConfigureAwait(false), retentionDays, DateTime.UtcNow);
-        if (expired.Count == 0) return new([], null);
+        var local = await BackupPackageStore.ListAsync(directory, cancellationToken).ConfigureAwait(false);
+        // The packages locked by hand are never removed; when the locks cannot be read nothing is removed (a lock must not be lost to a read error).
+        IReadOnlySet<string> locks;
+        try { locks = BackupLocks.Read(directory); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return new([], "Lacătele pachetelor nu au putut fi citite, deci ștergerea pachetelor vechi este amânată."); }
+        var now = DateTime.UtcNow;
+        var expired = retentionDays > 0 ? BackupSettingsRules.Expired(local, retentionDays, now, locks) : [];
+        var nasThreshold = nasCopyEnabled ? nasRetentionDays : 0;
+        if (expired.Count == 0 && nasThreshold <= 0) return new([], null);
         var clock = await (clockCheck?.Invoke(cancellationToken) ?? BackupTimeCheck.RunAsync(configuration, cancellationToken, forBackup: false)).ConfigureAwait(false);
         if (!clock.Trusted) return new([], clock.Message);
         if (!nasCopyEnabled) return new(expired, null);
         var share = await copier.ListShareAsync(cancellationToken).ConfigureAwait(false);
         if (!share.Ok) return new([], "NAS-ul nu a putut fi citit, deci ștergerea pachetelor vechi este amânată.");
-        return new([.. expired.Where(package => share.Files.Any(file => file.FileName == package.FileName && file.SizeBytes == package.SizeBytes))], null);
+        var onNas = nasThreshold > 0 ? BackupSettingsRules.ExpiredOnNas(BackupCatalog.Merge(local, share.Files, locks), nasThreshold, now) : [];
+        return new([.. expired.Where(package => share.Files.Any(file => file.FileName == package.FileName && file.SizeBytes == package.SizeBytes))], null, onNas);
     }
 
     public static async Task<RetentionResult> RunAsync(IConfiguration configuration, BackupSettings settings, bool nasCopyEnabled, INasBackupCopier copier, IAuditTrail? audit,
         ILogger logger, CancellationToken cancellationToken, IAccessControl? actor = null, Func<CancellationToken, Task<ClockCheck>>? clockCheck = null)
     {
-        if (!settings.RetentionEnabled) return new(0, null);
+        var nasDays = settings.NasRetentionEnabled && nasCopyEnabled ? settings.NasRetentionDays : 0;
+        if (!settings.RetentionEnabled && nasDays <= 0) return new(0, null);
         var directory = MariaAssetPaths.DatabaseBackups(configuration);
-        var selection = await SelectAsync(configuration, settings.RetentionDays, nasCopyEnabled, copier, cancellationToken, clockCheck).ConfigureAwait(false);
+        var selection = await SelectAsync(configuration, settings.RetentionEnabled ? settings.RetentionDays : 0, nasCopyEnabled, copier, cancellationToken, clockCheck, nasDays).ConfigureAwait(false);
         if (selection.Blocked is not null) { logger.LogWarning("Old backup packages were not removed: {Reason}", selection.Blocked); return new(0, selection.Blocked); }
         var expired = selection.Packages;
         var removed = 0;
@@ -300,32 +324,53 @@ public static class BackupRetention
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             { logger.LogWarning("An old backup package could not be removed ({ErrorType}).", exception.GetType().Name); }
         }
-        return new(removed, null);
+        var nasRemoved = 0;
+        foreach (var package in selection.NasPackages)
+        {
+            try
+            {
+                var result = await copier.DeleteFilesAsync([package.FileName], cancellationToken).ConfigureAwait(false);
+                if (!result.Ok || result.Copied == 0) { logger.LogWarning("An old backup package could not be removed from the NAS ({Count} failed).", result.Failed); continue; }
+                nasRemoved++;
+                await AuditRecorder.RecordActionAsync(audit, actor ?? new SystemAccess(), AuditEntities.DatabaseBackup, AuditActions.RetentionDeleteNas, package.FileName, $"Pachet: {package.FileName}",
+                    AuditDetails.Identification(("Pachet", package.FileName), ("Creat", package.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)),
+                        ("Motiv", $"mai vechi de {settings.NasRetentionDays} zile pe NAS (se păstrează ultimele {BackupSettingsRules.KeepNewest})"), ("Pe server", package.OnLocal ? "da, copia rămâne" : "nu")),
+                    "", cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            { logger.LogWarning("An old backup package could not be removed from the NAS ({ErrorType}).", exception.GetType().Name); }
+        }
+        return new(removed, null, nasRemoved);
     }
 }
 
-public sealed record RetentionSelection(IReadOnlyList<BackupPackage> Packages, string? Blocked);
+public sealed record RetentionSelection(IReadOnlyList<BackupPackage> Packages, string? Blocked, IReadOnlyList<BackupCatalogRow>? NasRows = null)
+{
+    /// <summary>The packages of the share the retention of the NAS would remove.</summary>
+    public IReadOnlyList<BackupCatalogRow> NasPackages => NasRows ?? [];
+}
 
-public sealed record RetentionResult(int Removed, string? Blocked);
+public sealed record RetentionResult(int Removed, string? Blocked, int NasRemoved = 0);
 
-public sealed record BackupRetentionPreview(IReadOnlyList<BackupPackage> Packages, string? Note);
+public sealed record BackupRetentionPreview(IReadOnlyList<BackupPackage> Packages, string? Note, IReadOnlyList<BackupCatalogRow>? NasPackages = null);
 
 /// <summary>The retention on demand, for the Backup settings tab: what a new threshold would remove, and the removal itself right after the settings are saved. Administrator only.</summary>
 public interface IBackupRetentionService
 {
-    Task<BackupRetentionPreview> PreviewAsync(int retentionDays, CancellationToken cancellationToken = default);
+    /// <summary>retentionDays and nasRetentionDays: 0 = that removal is off.</summary>
+    Task<BackupRetentionPreview> PreviewAsync(int retentionDays, int nasRetentionDays = 0, CancellationToken cancellationToken = default);
     Task<RetentionResult> RunAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class BackupRetentionService(IConfiguration configuration, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protection, IAccessControl access,
     IAuditTrail? audit, INasBackupCopier copier, ILogger<BackupRetentionService> logger) : IBackupRetentionService
 {
-    public async Task<BackupRetentionPreview> PreviewAsync(int retentionDays, CancellationToken cancellationToken = default)
+    public async Task<BackupRetentionPreview> PreviewAsync(int retentionDays, int nasRetentionDays = 0, CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync("setari-backup.edit", cancellationToken).ConfigureAwait(false);
         var nasOn = (await new MariaNasBackupStore(configuration, protection).ReadAsync(cancellationToken).ConfigureAwait(false)).Settings.CopyEnabled;
-        var packages = await BackupRetention.SelectAsync(configuration, retentionDays, nasOn, copier, cancellationToken).ConfigureAwait(false);
-        return new(packages.Packages, packages.Blocked is null ? null : packages.Blocked + " Salvarea nu șterge nimic acum; ștergerea automată reîncearcă.");
+        var packages = await BackupRetention.SelectAsync(configuration, retentionDays, nasOn, copier, cancellationToken, nasRetentionDays: nasRetentionDays).ConfigureAwait(false);
+        return new(packages.Packages, packages.Blocked is null ? null : packages.Blocked + " Salvarea nu șterge nimic acum; ștergerea automată reîncearcă.", packages.NasPackages);
     }
 
     public async Task<RetentionResult> RunAsync(CancellationToken cancellationToken = default)

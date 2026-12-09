@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runbook BlazorStoc - completari</title>
+<style>
+  :root { --green:#1f7a5c; --line:#d6ddd8; --bg:#f6f8f6; --muted:#5d6b64; --warn:#a9564d; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.45 system-ui, "Segoe UI", sans-serif; margin: 0; background: var(--bg); color: #1d2a24; }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 18px; }
+  .warn { background:#fff0eb; border:1px solid #e1b4b0; color:var(--warn); padding:10px 14px; border-radius:8px; margin:0 0 20px; }
+  fieldset { border:1px solid var(--line); background:#fff; border-radius:10px; margin:0 0 16px; padding:14px 16px 16px; }
+  legend { font-weight:650; padding:0 6px; }
+  label { display:block; margin:12px 0 0; font-weight:600; }
+  label small { display:block; font-weight:400; color:var(--muted); margin:2px 0 4px; }
+  input, textarea { width:100%; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input:focus, textarea:focus { outline:none; border-color:var(--green); box-shadow:0 0 0 1px var(--green); }
+  textarea { min-height:70px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; } }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 10px; }
+  button { font:inherit; font-weight:650; padding:10px 18px; border-radius:8px; border:1px solid var(--green); background:var(--green); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--green); }
+  button:disabled { opacity:.5; cursor:default; }
+  pre { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; white-space:pre-wrap; word-break:break-word; }
+  .status { color:var(--muted); min-height:1.4em; }
+  .done { color:var(--green); font-weight:650; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Runbook BlazorStoc: ce trebuie completat</h1>
+  <p class="lead">Completeaza campurile, apoi apasa „Genereaza". Raspunsurile se salveaza doar in acest browser (pe calculatorul tau); nu se trimit nicaieri. Campurile goale ramana „de completat".</p>
+  <div class="warn"><strong>Nu scrie aici parole, chei private sau continutul cheii de semnare.</strong> Doar locuri (cai, etichete, nume/roluri) si valori publice (amprenta, SHA-256).</div>
+
+  <form id="f" autocomplete="off">
+    <fieldset>
+      <legend>1. Copii ale runbook-ului</legend>
+      <label>Copia pe NAS: calea exacta
+        <small>Ex.: \\192.168.100.50\...\RUNBOOK_RECUPERARE_BLAZORSTOC.md</small>
+        <input name="nas" placeholder="\\server\partajare\folder\fisier">
+      </label>
+      <label>Copia tiparita: unde sta foaia si cine o poate lua
+        <small>Ex.: dosar rosu, biroul administratorului, sertarul 2</small>
+        <input name="paper">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Instalatorul complet (mediu extern)</legend>
+      <div class="row">
+        <label>Tipul mediului
+          <small>NAS sau stick USB</small>
+          <input name="mediaType" placeholder="NAS / USB">
+        </label>
+        <label>Eticheta sau calea
+          <small>Ex.: USB „BlazorStoc-recuperare" sau \\nas\recuperare</small>
+          <input name="mediaPath">
+        </label>
+      </div>
+      <label>Versiunea instalatorului de pe mediu
+        <small>Numele: BlazorStoc-Actualizare-&lt;versiune&gt;.exe (se face cu release.ps1 fara -PackageOnly)</small>
+        <input name="installerVersion" placeholder="ex. 0.6.44">
+      </label>
+      <label>SHA-256 al instalatorului
+        <small>Il afiseaza release.ps1 la final; se compara dupa copiere cu Get-FileHash -Algorithm SHA256. 64 de caractere hexadecimale.</small>
+        <input name="installerSha" placeholder="64 de caractere hex" spellcheck="false">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Cheia de semnare (doar locuri si amprenta, nu cheia)</legend>
+      <label>Amprenta cheii (valoare publica)
+        <small>Se afla cu: dotnet ...\BlazorStoc.Updater.dll fingerprint, pe masina de build. 64 de caractere hex, cu sau fara spatii.</small>
+        <input name="fingerprint" spellcheck="false">
+      </label>
+      <label>Locul copiei 1 a cheii (offline)
+        <small>Doar locul, nu continutul. Ex.: seif, stick sigilat</small>
+        <input name="keyCopy1">
+      </label>
+      <label>Locul copiei 2 a cheii (offline, in alt loc)
+        <input name="keyCopy2">
+      </label>
+      <label>Cine are cheia
+        <small>Nume sau rol</small>
+        <input name="keyHolder">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Cine poate rula recuperarea</legend>
+      <label>Persoana principala (nume sau rol) si cum se poate contacta
+        <input name="admin1">
+      </label>
+      <label>Persoana de rezerva
+        <input name="admin2">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Observatii</legend>
+      <label>Orice alt lucru de stiut la o urgenta
+        <textarea name="notes"></textarea>
+      </label>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" id="gen">Genereaza</button>
+      <button type="button" id="copy" class="secondary" disabled>Copiaza textul</button>
+      <button type="button" id="dl" class="secondary" disabled>Descarca (.md)</button>
+      <button type="button" id="clear" class="secondary">Goleste formularul</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </form>
+
+  <h2 style="font-size:17px;margin:22px 0 8px">Text generat</h2>
+  <pre id="out">(apasa „Genereaza")</pre>
+  <p class="lead">Dupa ce apesi „Copiaza textul", il poti lipi in conversatia cu Claude ca sa fie trecut in <code>docs/RUNBOOK_RECUPERARE_BLAZORSTOC.md</code>, sau il poti pastra ca fisier.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = 'blazorstoc-runbook-completari';
+  var form = document.getElementById('f');
+  var out = document.getElementById('out');
+  var status = document.getElementById('status');
+  var copy = document.getElementById('copy');
+  var dl = document.getElementById('dl');
+  var last = '';
+
+  function read() { var o = {}; Array.prototype.forEach.call(form.elements, function (e) { if (e.name) o[e.name] = e.value.trim(); }); return o; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(read())); } catch (e) {} }
+  function load() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || '{}');
+      Array.prototype.forEach.call(form.elements, function (e) { if (e.name && o[e.name]) e.value = o[e.name]; });
+    } catch (e) {}
+  }
+  function v(x) { return x ? x : 'de completat'; }
+  function plain(s) { return s.replace(/[ăâ]/g, 'a').replace(/[îÎ]/g, 'i').replace(/[șş]/g, 's').replace(/[țţ]/g, 't').replace(/[ĂÂ]/g, 'A').replace(/[Ș]/g, 'S').replace(/[Ț]/g, 'T'); }
+  function hex64(s) { return /^[0-9a-fA-F]{64}$/.test(s.replace(/[\s:]/g, '')); }
+
+  function build() {
+    var d = read(), warns = [];
+    var sha = d.installerSha.replace(/\s/g, '');
+    var fp = d.fingerprint.replace(/[\s:]/g, '');
+    if (sha && !hex64(sha)) warns.push('SHA-256 nu are 64 de caractere hexadecimale.');
+    if (fp && !hex64(fp)) warns.push('Amprenta nu are 64 de caractere hexadecimale.');
+    var lines = [
+      '# Completari runbook BlazorStoc (' + new Date().toLocaleDateString('ro-RO') + ')',
+      '',
+      '## Copii ale runbook-ului',
+      '- Copie pe NAS: ' + v(d.nas),
+      '- Copie tiparita: ' + v(d.paper),
+      '',
+      '## Instalatorul complet (mediu extern)',
+      '- Mediu: ' + v(d.mediaType) + ' - ' + v(d.mediaPath),
+      '- Versiune: ' + v(d.installerVersion),
+      '- SHA-256: ' + v(sha),
+      '',
+      '## Cheia de semnare (doar locuri si amprenta)',
+      '- Amprenta: ' + v(fp),
+      '- Copia 1: ' + v(d.keyCopy1),
+      '- Copia 2: ' + v(d.keyCopy2),
+      '- Cine are cheia: ' + v(d.keyHolder),
+      '',
+      '## Cine poate rula recuperarea',
+      '- Principal: ' + v(d.admin1),
+      '- Rezerva: ' + v(d.admin2),
+      '',
+      '## Observatii',
+      v(d.notes)
+    ];
+    return { text: plain(lines.join('\n')), warns: warns };
+  }
+
+  document.getElementById('gen').addEventListener('click', function () {
+    save();
+    var r = build();
+    last = r.text;
+    out.textContent = r.text;
+    copy.disabled = dl.disabled = false;
+    status.innerHTML = r.warns.length ? '<span style="color:var(--warn)">' + r.warns.join(' ') + '</span>' : '<span class="done">Generat. Poti copia sau descarca.</span>';
+  });
+  copy.addEventListener('click', function () {
+    var done = function () { status.innerHTML = '<span class="done">Text copiat.</span>'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(last).then(done, function () { fallback(); });
+    else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = last; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) { status.textContent = 'Nu am putut copia; selecteaza textul manual.'; } t.remove(); }
+  });
+  dl.addEventListener('click', function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([last], { type: 'text/markdown;charset=utf-8' }));
+    a.download = 'RUNBOOK_COMPLETARI.md';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    if (!confirm('Golesti toate campurile?')) return;
+    form.reset(); try { localStorage.removeItem(KEY); } catch (e) {}
+    last = ''; out.textContent = '(apasa „Genereaza")'; copy.disabled = dl.disabled = true; status.textContent = '';
+  });
+  form.addEventListener('input', save);
+  load();
+})();
+</script>
+</body>
+</html>

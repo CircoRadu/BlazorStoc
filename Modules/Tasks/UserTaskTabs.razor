@@ -64,7 +64,7 @@
             }
             @foreach (var priority in UserTaskRules.Priorities)
             {
-                var count = scope.Count(task => task.Priority == priority);
+                var count = scope.Count(task => task.IsActive && task.Priority == priority);
                 @if (count > 0 || priorityFilter.Contains(priority))
                 {
                     <button type="button" class="task-label task-prio @UserTaskRules.PriorityClass(priority) @(priorityFilter.Contains(priority) ? "active" : "")" aria-pressed="@(priorityFilter.Contains(priority) ? "true" : "false")" title="@($"Filtrează după prioritatea {UserTaskRules.PriorityLabel(priority).ToLowerInvariant()}")" @onclick="() => TogglePriority(priority)">Prioritate @UserTaskRules.PriorityLabel(priority).ToLowerInvariant() <span class="task-label-count">@count</span></button>

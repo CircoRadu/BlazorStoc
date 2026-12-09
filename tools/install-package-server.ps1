@@ -86,6 +86,7 @@ $settingsTask = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopI
     -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settingsTask -Force `
     -Description 'BlazorStoc: server of the update packages and of the packages of proposals and bug reports (tools\install-package-server.ps1).' | Out-Null
+$RemoteAddress = @($RemoteAddress | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 & (Join-Path $PSScriptRoot 'firewall.ps1') -Action add -Port $Port -RemoteAddress $RemoteAddress
 Start-ScheduledTask -TaskName $taskName
 

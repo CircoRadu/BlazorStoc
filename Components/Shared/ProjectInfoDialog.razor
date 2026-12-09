@@ -15,7 +15,7 @@
     else if (items.Count == 0) { <p class="muted">Niciun echipament nu a fost predat pe acest proiect.</p> }
     else
     {
-        <div class="table-scroll"><table id="project-info-equipment"><thead><tr><th class="number">NR. CRT.</th><th>SUBCATEGORIE</th><th>COD PRODUS</th><th class="number">BUCĂȚI</th></tr></thead><tbody>
+        <div class="table-scroll"><table id="project-info-equipment" class="table-compact table-compact-center"><thead><tr><th class="number">NR. CRT.</th><th>SUBCATEGORIE</th><th>COD PRODUS</th><th class="number">BUCĂȚI</th></tr></thead><tbody>
             @foreach (var (item, index) in items.Select((item, index) => (item, index)))
             {
                 <tr><td class="number">@(index + 1)</td><td>@item.Subcategory</td><td><a class="category-table-link" href="@($"/produse/{item.ProductId}/miscari")">@item.ProductName</a></td><td class="number">@item.Net</td></tr>

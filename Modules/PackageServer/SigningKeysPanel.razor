@@ -1,0 +1,275 @@
+@inject DevMachineKeyService Keys
+@inject TrustStatementService Trust
+@inject IAccessControl Access
+@inject IJSRuntime Js
+@inject IHttpContextAccessor HttpAccessor
+@using BlazorStoc.Modules.PackageServer.Keys
+@using BlazorStoc.Services.Update
+@inject UpdateInstallation Installation
+
+@* Setari -> Dezvoltare -> Chei de amprentare (docs/PROPUNERE_CHEI_AMPRENTARE.md). On a development machine: the key of THIS machine and its fingerprint, the request file (.bsr) to take to a trusted
+   machine, the approval of another machine (the .bst statement signed here, for ONE server, once), and the names of the machines. On a server installed by the updater: its identifier, the signers it
+   trusts (read only) and the upload of a statement, accepted only from the server itself (127.0.0.1); the updater adds the key only after it verifies the signature. *@
+<section class="catalog" aria-labelledby="signkeys-title">
+    <div class="catalog-heading"><h2 id="signkeys-title">Chei de amprentare</h2><small>Calculatoarele de dezvoltare ale căror pachete de actualizare semnate sunt acceptate</small></div>
+    <div class="catalog-body">
+        @if (error is not null) { <div class="error-banner" role="alert" id="signkeys-error">@error</div> }
+        @if (notice is not null) { <div class="success-banner" role="status" id="signkeys-notice">@notice</div> }
+        @if (loading) { <p class="muted" role="status">Se încarcă…</p> }
+        else if (!canView) { <p class="muted" id="signkeys-denied">Nu ai dreptul să vezi cheile de amprentare.</p> }
+        else if (state is { IsServer: true })
+        {
+            <dl class="facts" id="signkeys-server-facts">
+                <dt>Identificatorul acestui server</dt><dd>@if (serverId is null) { <span id="signkeys-server-id-missing">încă nu a fost creat de Updater (apare după prima rulare a Updater-ului)</span> } else { <code id="signkeys-server-id">@serverId</code> }</dd>
+            </dl>
+            <p class="muted" id="signkeys-server-note">Această aplicație rulează pe un server instalat prin Updater: nu semnează pachete. Mai jos sunt semnatarii în care serverul are încredere; lista se schimbă numai prin Updater (consola administratorului sau o declarație semnată de o cheie deja de încredere).</p>
+            @if (state.ServerListProblem is not null) { <div class="error-banner" role="alert" id="signkeys-list-problem">@state.ServerListProblem</div> }
+            else if (state.TrustedOnServer.Count == 0) { <p class="muted" id="signkeys-empty">Serverul nu are încă nicio cheie de încredere.</p> }
+            else
+            {
+                <Paged Items="state.TrustedOnServer" Id="signkeys-trusted" Context="pageRows">
+                    <div class="table-scroll"><table id="signkeys-trusted-table"><thead><tr><th>Calculator</th><th>Amprentă (SHA-256)</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+                        <tbody>@foreach (var fingerprint in pageRows)
+                        {
+                            var captured = fingerprint;
+                            <tr @key="fingerprint"><td>@TrustedName(fingerprint)</td><td><code>@SigningKeyStore.Display(fingerprint)</code></td>
+                                <td>@if (canEdit)
+                                    {
+                                        <button type="button" class="row-icon delete" disabled="@busy" aria-label="@($"Revocă cheia calculatorului {TrustedName(captured)}")" title="@($"Revocă cheia calculatorului {TrustedName(captured)}")" @onclick="() => AskRevoke(captured)"></button>
+                                    }</td></tr>
+                        }</tbody></table></div>
+                </Paged>
+            }
+            @if (revoking is not null)
+            {
+                <div class="notice-banner" role="alertdialog" id="signkeys-revoke-confirm">
+                    <p>Revoci cheia calculatorului „@TrustedName(revoking)”, amprentă <code>@SigningKeyStore.Display(revoking)</code>? Serverul nu va mai accepta pachete semnate cu ea. Se poate adăuga din nou prin consola Updater-ului sau printr-o declarație semnată de alt calculator de încredere.</p>
+                    <div class="editor-actions">
+                        <button type="button" class="danger" id="signkeys-revoke-yes" disabled="@busy" @onclick="RevokeAsync">Revocă cheia</button>
+                        <button type="button" class="refresh act-close" id="signkeys-revoke-no" disabled="@busy" @onclick="CancelRevoke">Renunță</button>
+                    </div>
+                </div>
+            }
+            @if (canEdit && serverId is not null)
+            {
+                <h3>Adaugă un calculator de încredere</h3>
+                <p class="muted">Încarcă declarația (<code>.bst</code>) făcută de un calculator deja de încredere. Se acceptă numai de pe serverul însuși: deschide aplicația pe acest server, direct pe portul ei (adresa 127.0.0.1), fără proxy invers. Declarația se aplică o singură dată, doar pe acest server și până expiră.</p>
+                <div class="editor-actions">
+                    <input type="file" id="signkeys-bst-file" accept=".bst,application/json" aria-label="Declarația de încredere (.bst)" />
+                    <button type="button" class="primary" id="signkeys-upload" disabled="@busy" @onclick="UploadAsync">@(busy ? "Se lucrează…" : "Încarcă declarația")</button>
+                </div>
+            }
+        }
+        else if (state is not null)
+        {
+            <dl class="facts" id="signkeys-facts">
+                <dt>Calculator</dt><dd id="signkeys-machine">@state.MachineName</dd>
+                <dt>Cont Windows</dt><dd>@state.UserName</dd>
+                <dt>Folderul cheii</dt><dd><code>@state.KeyFolder</code></dd>
+                <dt>Cheie de semnare</dt><dd id="signkeys-has-key">@(state.HasKey ? "Există" : "Nu există încă")</dd>
+                @if (state.Fingerprint is not null) { <dt>Amprentă (SHA-256)</dt><dd><code id="signkeys-fingerprint">@SigningKeyStore.Display(state.Fingerprint)</code></dd> }
+            </dl>
+            @if (state.KeyProblem is not null) { <div class="error-banner" role="alert" id="signkeys-key-problem">@state.KeyProblem</div> }
+            @if (!state.HasKey)
+            {
+                <p class="muted">Amprentarea face cheia de semnare a acestui calculator (o singură dată, protejată cu contul Windows de mai sus). Cheia nu iese din acest calculator; un server o acceptă numai după ce primește o declarație de încredere.</p>
+                @if (canEdit) { <div class="editor-actions"><button type="button" class="primary" id="signkeys-make" disabled="@busy" @onclick="MakeAsync">@(busy ? "Se lucrează…" : "Amprentează acest calculator")</button></div> }
+            }
+            else
+            {
+                <p class="muted">Compară această amprentă cu cea cerută de server la prima instalare a unui pachet semnat de acest calculator. Aceeași cheie o folosește și <code>tools\release.ps1</code>.</p>
+                @if (canEdit)
+                {
+                    <h3>Cerere de încredere pentru acest calculator</h3>
+                    <p class="muted">Descarcă un fișier <code>.bsr</code> și du-l pe un calculator deja de încredere, care îl aprobă mai jos. Fișierul conține doar cheia publică, semnată cu cheia acestui calculator.</p>
+                    <div class="editor-grid">
+                        <label>Numele acestui calculator<input id="signkeys-request-name" maxlength="60" @bind="requestName" @bind:event="oninput" disabled="@busy" /></label>
+                    </div>
+                    <div class="editor-actions"><button type="button" class="refresh act-export" id="signkeys-request" disabled="@busy" @onclick="RequestAsync">Descarcă cererea (.bsr)</button></div>
+
+                    <h3>Aprobă un calculator</h3>
+                    <p class="muted">Semnezi, cu cheia acestui calculator (care trebuie să fie deja de încredere pe serverul țintă), o declarație pentru un alt calculator. Declarația (<code>.bst</code>) se aplică numai pe serverul indicat, o singură dată, până expiră.</p>
+                    <div class="editor-actions">
+                        <input type="file" id="signkeys-bsr-file" accept=".bsr,application/json" aria-label="Cererea de încredere (.bsr)" />
+                        <button type="button" class="refresh act-reload" id="signkeys-read-request" disabled="@busy" @onclick="ReadRequestAsync">Citește cererea</button>
+                    </div>
+                    <div class="editor-grid">
+                        <label>Amprenta calculatorului de aprobat<input id="signkeys-approve-fingerprint" maxlength="100" @bind="approveFingerprint" @bind:event="oninput" disabled="@busy" placeholder="64 de caractere hexazecimale" /></label>
+                        <label>Numele calculatorului<input id="signkeys-approve-name" maxlength="60" @bind="approveName" @bind:event="oninput" disabled="@busy" /></label>
+                        <label>Identificatorul serverului țintă<input id="signkeys-approve-server" maxlength="40" @bind="approveServer" @bind:event="oninput" disabled="@busy" placeholder="se vede în tabul acestui server" /></label>
+                        <label>Valabilitate
+                            <select id="signkeys-approve-hours" @bind="approveHours" disabled="@busy"><option value="24">24 de ore</option><option value="48">48 de ore</option><option value="168">7 zile</option></select></label>
+                        <label>Confirmă amprenta<input id="signkeys-approve-confirm" maxlength="8" @bind="approveConfirm" @bind:event="oninput" disabled="@busy" placeholder="primele 8 caractere" />
+                            <small>Compară amprenta cu cea afișată pe calculatorul de aprobat și scrie primele 8 caractere.</small></label>
+                    </div>
+                    <div class="editor-actions"><button type="button" class="primary" id="signkeys-approve" disabled="@busy" @onclick="ApproveAsync">Semnează declarația (.bst)</button></div>
+                }
+            }
+        }
+
+        @if (state is { IsServer: false } && labels is not null)
+        {
+            <h3>Calculatoare de dezvoltare cunoscute</h3>
+            <p class="muted">Numele sunt doar etichete pentru oameni: încrederea o decide fiecare server, iar un backup restaurat pe alt server aduce numele, nu și încrederea.</p>
+            @if (canEdit)
+            {
+                <div class="editor-grid">
+                    <label>Amprentă<input id="signkeys-label-fingerprint" maxlength="100" @bind="labelFingerprint" @bind:event="oninput" disabled="@(busy || editingLabel)" /></label>
+                    <label>Nume<input id="signkeys-label-name" maxlength="60" @bind="labelName" @bind:event="oninput" disabled="@busy" /></label>
+                    <label>Notă<input id="signkeys-label-note" maxlength="200" @bind="labelNote" @bind:event="oninput" disabled="@busy" /></label>
+                </div>
+                <div class="editor-actions">
+                    <button type="button" class="primary" id="signkeys-label-save" disabled="@busy" @onclick="SaveLabelAsync">@(editingLabel ? "Salvează modificarea" : "Adaugă calculatorul")</button>
+                    @if (editingLabel) { <button type="button" class="refresh act-close" id="signkeys-label-cancel" disabled="@busy" @onclick="CancelLabel">Renunță</button> }
+                </div>
+            }
+            @if (labels.Count == 0) { <p class="muted" id="signkeys-labels-empty">Niciun calculator în listă.</p> }
+            else
+            {
+                <Paged Items="labels" Id="signkeys-labels" Context="pageRows" Sorts="LabelSorts" DefaultSortKey="name">
+                    <div class="table-scroll"><table class="catalog-table" id="signkeys-labels-table">
+                        <thead><tr><SortTh Key="name">Nume</SortTh><SortTh Key="note">Notă</SortTh><SortTh Key="fingerprint">Amprentă (SHA-256)</SortTh><SortTh Key="updated">Modificat</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+                        <tbody>
+                        @foreach (var item in pageRows)
+                        {
+                            var captured = item;
+                            <tr @key="item.Fingerprint"><td>@item.Name@if (item.Fingerprint == state.Fingerprint) { <span class="count-badge" title="Acest calculator">acesta</span> }</td><td>@item.Note</td><td><code>@SigningKeyStore.Display(item.Fingerprint)</code></td><td>@UpdateJournal.Local(item.UpdatedUtc)<small> · @item.UpdatedBy</small></td>
+                                <td>@if (canEdit)
+                                    {
+                                        <button type="button" class="row-icon edit" disabled="@busy" aria-label="@($"Modifică numele calculatorului {item.Name}")" title="@($"Modifică numele calculatorului {item.Name}")" @onclick="() => EditLabel(captured)"></button>
+                                        <button type="button" class="row-icon delete" disabled="@busy" aria-label="@($"Șterge numele calculatorului {item.Name}")" title="@($"Șterge numele calculatorului {item.Name} (încrederea serverelor nu se schimbă)")" @onclick="() => DeleteLabelAsync(captured)"></button>
+                                    }</td></tr>
+                        }
+                        </tbody></table></div>
+                </Paged>
+            }
+        }
+    </div>
+</section>
+
+@code {
+    private DevMachineKeyState? state;
+    private IReadOnlyList<DevMachineLabel>? labels;
+    private string? serverId;
+    private bool loading = true, busy, canView, canEdit, editingLabel;
+    private string? error, notice;
+    private string requestName = Environment.MachineName, approveFingerprint = "", approveName = "", approveServer = "", approveConfirm = "";
+    private int approveHours = 48;
+    private string labelFingerprint = "", labelName = "", labelNote = "";
+
+    private IReadOnlyDictionary<string, Func<DevMachineLabel, IComparable?>> LabelSorts => new Dictionary<string, Func<DevMachineLabel, IComparable?>>
+    {
+        ["name"] = item => item.Name, ["note"] = item => item.Note, ["fingerprint"] = item => item.Fingerprint, ["updated"] = item => item.UpdatedUtc
+    };
+
+    private string? revoking;
+
+    private string TrustedName(string fingerprint) => state?.TrustedNames is { } names && names.TryGetValue(fingerprint, out var name) && !string.IsNullOrWhiteSpace(name) ? name : LabelName(fingerprint) is { Length: > 0 } label ? label : "(fără nume)";
+
+    private void AskRevoke(string fingerprint) { revoking = fingerprint; error = notice = null; }
+    private void CancelRevoke() => revoking = null;
+
+    private Task RevokeAsync() => Run(async () =>
+    {
+        var fingerprint = revoking!;
+        revoking = null;
+        var context = HttpAccessor.HttpContext;
+        var serverLocal = context is not null && BlazorStoc.Services.AccessSecurityRules.IsServerLocal(context.Connection.RemoteIpAddress, context.Request.Headers);
+        var result = await Trust.RevokeAsync(fingerprint, serverLocal);
+        if (result.Ok) notice = result.Message; else error = result.Message;
+        await LoadAsync();
+    });
+
+    private string LabelName(string fingerprint) => labels?.FirstOrDefault(item => item.Fingerprint == fingerprint)?.Name ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            canView = await Access.HasAsync(PackageServerSettingsService.ViewPermission);
+            canEdit = await Access.HasAsync(PackageServerSettingsService.EditPermission);
+            if (canView) await LoadAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        state = await Keys.GetAsync();
+        labels = await Trust.LabelsAsync();
+        serverId = state.IsServer ? Installation.ServerId() : null;
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        busy = true; error = notice = null;
+        try { await action(); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = Say(exception); }
+        busy = false;
+    }
+
+    private Task MakeAsync() => Run(async () =>
+    {
+        var fingerprint = await Keys.FingerprintThisMachineAsync();
+        await LoadAsync();
+        notice = "Cheia acestui calculator a fost creată. Amprenta: " + SigningKeyStore.Display(fingerprint);
+    });
+
+    private Task RequestAsync() => Run(async () =>
+    {
+        var (fileName, content) = await Trust.CreateRequestAsync(requestName);
+        await Js.InvokeVoidAsync("trustUpload.download", fileName, content);
+        notice = $"Cererea „{fileName}” a fost descărcată. Du-o pe un calculator deja de încredere și aprob-o acolo.";
+    });
+
+    private Task ReadRequestAsync() => Run(async () =>
+    {
+        var text = await Js.InvokeAsync<string?>("trustUpload.readText", "signkeys-bsr-file");
+        if (string.IsNullOrEmpty(text)) throw new PackageServerOperationException("Alege un fișier .bsr (cel mult 8 KB).");
+        var (fingerprint, name) = await Trust.ReadRequestAsync(text);
+        approveFingerprint = fingerprint; approveName = name; approveConfirm = "";
+        notice = "Cererea este validă: verifică amprenta și numele, apoi confirmă.";
+    });
+
+    private Task ApproveAsync() => Run(async () =>
+    {
+        var normal = TrustStatements.Normalise(approveFingerprint);
+        if (normal.Length != 64) throw new PackageServerOperationException("Completează amprenta calculatorului de aprobat (64 de caractere hexazecimale).");
+        if (!string.Equals(TrustStatements.Normalise(approveConfirm), normal[..8], StringComparison.Ordinal)) throw new PackageServerOperationException("Confirmarea nu se potrivește: scrie primele 8 caractere ale amprentei calculatorului de aprobat.");
+        var (fileName, content) = await Trust.ApproveAsync(approveFingerprint, approveName, approveServer, approveHours);
+        await Js.InvokeVoidAsync("trustUpload.download", fileName, content);
+        labels = await Trust.LabelsAsync();
+        approveConfirm = "";
+        notice = $"Declarația „{fileName}” a fost semnată și descărcată; este valabilă {approveHours} h, numai pe serverul indicat, o singură dată. Încarc-o pe server, de pe serverul însuși.";
+    });
+
+    private Task UploadAsync() => Run(async () =>
+    {
+        var result = await Js.InvokeAsync<TrustUploadAnswer>("trustUpload.send", "signkeys-bst-file");
+        if (result.Ok) { notice = result.Message; await LoadAsync(); }
+        else error = result.Message;
+    });
+
+    private void EditLabel(DevMachineLabel item) { editingLabel = true; labelFingerprint = item.Fingerprint; labelName = item.Name; labelNote = item.Note; error = notice = null; }
+    private void CancelLabel() { editingLabel = false; labelFingerprint = labelName = labelNote = ""; }
+
+    private Task SaveLabelAsync() => Run(async () =>
+    {
+        await Trust.SaveLabelAsync(labelFingerprint, labelName, labelNote);
+        labels = await Trust.LabelsAsync();
+        notice = editingLabel ? "Numele a fost modificat." : "Calculatorul a fost adăugat în listă.";
+        CancelLabel();
+    });
+
+    private Task DeleteLabelAsync(DevMachineLabel item) => Run(async () =>
+    {
+        await Trust.DeleteLabelAsync(item.Fingerprint);
+        labels = await Trust.LabelsAsync();
+        notice = $"Numele „{item.Name}” a fost șters din listă (încrederea serverelor nu s-a schimbat).";
+    });
+
+    private sealed record TrustUploadAnswer(bool Ok, string Message);
+
+    private static string Say(Exception exception) => exception is PackageServerOperationException or BlazorStoc.Services.AccessDeniedException ? exception.Message : "Operația nu a reușit: " + exception.Message;
+}
