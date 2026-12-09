@@ -26,3 +26,6 @@ logs/
 
 # Setari locale Claude Code
 .claude/
+
+# Local certificate authority and keys made by tools/nginx-local/make-local-cert.ps1 (never commit)
+tools/nginx-local/out/
