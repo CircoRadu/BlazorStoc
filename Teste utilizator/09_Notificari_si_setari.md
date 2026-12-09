@@ -4,6 +4,59 @@ Fluxul: Setari (administrator: ANAF, notificari, harta, Facturi) -> sabloane de 
 
 ## Modificari de testat
 
+### 09.12.2026 - Buget de apeluri catre ANAF (e-Factura)
+
+**Ce s-a adaugat:** limitele ANAF (document oficial limiteApeluriAPI): 10 descarcari pe zi pentru acelasi mesaj, 1500 de liste pe zi per CUI, 1000 de apeluri pe minut; ignorarea repetata a mesajelor de depasire poate duce la blocarea accesului. Aplicatia tine un buget propriu, salvat pe disc: "Incarca lista" a doua oara in 5 minute arata lista salvata fara sa intrebe ANAF; cel mult 200 de liste pe zi; prag intern de 5 cereri pe zi pentru acelasi mesaj (ANAF permite 10, impreuna cu alte programe); la primul raspuns "limita depasita" lista nu se mai cere pana maine.
+
+**Ce face acum:** la "Incarca lista" repetat apare "Lista a fost citita recent ... ANAF nu a fost interogat din nou"; dupa 5 cereri ale aceluiasi mesaj in aceeasi zi, mesajul explica pragul si nu mai apeleaza ANAF.
+
+### 09.12.2026 - Descarcari minime din e-Factura
+
+**Ce s-a adaugat:** ANAF permite 10 descarcari pe zi pentru acelasi mesaj, iar programele de contabilitate citesc aceleasi mesaje. Aplicatia descarca doar facturi (nu mesaje de eroare), fiecare mesaj o singura data (ZIP-ul ramane pe disc), cel mult 30 de mesaje noi la o incarcare de lista, cate 2 deodata; un mesaj refuzat de ANAF nu se mai cere in aceeasi zi, iar la primul refuz pentru limita descarcarile automate se opresc pana maine.
+
+**Ce face acum:** "Incarca lista" a doua oara nu descarca nimic nou; un clic pe o factura deja vazuta nu o mai cere de la ANAF; dupa repornirea aplicatiei, nimic nu se descarca din nou. Un mesaj cu limita atinsa afiseaza "ANAF a refuzat deja azi descarcarea acestui mesaj" fara sa mai apeleze ANAF.
+
+### 09.12.2026 - Facturi din e-Factura deja preluate (verificare)
+
+**Ce s-a adaugat:** coloana "PRELUATA" in lista e-Factura. O factura din lista e considerata preluata daca la furnizorul emitent (dupa CUI) exista o factura cu aceleasi cifre in numar, in aceeasi ordine, fara cifre in plus sau in minus (123 = ATU123; ATU1234 si ATU0123 sunt alte facturi). Aceeasi data = preluata (bifa); alta data = posibil preluata (semn de intrebare, necesita verificare).
+
+**Ce face acum:**
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Factura manuala "123" la furnizor, apoi in lista e-Factura factura "ATU123" a lui, aceeasi data | Rand cu bifa; clic = fereastra de vizualizare (in sistem / in e-Factura), buton "Verifica" |
+| 2 | Aceeasi factura, data diferita | Semn de intrebare; clic = fereastra de verificare cu data marcata |
+| 3 | "Preluata" | Factura se leaga de mesajul e-Factura, nu se preia nimic; randul devine cu bifa; Jurnal: "Legare factura de e-Factura" |
+| 4 | "Preluare partiala" | Se deschide Preluare factura pe factura existenta, randurile deja preluate sunt oprite |
+| 5 | "Preluare totala" (numere diferite ca text, ex. 123 si ATU123) | Se preia factura intreaga ca factura noua "ATU123"; cu acelasi numar exact butonul lipseste |
+| 6 | "ATU1234" cand exista 123 | Nu e marcata preluata, se preia normal |
+| 7 | Facturi->coloana Sursa | Factura preluata din lista are pictograma e-Factura |
+
+### 09.12.2026 - Date firma si preluarea facturilor din e-Factura
+
+**Ce s-a adaugat:** tabul "Nume firma" se numeste "Date firma" si are campul nou "CUI firma" (2-10 cifre, fara RO). Lista din Setari -> ANAF -> E-Factura foloseste acest CUI (nu mai are camp propriu), arata "Nume emitent" si "Valoare totala" (fara CUI beneficiar), implicit ultimele 2 zile. Un clic pe o factura din lista o deschide in Preluare factura, citita prin sablonul XML al emitentului; daca emitentul nu are sablon, se deschide o fereastra pentru definirea lui.
+
+**Ce face acum:**
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Setari -> Date firma, scrie CUI-ul, Salveaza | CUI-ul se pastreaza; schimbarea apare in Jurnal ca "Modificare CUI firma" |
+| 2 | Setari -> ANAF -> E-Factura, "Incarca lista" | Firma si CUI-ul sunt afisate (din Date firma); fara CUI apare linkul spre Date firma si butonul e inactiv |
+| 3 | Clic pe o factura al carei emitent are sablon XML | Se deschide Preluare factura cu factura citita prin sablonul emitentului |
+| 4 | Clic pe o factura al carei emitent nu are sablon | Fereastra "Sablon XML nou"; dupa salvare (cu furnizorul ales din lista) factura se deschide in Preluare factura; "Renunta" inchide fara alte efecte |
+
+### 09.12.2026 - Setari -> ANAF -> E-Factura: lista facturilor din e-Factura
+
+**Ce s-a adaugat:** sectiunea "3. Facturi din e-Factura": cu aplicatia autentificata in ANAF (tokenul obtinut), se cere lista mesajelor din e-Factura (facturi primite / trimise, erori, mesaje cumparator) pentru un CUI si pentru ultimele 1-60 de zile, se vede intr-un tabel (paginat, ordonabil), se descarca lista ca CSV si fiecare mesaj ca ZIP. Doar citire: nu se schimba nimic la ANAF.
+
+**Ce face acum:**
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Setari -> ANAF -> E-Factura, aplicatie autentificata | Apare sectiunea 3; "Incarca lista" e inactiv cat timp aplicatia nu e autentificata |
+| 2 | Scrie CUI-ul firmei, 3 zile, "Facturi primite", "Incarca lista" | Apar mesajele (data, tip, CUI emitent/beneficiar, id incarcare, detalii) sau "Nu exista mesaje" |
+| 3 | Apasa "Descarca lista (CSV)" | Se descarca un CSV cu aceleasi randuri (se deschide corect in Excel, cu diacritice) |
+| 4 | Iconita de descarcare de pe un rand | Se descarca arhiva ZIP a facturii (XML + semnatura) |
+| 5 | Token expirat, apoi "Incarca lista" | Tokenul se reinnoieste singur; daca si reinnoirea a expirat, mesaj clar "Autentifica-te din nou" |
+| 6 | Certificat fara drepturi pentru firma aleasa | Mesaj de la ANAF afisat in pagina, nu eroare tehnica |
+
 ### 09.12.2026 - Setari -> Teme (tema globala) si Setari afisare -> Tema mea; decorul de Craciun
 
 **Ce s-a adaugat:** in Setari apare placa "Teme" (numai administrator): tema globala are trei straturi independente - mod (Luminos / Intunecat), paleta de culori si decor (Fara decor / Craciun). In Setari afisare sectiunea "Culori" a devenit "Tema mea": fiecare utilizator isi poate alege modul, paleta si decorul, iar prima optiune a fiecarui strat este "Ca in aplicatie". Butonul de mod din bara de sus se salveaza acum pe cont (nu doar in browser). Decorul de Craciun (zapada, mos, brad cu luminite, cadou, ghirlande, caciula pe litera din numele firmei) este disponibil tuturor (09.12.2026, versiunea 0.6.52): administratorul il poate aplica global, iar fiecare utilizator il poate opri sau alege in Tema mea.

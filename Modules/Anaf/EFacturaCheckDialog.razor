@@ -1,0 +1,123 @@
+@namespace BlazorStoc.Components.Shared
+@using System.Globalization
+@using BlazorStoc.Services
+@inject ISupplierInvoiceRepository Invoices
+@* A listed e-Factura invoice that may already be taken (Setari -> ANAF -> E-Factura): the invoice in the system (what was taken from it) next to what e-Factura says, and the choice:
+   the same invoice (nothing more is taken), a part of it is taken now (the invoice in the system is continued) or different invoices (taken whole, as a new one). *@
+<AppDialog PanelClass="template-popup" Title="@(ViewOnly ? "Factură din e-Factura" : "Verificare factură e-Factura")" LabelledBy="efc-title" HelpTopic="setari-anaf" HelpAbout="Verificarea facturii din e-Factura" OnClose="() => Closed.InvokeAsync()">
+    <div class="efc-body">
+        <p class="muted" id="efc-title">@Intro</p>
+        @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+        <div class="efc-grid">
+            <section aria-label="În sistem" id="efc-system">
+                <h3>În sistem</h3>
+                @if (Match.Invoices.Count == 0) { <p class="muted">Nu există o factură preluată cu acest număr.</p> }
+                else
+                {
+                    @if (Match.Invoices.Count > 1)
+                    {
+                        <label>Factura din sistem<select id="efc-pick" @onchange="PickAsync">@foreach (var item in Match.Invoices) { <option value="@item.Id" selected="@(item.Id == selected?.Id)">@item.Number din @StockMovementRules.DisplayDate(item.Date)</option> }</select></label>
+                    }
+                    @if (selected is not null)
+                    {
+                        <dl class="efc-facts">
+                            <dt>Număr</dt><dd>@selected.Number</dd>
+                            <dt>Data emiterii</dt><dd class="@(DateDiffers ? "efc-diff" : "")">@StockMovementRules.DisplayDate(selected.Date)</dd>
+                            <dt>Furnizor</dt><dd>@selected.SupplierName</dd>
+                            <dt>Sursă</dt><dd>@SupplierInvoiceSources.Name(selected.Source)</dd>
+                            <dt>Preluată de</dt><dd>@selected.CreatedBy, @SupplierRules.DisplayTime(selected.CreatedUtc)</dd>
+                        </dl>
+                        <h4>Intrări în stoc din ea <span class="count-badge">@entries.Count</span></h4>
+                        @if (entries.Count == 0) { <p class="muted">Nu s-a preluat nimic în stoc din această factură.</p> }
+                        else
+                        {
+                            <div class="table-scroll"><table id="efc-entries"><thead><tr><th>PRODUS</th><th class="number">CANTITATE</th><th>DATA INTRĂRII</th></tr></thead><tbody>
+                                @foreach (var entry in entries) { <tr><td>@entry.ProductName</td><td class="number">@entry.Quantity</td><td>@StockMovementRules.DisplayDate(entry.Date)</td></tr> }
+                            </tbody></table></div>
+                        }
+                    }
+                }
+            </section>
+            <section aria-label="În e-Factura" id="efc-efactura">
+                <h3>În e-Factura</h3>
+                <dl class="efc-facts">
+                    <dt>Număr</dt><dd>@Message.Number</dd>
+                    <dt>Data emiterii</dt><dd class="@(DateDiffers ? "efc-diff" : "")">@(Message.IssueDate is { } day ? StockMovementRules.DisplayDate(day) : "")</dd>
+                    <dt>Emitent</dt><dd>@Message.IssuerName (CUI @Message.IssuerCif)</dd>
+                    <dt>Valoare totală</dt><dd>@(Message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + Message.Currency : "")</dd>
+                </dl>
+                <h4>Rânduri citite <span class="count-badge">@(reading?.Rows.Count ?? 0)</span></h4>
+                @if (reading is null || reading.Rows.Count == 0) { <p class="muted">Rândurile facturii nu au putut fi citite.</p> }
+                else
+                {
+                    <div class="table-scroll"><table id="efc-rows"><thead><tr><th>COD</th><th>DENUMIRE</th><th class="number">CANT.</th><th>UM</th><th class="number">PREȚ</th><th class="number">VALOARE</th></tr></thead><tbody>
+                        @foreach (var row in reading.Rows) { <tr><td>@row.Cells.GetValueOrDefault("code")</td><td>@row.Cells.GetValueOrDefault("name")</td><td class="number">@row.Cells.GetValueOrDefault("quantity")</td><td>@row.Cells.GetValueOrDefault("unit")</td><td class="number">@row.Cells.GetValueOrDefault("unitPrice")</td><td class="number">@row.Cells.GetValueOrDefault("value")</td></tr> }
+                    </tbody></table></div>
+                }
+            </section>
+        </div>
+        <div class="editor-actions">
+            @if (ViewOnly)
+            {
+                <button type="button" class="refresh act-reload" id="efc-verify" @onclick="() => ViewOnly = false">Verifică</button>
+                <button type="button" class="refresh act-close" id="efc-close" @onclick="() => Closed.InvokeAsync()">Închide</button>
+            }
+            else
+            {
+                <button type="button" class="primary" id="efc-same" disabled="@(selected is null)" title="Este aceeași factură, nu se mai preia nimic" @onclick="() => Same.InvokeAsync(selected!)">Preluată</button>
+                <button type="button" class="refresh act-confirm" id="efc-partial" disabled="@(selected is null)" title="Este aceeași factură: se preiau doar elementele care lipsesc" @onclick="() => Partial.InvokeAsync(selected!)">Preluare parțială</button>
+                @if (!ExactNumber)
+                {
+                    <button type="button" class="refresh act-edit" id="efc-total" title="Sunt facturi diferite: se preia întreaga factură din e-Factura, ca factură nouă" @onclick="() => Total.InvokeAsync()">Preluare totală</button>
+                }
+                <button type="button" class="refresh act-close" id="efc-cancel" @onclick="() => Closed.InvokeAsync()">Renunță</button>
+            }
+        </div>
+        @if (!ViewOnly && ExactNumber) { <p class="muted"><small>Numărul facturii este același cu cel din sistem: ca factură nouă nu se poate prelua, doar „Preluată” sau „Preluare parțială”.</small></p> }
+    </div>
+</AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public EFacturaMessage Message { get; set; } = default!;
+    [Parameter, EditorRequired] public EFacturaMatch Match { get; set; } = default!;
+    /// <summary>The XML of the invoice (the ZIP of e-Factura already unpacked).</summary>
+    [Parameter, EditorRequired] public byte[] Xml { get; set; } = [];
+    [Parameter] public bool ViewOnly { get; set; }
+    [Parameter] public EventCallback<SupplierInvoice> Same { get; set; }
+    [Parameter] public EventCallback<SupplierInvoice> Partial { get; set; }
+    [Parameter] public EventCallback Total { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private SupplierInvoice? selected;
+    private IReadOnlyList<InvoiceEntry> entries = [];
+    private InvoiceExtraction? reading;
+    private string? error;
+
+    private string Intro => ViewOnly
+        ? "Factura a fost găsită ca preluată. Mai jos vezi ce s-a preluat și ce spune e-Factura; „Verifică” deschide alegerile."
+        : "Numărul facturii se potrivește cu una din sistem, dar data diferă sau trebuie confirmat. Alege ce faci cu ea.";
+    private bool DateDiffers => selected is not null && Message.IssueDate is { } day && day != selected.Date;
+    private bool ExactNumber => Match.Invoices.Any(item => SupplierInvoiceRules.NumberKey(item.Number) == SupplierInvoiceRules.NumberKey(Message.Number));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { reading = InvoiceXmlReader.Read(InvoiceXmlReader.Parse(Xml), InvoiceXmlMapping.Ubl); }
+        catch (InvoiceAnalysisException) { reading = null; }
+        selected = Match.Invoices.FirstOrDefault();
+        await LoadEntriesAsync();
+    }
+
+    private async Task PickAsync(ChangeEventArgs e)
+    {
+        selected = Match.Invoices.FirstOrDefault(item => item.Id.ToString() == e.Value?.ToString());
+        await LoadEntriesAsync();
+    }
+
+    private async Task LoadEntriesAsync()
+    {
+        entries = [];
+        if (selected is null) return;
+        try { entries = await Invoices.GetEntriesAsync(selected.Id); }
+        catch (Exception exception) when (exception is AccessDeniedException or BlazorStoc.Modules.ModuleUnavailableException) { error = "Intrările din factură nu au putut fi citite."; }
+    }
+}

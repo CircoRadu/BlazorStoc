@@ -12,7 +12,7 @@ public sealed class AnafModule : IModule
 
     public string Id => ModuleId;
     public string Name => "ANAF (date firme)";
-    public Version Version { get; } = new(1, 1, 1);
+    public Version Version { get; } = new(1, 4, 5);
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
 
     public void Register(IServiceCollection services, IConfiguration configuration)
@@ -23,6 +23,8 @@ public sealed class AnafModule : IModule
         services.AddSingleton<AnafAuthStore>();
         services.AddScoped<IAnafAuthService>(provider => new GuardedAnafAuthService(
             ActivatorUtilities.CreateInstance<AnafAuthService>(provider), provider.GetRequiredService<ModuleRegistry>()));
+        services.AddScoped<IAnafEFacturaService>(provider => new GuardedAnafEFacturaService(
+            ActivatorUtilities.CreateInstance<AnafEFacturaService>(provider), provider.GetRequiredService<ModuleRegistry>()));
         services.AddScoped<IAnafService>(provider => new GuardedAnafService(
             ActivatorUtilities.CreateInstance<AnafService>(provider), provider.GetRequiredService<ModuleRegistry>()));
         services.AddScoped<ICompanyDataLookup>(provider => new AnafCompanyLookup(provider.GetRequiredService<IAnafService>()));
@@ -34,6 +36,7 @@ public sealed class AnafModule : IModule
     {
         services.AddScoped<IAnafService, UnavailableAnafService>();
         services.AddScoped<IAnafAuthService, UnavailableAnafAuthService>();
+        services.AddScoped<IAnafEFacturaService, UnavailableAnafEFacturaService>();
         services.AddScoped<ICompanyDataLookup, UnavailableCompanyLookup>();
         services.AddScoped<ICompanyDataLookupFactory, UnavailableCompanyLookupFactory>();
     }

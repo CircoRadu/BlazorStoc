@@ -98,6 +98,7 @@ internal static class ServiceRegistration
         services.AddScoped<ISubcategoryTree>(provider => (MariaProductRepository)provider.GetRequiredService<IProductRepository>());
         services.AddScoped<ICatalogSettings, MariaCatalogSettings>();
         services.AddScoped<ICompanySettings, MariaCompanySettings>();
+        services.AddScoped<InvoiceHandoff>();
         services.AddScoped<IAppThemeSettings, MariaAppThemeSettings>();
         services.AddScoped<IThemeResolver, ThemeResolver>();
         services.AddScoped<BrandName>();

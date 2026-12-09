@@ -315,7 +315,7 @@
         if (origin != Origin.New) return null;
         try
         {
-            var input = SupplierInvoiceRules.Validated(new SupplierInvoiceInput { SupplierId = invoiceSupplierId, Number = newNumber, Date = newDate });
+            var input = SupplierInvoiceRules.Validated(new SupplierInvoiceInput { SupplierId = invoiceSupplierId, Number = newNumber, Date = newDate, Source = SupplierInvoiceSources.Manual });
             var invoice = await InvoiceRepository.FindAsync(input.SupplierId!.Value, input.Number, token)
                           ?? await InvoiceRepository.CreateAsync(input, token);
             Model.InvoiceId = invoice.Id;

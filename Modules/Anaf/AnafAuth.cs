@@ -77,6 +77,8 @@ public interface IAnafAuthService
     Task CompleteAsync(string? code, string? state, CancellationToken cancellationToken = default);
     Task RefreshAsync(CancellationToken cancellationToken = default);
     Task DisconnectAsync(string reason, CancellationToken cancellationToken = default);
+    /// <summary>The access token for a call to e-Factura (renewed with the refresh token when it is about to expire) and the environment it belongs to. Never shown on a page.</summary>
+    Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class AnafAuthStore(IConfiguration configuration)
@@ -207,6 +209,22 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
         await SaveTokensAsync(tokens, "Reînnoire token ANAF", AuditActions.RefreshAnafAuth, cancellationToken);
     }
 
+    public async Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAsync(Key, cancellationToken);
+        var file = await ReadAsync(cancellationToken);
+        if (file.Tokens is null) throw new AnafException("Aplicația nu este autentificată în ANAF. Autentifică-te în Setări → ANAF → E-Factura.");
+        if (file.Tokens.AccessExpiresAt <= DateTimeOffset.Now.AddMinutes(1))
+        {
+            if (file.Tokens.ProtectedRefresh.Length == 0) throw new AnafException("Tokenul ANAF a expirat. Autentifică-te din nou în ANAF.");
+            await RefreshAsync(cancellationToken);
+            file = await ReadAsync(cancellationToken);
+            if (file.Tokens is null) throw new AnafException("Aplicația nu este autentificată în ANAF.");
+        }
+        try { return (Protector.Unprotect(file.Tokens.ProtectedAccess), file.Settings.Environment); }
+        catch (CryptographicException) { throw new AnafException("Tokenul salvat nu mai poate fi citit. Autentifică-te din nou în ANAF."); }
+    }
+
     public async Task DisconnectAsync(string reason, CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync(Key, cancellationToken);
@@ -303,6 +321,7 @@ internal sealed class GuardedAnafAuthService(IAnafAuthService inner, BlazorStoc.
     public Task CompleteAsync(string? code, string? state, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.CompleteAsync(code, state, cancellationToken));
     public Task RefreshAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.RefreshAsync(cancellationToken));
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DisconnectAsync(reason, cancellationToken));
+    public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetAccessTokenAsync(cancellationToken));
 }
 
 internal sealed class UnavailableAnafAuthService : IAnafAuthService
@@ -314,4 +333,5 @@ internal sealed class UnavailableAnafAuthService : IAnafAuthService
     public Task CompleteAsync(string? code, string? state, CancellationToken cancellationToken = default) => Out<object>();
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Out<object>();
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => Out<object>();
+    public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => Out<(string, string)>();
 }

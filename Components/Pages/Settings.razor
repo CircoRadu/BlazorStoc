@@ -307,7 +307,7 @@
     private const string BackupTimeSubtab = "backup-time";
     private static readonly (string Id, string Title)[] BackupSubtabs = [(BackupMainSubtab, "Backup și restaurare"), (NasTab, "Backup NAS"), (BackupTimeSubtab, "Verificare oră")];
     private string backupSubtab = BackupMainSubtab;
-    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Nume firmă"), (ThemesTab, "Teme"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
+    private static readonly (string Id, string Title)[] Tabs = [(AnafTab, "Preluare date ANAF"), (ActivityImportTab, "Preluare date ActivityApp"), (ElcomturTab, "Preluare date Elcomtur"), (NotificationsTab, "Șabloane notificări"), (MapTab, "Hartă modul mentenanță"), (InvoicesTab, "Șabloane facturi"), (BackupTab, "Backup"), (JournalTab, "Jurnal activitate"), (BugTab, "Dezvoltare"), (AnnouncementsTab, "Anunțuri"), (CatalogTab, "Catalog"), (CompanyTab, "Date firmă"), (ThemesTab, "Teme"), (ModulesTab, "Module"), (UpdateTab, "Actualizare"), (UsersTab, "Utilizatori"), (AuthTab, "Autentificare"), (DatabaseTab, "Bază de date")];
     // The key that opens each tab (what the user type of the signed-in user allows).
     private static readonly Dictionary<string, string> TabKeys = new()
     {
@@ -367,7 +367,7 @@
         BugTab => "Rapoartele de eroare și propunerile de modificări trimise de utilizatori: stare, răspunsuri și export ZIP.",
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
-        CompanyTab => "Numele firmei tipărit pe foile de pontaj.",
+        CompanyTab => "Numele și CUI-ul firmei (foile de pontaj, e-Factura).",
         ThemesTab => "Tema globală a aplicației (mod, paletă de culori și decor); fiecare utilizator o poate suprascrie în setările lui.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",

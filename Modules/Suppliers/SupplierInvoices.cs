@@ -6,13 +6,24 @@ namespace BlazorStoc.Services;
 // the supplier, the number and the date of issue. The same number of the same supplier is recorded once. An entry in stock is tied to an
 // invoice or is free (no invoice): StockMovement.InvoiceId is null for free entries.
 public sealed record SupplierInvoice(int Id, int SupplierId, string SupplierName, string Number, DateOnly Date, string CreatedBy, DateTime CreatedUtc,
-    int MovementCount = 0)
+    int MovementCount = 0, string Source = "", string EFacturaId = "")
 {
     public string Label => $"{Number} din {StockMovementRules.DisplayDate(Date)}";
 }
 
+/// <summary>How an invoice was taken: typed in a stock entry (manual), read from a PDF by Preluare factura (ocr) or read from an XML/ZIP of e-Factura (efactura). Empty for the invoices taken before the source was kept (shown with their own icon).</summary>
+public static class SupplierInvoiceSources
+{
+    public const string Manual = "manual", Ocr = "ocr", EFactura = "efactura";
+    public static string Normalize(string? source) => source is Manual or Ocr or EFactura ? source : "";
+    public static string Name(string? source) => source switch { Manual => "Preluată manual", Ocr => "Preluată prin OCR (PDF)", EFactura => "Preluată din e-Factura (XML)", _ => "Preluată anterior modificării bazei de date (sursa nu a fost păstrată)" };
+}
+
 public sealed class SupplierInvoiceInput
 {
+    public string Source { get; set; } = "";
+    /// <summary>The e-Factura message the invoice is taken from (digits), empty otherwise.</summary>
+    public string EFacturaId { get; set; } = "";
     public int? SupplierId { get; set; }
     public string Number { get; set; } = "";
     public DateOnly? Date { get; set; }
@@ -37,8 +48,30 @@ public interface ISupplierInvoiceRepository
     // Administrator only. Changes the number, the date and/or the supplier of the invoice (each kind is its own event in the journal);
     // throws when the invoice was changed or deleted meanwhile, or when the supplier already has that number.
     Task<SupplierInvoice> UpdateAsync(SupplierInvoice original, SupplierInvoiceInput input, string reason, CancellationToken cancellationToken = default);
+    // Ties the invoice to an e-Factura message (the user confirmed it is the same invoice, or a part of it is taken from it); journaled as its own action.
+    Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default);
     // Administrator only. An invoice with entries in stock cannot be deleted.
     Task DeleteAsync(SupplierInvoice original, string reason, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Is a taken invoice the same as an e-Factura invoice? e-Factura writes the series and the number together (ATU123); the user may have typed only the number (123).
+/// The digits must be the same, in the same order, with no digit more or less (ATU1234 is not 123, ATU0123 is not 123); the stored number has digits, and its letters, when it has some, are found in the letters of the e-Factura number.</summary>
+public static class EFacturaNumberMatch
+{
+    private static string Digits(string? value) => new((value ?? "").Where(char.IsAsciiDigit).ToArray());
+    private static string Letters(string? value) => new((value ?? "").Where(char.IsLetter).Select(char.ToUpperInvariant).ToArray());
+
+    public static bool Matches(string? stored, string? efactura)
+    {
+        var digits = Digits(stored);
+        if (digits.Length == 0 || digits != Digits(efactura)) return false;
+        var letters = Letters(stored);
+        return letters.Length == 0 || Letters(efactura).Contains(letters, StringComparison.Ordinal);
+    }
+
+    /// <summary>The invoices of the supplier the number matches (any of them, newest first as given).</summary>
+    public static IReadOnlyList<SupplierInvoice> Candidates(IEnumerable<SupplierInvoice> invoices, int supplierId, string? efacturaNumber) =>
+        [.. invoices.Where(item => item.SupplierId == supplierId && Matches(item.Number, efacturaNumber))];
 }
 
 public static class SupplierInvoiceSearch
@@ -109,7 +142,7 @@ public static class SupplierInvoiceRules
         if (input.Date is not { } date || date < StockMovementRules.EarliestDate) errors.Add(DateRequiredMessage);
         else if (date > (today ?? StockMovementRules.Today)) errors.Add("Data emiterii facturii nu poate fi în viitor.");
         if (errors.Count > 0) throw new SupplierInvoiceOperationException(string.Join(" ", errors));
-        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date };
+        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date, Source = SupplierInvoiceSources.Normalize(input.Source), EFacturaId = input.EFacturaId.All(char.IsAsciiDigit) && input.EFacturaId.Length <= 24 ? input.EFacturaId : "" };
     }
 
     public const string StaleMessage = "Factura a fost modificată sau ștearsă între timp. Actualizează lista și reia operația.";

@@ -98,6 +98,18 @@ public static partial class MariaExtendedChecks
             await Rejects<SupplierOperationException>(() => suppliers.AddAliasAsync(supplier, $"denumire comerciala {suffix} s.r.l."), "The same alias (legal form, dots and case aside) is refused");
 
             // The recognition log: the invoice, what was proposed and chosen, the changed template, the summary and the CSV.
+            var viaXml = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-X-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.EFactura });
+            var viaPdf = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-P-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.Ocr });
+            var viaOther = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-O-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = "altceva" });
+            var allInvoices = await invoices.GetAllAsync();
+            Check(allInvoices.First(item => item.Id == viaXml.Id).Source == "efactura" && allInvoices.First(item => item.Id == viaPdf.Id).Source == "ocr" && allInvoices.First(item => item.Id == viaOther.Id).Source == ""
+                  && (await invoices.FindAsync(supplier.Id, $"SRC-X-{suffix}"))!.Source == "efactura", "A taken invoice keeps how it was taken (e-Factura, OCR, manual); an unknown value is stored as unknown");
+            var viaMessage = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-M-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.EFactura, EFacturaId = "123456789" });
+            await invoices.LinkEFacturaAsync(viaPdf, "987654321", "Aceeași factură: preluată");
+            var afterLink = await invoices.GetAllAsync();
+            Check(afterLink.First(item => item.Id == viaMessage.Id).EFacturaId == "123456789" && afterLink.First(item => item.Id == viaPdf.Id).EFacturaId == "987654321" && afterLink.First(item => item.Id == viaXml.Id).EFacturaId == "", "An invoice keeps the e-Factura message it is tied to (taken from it, or confirmed later) and the others stay untied");
+            await Rejects<SupplierInvoiceOperationException>(() => invoices.LinkEFacturaAsync(viaPdf, "12ab", "x"), "A tie to an e-Factura message needs a numeric id");
+            foreach (var created in new[] { viaXml, viaPdf, viaOther, viaMessage }) await invoices.DeleteAsync(created, "test");
             invoice = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"REC-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now) });
             await log.RecordAsync(new SupplierRecognitionEntry(invoice.Id, SupplierMatchMethod.Similar, "low", $"=Nume Citit {suffix}", cui, null, supplier.Id, TemplateChanged: true));
             var summary = await log.SummaryAsync();

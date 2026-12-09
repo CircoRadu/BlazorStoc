@@ -80,7 +80,8 @@ data = await new DemoProductRepository().GetProductsAsync();
             ["appintegrity"] = () => AppIntegrityChecks.RunAsync(Check),
             ["releaseintegrity"] = () => ReleaseIntegrityChecks.RunAsync(Check),
             ["display"] = () => { DisplayChecks.Run(Check); return Task.CompletedTask; },
-            ["themes"] = () => { ThemeChecks.Run(Check); return Task.CompletedTask; }
+            ["themes"] = () => { ThemeChecks.Run(Check); return Task.CompletedTask; },
+            ["efactura"] = () => EFacturaChecks.RunAsync(Check)
         };
         var selectedGroups = (Environment.GetEnvironmentVariable("CHECKS_ONLY") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         if (Environment.GetEnvironmentVariable("INVOICE_CHECKS_ONLY") == "1") selectedGroups.Add("invoices");

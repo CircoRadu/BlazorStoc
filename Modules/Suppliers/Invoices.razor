@@ -64,11 +64,12 @@ else
     else
     {
         <Paged Items="Filtered" Id="supplier-invoices-size" Context="pageRows" Sorts="Sorts">
-        <div class="table-scroll"><table><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date">DATA EMITERII</SortTh><SortTh Key="entries" Class="number">INTRĂRI ÎN STOC</SortTh><SortTh Key="by">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        <div class="table-scroll"><table><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="source">SURSĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date">DATA EMITERII</SortTh><SortTh Key="entries" Class="number">INTRĂRI ÎN STOC</SortTh><SortTh Key="by">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var invoice in pageRows)
         {
             <tr @key="invoice.Id">
                 <td><button type="button" class="category-table-link link-like" title="Arată produsele preluate din factură" @onclick="() => OpenAsync(invoice)"><strong>@invoice.Number</strong></button></td>
+                <td><span class="source-icon @(string.IsNullOrEmpty(invoice.Source) ? "unknown" : invoice.Source)" role="img" aria-label="@SupplierInvoiceSources.Name(invoice.Source)" title="@SupplierInvoiceSources.Name(invoice.Source)"></span></td>
                 <td><a class="category-table-link" href="@SupplierNavigation.SupplierUrl(invoice.SupplierId)">@invoice.SupplierName</a></td>
                 <td>@StockMovementRules.DisplayDate(invoice.Date)</td>
                 <td class="number">@invoice.MovementCount</td>
@@ -214,7 +215,7 @@ else
         finally { deleteBusy = false; }
     }
 
-    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
+    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["source"] = item => item.Source, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
     private List<SupplierInvoice> Filtered => SupplierInvoiceSearch.Filter(invoices, query, supplierId, fromDate, toDate, withoutEntries).ToList();
 
     protected override async Task OnInitializedAsync()

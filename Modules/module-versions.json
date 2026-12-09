@@ -182,8 +182,8 @@
                                                        ]
                                        },
                     "Anaf":  {
-                                 "version":  "1.1.1",
-                                 "hash":  "e9fcccef240980ffe5a172483d391a6ca15845d9375286b1c37f11ca424f49c6",
+                                 "version":  "1.4.5",
+                                 "hash":  "7f5542a5666eddf2bba68eff3520d26bb8427b8133c3742ebc641f8e9c33fba4",
                                  "history":  [
                                                  {
                                                      "version":  "1.0.0",
@@ -204,6 +204,86 @@
                                                      "version":  "1.1.1",
                                                      "date":  "16.11.2026",
                                                      "note":  "Registrul de versiuni resincronizat (sursele modulului neschimbate fata de 0.5.87)"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.0",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Lista facturilor din e-Factura (ultimele zile) si descarcarea unui mesaj, cu tokenul ANAF (Setari -\u003e ANAF -\u003e E-Factura, sectiunea 3)"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.1",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Tabel e-Factura paginat si ordonabil, CSV si descarcare ZIP; antet Authorization standard"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.2",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: adresa api.anaf.ro (poarta OAuth; webserviceapl.anaf.ro refuza conexiunea TLS)"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.3",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: nume emitent citit din factura, fara coloana CUI beneficiar, implicit 2 zile"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.4",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: coloana Valoare totala (si moneda) citita din factura"
+                                                 },
+                                                 {
+                                                     "version":  "1.2.5",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: valoarea totala = total cu TVA (nu suma de plata)"
+                                                 },
+                                                 {
+                                                     "version":  "1.3.0",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Facturile din e-Factura se preiau cu un clic in Preluare factura (sablon de emitent, definit intr-o fereastra daca lipseste); CUI firma din Setari -\u003e Date firma"
+                                                 },
+                                                 {
+                                                     "version":  "1.3.1",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Fereastra de sablon cu ajutor"
+                                                 },
+                                                 {
+                                                     "version":  "1.3.2",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Lista e-Factura citita se pastreaza pe server si reapare la intoarcerea pe pagina"
+                                                 },
+                                                 {
+                                                     "version":  "1.3.3",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Corectie using pentru lista pastrata"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.0",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.1",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "Ordonare dupa starea de preluare"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.2",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: ANAF permite 10 descarcari pe zi per mesaj; ZIP-urile si cele citite din ele se pastreaza (memorie + lista salvata)"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.3",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "ZIP-ul mesajului e-Factura se pastreaza pe disc dupa prima descarcare (limita ANAF de 10 descarcari/zi/mesaj)"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.4",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: descarcari minime (doar facturi, cate o data pe disc, max 30 noi pe lista, refuzurile nu se repeta in aceeasi zi, oprire la limita ANAF)"
+                                                 },
+                                                 {
+                                                     "version":  "1.4.5",
+                                                     "date":  "09.12.2026",
+                                                     "note":  "e-Factura: buget de apeluri catre ANAF (lista: 5 min pauza si max 200/zi, descarcare: prag intern 5/zi per mesaj, oprire la depasirea limitei), salvat pe disc"
                                                  }
                                              ]
                              },
@@ -280,8 +360,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.2.1",
-                                     "hash":  "428de634f5f9aa7bc5c674cffe0d66d249397e7b37f357d145842efafeb0bac3",
+                                     "version":  "1.5.0",
+                                     "hash":  "75720294ff03fdabb7365ae2811c45bde44112da409aea78aa6dad2f6d6264dc",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -332,12 +412,27 @@
                                                          "version":  "1.2.1",
                                                          "date":  "18.11.2026",
                                                          "note":  "Progres de citire a PDF-ului (IProgress) in cititorul si serviciul de analiza al facturilor"
+                                                     },
+                                                     {
+                                                         "version":  "1.3.0",
+                                                         "date":  "09.12.2026",
+                                                         "note":  "Facturile din e-Factura se preiau cu un clic in Preluare factura (sablon de emitent, definit intr-o fereastra daca lipseste); CUI firma din Setari -\u003e Date firma"
+                                                     },
+                                                     {
+                                                         "version":  "1.4.0",
+                                                         "date":  "09.12.2026",
+                                                         "note":  "Facturile preluate pastreaza sursa preluarii (manual, OCR, e-Factura), cu pictograma in lista Facturi"
+                                                     },
+                                                     {
+                                                         "version":  "1.5.0",
+                                                         "date":  "09.12.2026",
+                                                         "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
                                                      }
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.10.8",
-                                    "hash":  "5ba2daa3f657453daed5c85f7adf378a9db253c44fff534d9e4e2ce8adcd4227",
+                                    "version":  "1.11.0",
+                                    "hash":  "1207eaae3c173f891a64e2d39f3d82a0680daa8d44848901f50e933cd120eb5c",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -653,6 +748,16 @@
                                                         "version":  "1.10.8",
                                                         "date":  "09.12.2026",
                                                         "note":  "Filtrul de actiuni din jurnal include noua actiune Modificare tema globala (Setari -\u003e Teme)"
+                                                    },
+                                                    {
+                                                        "version":  "1.10.9",
+                                                        "date":  "09.12.2026",
+                                                        "note":  "Filtru pentru actiunea Modificare CUI firma"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.0",
+                                                        "date":  "09.12.2026",
+                                                        "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
                                                     }
                                                 ]
                                 },
@@ -1104,8 +1209,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.0.3",
-                                      "hash":  "4d46325bbf9fe8014464b004f7f8860a110b0be68c8ec27ef286c0ed4c5d9b77",
+                                      "version":  "1.2.0",
+                                      "hash":  "13147cf0201bbbb7ed0243d6ec921ac3dd56a63dc361162ac93bc9fc9067e862",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1126,6 +1231,21 @@
                                                           "version":  "1.0.3",
                                                           "date":  "11.11.2026",
                                                           "note":  "Listele se ordoneaza din antet si retin ordonarea in sesiune (BUG-0018)"
+                                                      },
+                                                      {
+                                                          "version":  "1.1.0",
+                                                          "date":  "09.12.2026",
+                                                          "note":  "Facturile preluate pastreaza sursa preluarii (manual, OCR, e-Factura), cu pictograma in lista Facturi"
+                                                      },
+                                                      {
+                                                          "version":  "1.1.1",
+                                                          "date":  "09.12.2026",
+                                                          "note":  "Facturile preluate inainte de pastrarea sursei au pictograma proprie (preluata anterior modificarii bazei de date)"
+                                                      },
+                                                      {
+                                                          "version":  "1.2.0",
+                                                          "date":  "09.12.2026",
+                                                          "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
                                                       }
                                                   ]
                                   },

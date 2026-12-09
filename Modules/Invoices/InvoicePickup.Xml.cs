@@ -16,20 +16,38 @@ public partial class InvoicePickup
     private async Task XmlFileSelectedAsync(IBrowserFile file)
     {
         if (file.Size > InvoiceXmlRules.MaxFileSizeBytes) { error = InvoiceXmlRules.TooLargeMessage; return; }
+        (handoffMessageId, handoffExistingId, handoffForceNew) = ("", null, false);
+        await OpenXmlAsync(file.Name, async () =>
+        {
+            await using var stream = file.OpenReadStream(InvoiceXmlRules.MaxFileSizeBytes, lifetime.Token);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory, lifetime.Token);
+            return memory.ToArray();
+        });
+    }
+
+    // The invoice handed over by Setari -> ANAF -> E-Factura (a click on a listed invoice): opened as if the file had been chosen here.
+    private Task OpenHandedOverAsync(InvoiceHandoffFile file)
+    {
+        (handoffMessageId, handoffExistingId, handoffForceNew) = (file.MessageId, file.ExistingInvoiceId, file.ForceNew);
+        return OpenXmlAsync(file.Name, () => Task.FromResult(file.Content));
+    }
+
+    // What the e-Factura list decided about the invoice (empty for a file chosen here): the message it comes from, the invoice it continues, or that it is a new one.
+    private string handoffMessageId = "";
+    private int? handoffExistingId;
+    private bool handoffForceNew;
+
+    private async Task OpenXmlAsync(string fileName, Func<Task<byte[]>> readContent)
+    {
         busy = true;
         StateHasChanged();
         try
         {
             DiscardSession();
             pick = []; finished = false; finalizeNotice = finalizeError = null; ResetInvoiceHeader();
-            byte[] content;
-            await using (var stream = file.OpenReadStream(InvoiceXmlRules.MaxFileSizeBytes, lifetime.Token))
-            using (var memory = new MemoryStream())
-            {
-                await stream.CopyToAsync(memory, lifetime.Token);
-                content = memory.ToArray();
-            }
-            var (xmlContent, xmlName) = InvoiceXmlReader.Unpack(content, file.Name);
+            var content = await readContent();
+            var (xmlContent, xmlName) = InvoiceXmlReader.Unpack(content, fileName);
             session = await Analysis.OpenXmlAsync(xmlContent, xmlName, lifetime.Token);
             creatingTemplate = false;
             allTemplates = await Templates.GetAllAsync(lifetime.Token);

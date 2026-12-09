@@ -56,7 +56,7 @@ public partial class InvoicePickup
             {
                 try
                 {
-                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate }, lifetime.Token);
+                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate, Source = session?.IsXml == true ? SupplierInvoiceSources.EFactura : SupplierInvoiceSources.Ocr, EFacturaId = handoffMessageId }, lifetime.Token);
                     await RecordRecognitionAsync(createdInvoice.Id);
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }

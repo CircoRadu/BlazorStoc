@@ -2524,3 +2524,19 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .theme-choice:hover:not(:disabled) { border-color: var(--c-9fc9bd); }
 .theme-choice.selected { border-color: var(--c-13796a); box-shadow: 0 0 0 1px var(--c-13796a); background: var(--c-eaf4f0); }
 .theme-choice-note { color: var(--c-748387); font-weight: 500; }
+
+/* Source of a taken invoice (Facturi): manual, OCR (PDF) or e-Factura (XML); an indicator, not an action. */
+.source-icon { display:inline-block; width:22px; height:22px; vertical-align:middle; background:var(--c-4f6b73); -webkit-mask:var(--source-icon-shape) center/contain no-repeat; mask:var(--source-icon-shape) center/contain no-repeat; }
+.source-icon.manual { --source-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E"); }
+.source-icon.ocr { --source-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3'/%3E%3Cpath d='M8 9h8M8 12h8M8 15h5'/%3E%3C/svg%3E"); }
+.source-icon.efactura { --source-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='m10 13-2 2 2 2M14 13l2 2-2 2'/%3E%3C/svg%3E"); }
+.source-icon.unknown { --source-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
+
+/* Is a listed e-Factura invoice already taken (Setari -> ANAF -> E-Factura): yes (tick) or maybe (question mark, to be checked). */
+.taken-icon { display:inline-block; width:22px; height:22px; vertical-align:middle; background:var(--green); -webkit-mask:var(--taken-icon-shape) center/contain no-repeat; mask:var(--taken-icon-shape) center/contain no-repeat; cursor:help; }
+.taken-icon.yes { --taken-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E"); }
+.taken-icon.maybe { --taken-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01'/%3E%3C/svg%3E"); background:var(--c-a63a32); }
+.efc-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; margin-bottom:12px; }
+.efc-facts { display:grid; grid-template-columns:max-content 1fr; gap:6px 14px; margin:0 0 12px; }
+.efc-facts dt { font-weight:600; } .efc-facts dd { margin:0; }
+.efc-diff { color:var(--c-a63a32); font-weight:600; }

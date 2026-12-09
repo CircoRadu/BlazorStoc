@@ -4,9 +4,9 @@
 @inject IAccessControl Access
 @inject ILogger<CompanySettingsPanel> Logger
 @implements IDisposable
-@* Setari -> Firma (administrator only): the name of the firm printed at the top of the timesheets of the module Pontaj (see CompanySettingsRules). *@
+@* Setari -> Date firma (administrator only): the tax id of the firm (used by e-Factura) and the name of the firm printed at the top of the timesheets of the module Pontaj (see CompanySettingsRules). *@
 <section class="catalog" aria-labelledby="company-settings-title">
-    <div class="catalog-heading"><h2 id="company-settings-title">Firmă</h2><HelpButton Topic="setari-firma" About="Setările firmei" /></div>
+    <div class="catalog-heading"><h2 id="company-settings-title">Date firmă</h2><HelpButton Topic="setari-firma" About="Datele firmei" /></div>
     <div class="catalog-body">
         @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă</h3></div> }
         else
@@ -18,6 +18,9 @@
                 <label>Numele firmei
                     <input id="company-name" type="text" maxlength="@CompanySettingsRules.MaximumLength" @bind="name" @bind:event="oninput" disabled="@(busy || !isAdmin)" />
                     <small>Cel mult @CompanySettingsRules.MaximumLength de caractere. Cât timp nu salvezi un nume, foile folosesc „@CompanySettingsRules.DefaultName”.</small></label>
+                <label>CUI firmă (fără RO)
+                    <input id="company-cui" type="text" maxlength="14" inputmode="numeric" autocomplete="off" @bind="cui" disabled="@(busy || !isAdmin)" />
+                    <small>Se folosește la listarea facturilor din e-Factura (Setări → ANAF → E-Factura). Lasă gol dacă nu îl folosești.</small></label>
             </div>
             <div class="editor-actions">
                 <button type="button" class="refresh act-confirm" id="company-save" disabled="@(busy || !isAdmin)" @onclick="SaveAsync">@(busy ? "Se salvează…" : "Salvează")</button>
@@ -29,7 +32,7 @@
 
 @code {
     private readonly CancellationTokenSource lifetime = new();
-    private string name = "";
+    private string name = "", cui = "";
     private bool loading = true, busy, isAdmin;
     private string? error, notice;
 
@@ -39,6 +42,7 @@
         {
             isAdmin = await Access.IsAdministratorAsync(lifetime.Token);
             name = await Settings.GetNameAsync(lifetime.Token);
+            cui = await Settings.GetCuiAsync(lifetime.Token);
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception)
@@ -56,9 +60,10 @@
         try
         {
             name = await Settings.SaveNameAsync(name, lifetime.Token);
+            cui = await Settings.SaveCuiAsync(cui, lifetime.Token);
             // The menu is drawn once per navigation (no live connection of its own): the page is loaded again so the brand shows the new name.
             Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
-            notice = $"Numele firmei este acum „{name}”.";
+            notice = $"Datele firmei au fost salvate: „{name}”" + (cui.Length > 0 ? $", CUI {cui}." : ".");
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception) when (exception is ProductOperationException or AccessDeniedException) { error = exception.Message; }

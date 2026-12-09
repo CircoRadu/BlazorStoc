@@ -168,6 +168,7 @@ public static class AuditActions
     // (by the administrator when the setting is switched on or the period shortened, by the system on the daily run).
     public const string EditNotificationSettings = "Modificare setări curățare notificări";
     public const string EditCompanyName = "Modificare nume firmă";
+    public const string EditCompanyCui = "Modificare CUI firmă";
     public const string EditGlobalTheme = "Modificare temă globală";
     public const string PurgeResolvedNotifications = "Curățare notificări rezolvate";
     // Work points: each kind of change is named exactly (an edit that touches only the description or only the coordinates has
@@ -230,6 +231,7 @@ public static class AuditActions
     public const string EditSupplier = "Modificare furnizor";
     public const string RecheckSupplier = "Reverificare furnizor ANAF";
     public const string RecordSupplierInvoice = "Înregistrare factură furnizor";
+    public const string LinkSupplierInvoiceEFactura = "Legare factură de e-Factura";
     public const string EditSupplierInvoiceNumber = "Modificare număr factură";
     public const string EditSupplierInvoiceDate = "Modificare dată factură";
     public const string MoveSupplierInvoice = "Mutare factură la alt furnizor";
@@ -548,7 +550,7 @@ public static class AuditActions
         action is CreateAnnouncement or PublishAnnouncement or EditAnnouncement or ArchiveAnnouncement or RepublishAnnouncement or ConfirmAnnouncementRead or
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
-            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditGlobalTheme
+            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditCompanyCui or EditGlobalTheme
             or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
@@ -557,7 +559,7 @@ public static class AuditActions
             or RecordMaintenance or EditMaintenanceIntervention or RecordOnDemand or EditOnDemandIntervention or ChangeInterventionKind or AddInterventionPhoto
             or EditMapEngine or ResetMapEngine or EditMapGeocoding or CreateMapPinType or EditMapPinType
             or CreateInvoiceTemplate or EditInvoiceTemplate or EditInvoiceTemplateDetails or ActivateInvoiceTemplate or DeactivateInvoiceTemplate or RenameInvoiceTemplateSupplier or LinkInvoiceTemplateSupplier
-            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
+            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or LinkSupplierInvoiceEFactura or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
             or RecordFreeEntry or AttachEntryToInvoice or DetachEntryFromInvoice or DuplicateEntryOnInvoice or RegularizeNegativeStock or ExitOverStock
             or ExitToBeneficiary or ExitToVehicle or GenericSale or StockCorrection or ExitOtherReason or DuplicateExit or VoidExitOperation or ReturnFromBeneficiary or ReturnFromProject
             or ImportOffer or ReviseOffer or LinkOfferLine or AddBeneficiaryAlias

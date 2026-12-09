@@ -25,6 +25,7 @@ internal sealed class GuardedSupplierInvoiceRepository(ISupplierInvoiceRepositor
     public Task<IReadOnlyList<InvoiceEntry>> GetEntriesAsync(int invoiceId, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetEntriesAsync(invoiceId, cancellationToken));
     public Task<SupplierInvoice> CreateAsync(SupplierInvoiceInput input, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.CreateAsync(input, cancellationToken));
     public Task<SupplierInvoice> UpdateAsync(SupplierInvoice original, SupplierInvoiceInput input, string reason, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.UpdateAsync(original, input, reason, cancellationToken));
+    public Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.LinkEFacturaAsync(invoice, messageId, how, cancellationToken));
     public Task DeleteAsync(SupplierInvoice original, string reason, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DeleteAsync(original, reason, cancellationToken));
 }
 
@@ -69,6 +70,7 @@ internal sealed class UnavailableSupplierInvoiceRepository : ISupplierInvoiceRep
     public Task<IReadOnlyList<InvoiceEntry>> GetEntriesAsync(int invoiceId, CancellationToken cancellationToken = default) => Out<IReadOnlyList<InvoiceEntry>>();
     public Task<SupplierInvoice> CreateAsync(SupplierInvoiceInput input, CancellationToken cancellationToken = default) => Out<SupplierInvoice>();
     public Task<SupplierInvoice> UpdateAsync(SupplierInvoice original, SupplierInvoiceInput input, string reason, CancellationToken cancellationToken = default) => Out<SupplierInvoice>();
+    public Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default) => Out<object>();
     public Task DeleteAsync(SupplierInvoice original, string reason, CancellationToken cancellationToken = default) => Out<object>();
 }
 

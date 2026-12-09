@@ -30,6 +30,7 @@ public partial class InvoicePickup
         else if (!await Access.HasAsync("facturi.add")) loadError = "Nu ai dreptul să adaugi facturi, deci nu poți prelua facturi.";
         else canAddSupplier = await Access.HasAsync("furnizori.add");
         loading = false;
+        if (loadError is null && Handoff.Take() is { } handedOver) await OpenHandedOverAsync(handedOver);
     }
 
     private bool canAddSupplier;

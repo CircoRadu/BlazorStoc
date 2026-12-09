@@ -154,6 +154,12 @@ public partial class InvoicePickup
         try
         {
             existingInvoice = await SupplierInvoices.FindAsync(supplierId.Value, invoiceNumber, lifetime.Token);
+            if (session?.IsXml == true && !handoffForceNew && (handoffExistingId is not null || existingInvoice is null))
+            {
+                // e-Factura writes the series and the number together (ATU123): an invoice taken with the number only (123) is the same one. The user's choice in the e-Factura list wins.
+                var ofSupplier = await SupplierInvoices.GetForSupplierAsync(supplierId.Value, lifetime.Token);
+                existingInvoice = handoffExistingId is { } chosenId ? ofSupplier.FirstOrDefault(item => item.Id == chosenId) ?? existingInvoice : EFacturaNumberMatch.Candidates(ofSupplier, supplierId.Value, invoiceNumber).FirstOrDefault();
+            }
             if (existingInvoice is not null)
             {
                 takenEntries = await SupplierInvoices.GetEntriesAsync(existingInvoice.Id, lifetime.Token);

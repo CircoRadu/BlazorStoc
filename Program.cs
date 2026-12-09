@@ -370,6 +370,30 @@ app.MapGet(AnafAuthRules.CallbackPath, async (string? code, string? state, strin
     catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
+// The invoices of e-Factura (Setari -> ANAF -> E-Factura): the list of the messages as a CSV and the download of one message (the ZIP of ANAF). Read only.
+app.MapGet("/api/anaf/efactura/lista.csv", async (string? cif, int? zile, string? filtru, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var days = zile ?? EFacturaRules.DefaultDays;
+        var list = await efactura.ListAsync(cif, days, filtru, token);
+        return Results.File(System.Text.Encoding.UTF8.GetBytes(EFacturaRules.ToCsv(list)), "text/csv; charset=utf-8", $"efactura-{list.Cif}-{days}z-{DateTime.Now:yyyyMMdd}.csv");
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
+app.MapGet("/api/anaf/efactura/{id}", async (string id, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var file = await efactura.DownloadAsync(id, token);
+        return Results.File(file.Content, "application/zip", file.FileName);
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
 app.MapGet("/api/backup/{fileName}",async (string fileName, IBackupDownloadService downloads, CancellationToken token) =>
 {
     try

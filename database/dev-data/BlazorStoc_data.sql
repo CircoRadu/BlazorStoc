@@ -92,6 +92,11 @@ REPLACE INTO `app_metadata` (`key`, `value`) VALUES ('diacritics_normalized','20
 /*!40000 ALTER TABLE `app_metadata` ENABLE KEYS */;
 UNLOCK TABLES;
 
+LOCK TABLES `app_theme_settings` WRITE;
+/*!40000 ALTER TABLE `app_theme_settings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `app_theme_settings` ENABLE KEYS */;
+UNLOCK TABLES;
+
 LOCK TABLES `archive_beneficiaries` WRITE;
 /*!40000 ALTER TABLE `archive_beneficiaries` DISABLE KEYS */;
 REPLACE INTO `archive_beneficiaries` (`archive_id`, `original_id`, `name`, `cui`, `version`) VALUES ('f635276a-7c20-4578-9fcf-5f71296cedce',9,'SPITALUL GENERAL CAI FERATE SIMERIA','4375160',0);
@@ -1187,7 +1192,12 @@ REPLACE INTO `schema_migrations` (`version`, `description`, `checksum`, `origin`
 (110,'Pontaj: un angajat cu mai multe functii (contracte), fiecare cu randul lui in pontaj','7d00e9e33772d10c37dd8dfad50fccf491eda05da94c33cda6cc07f410ddef87','applied','2026-12-08 09:14:51','0.6.46'),
 (111,'Pontaj: telefon, e-mail si data nasterii ale angajatului','4894a1245b2be4fd8f5823b2f5d685a029c5691a1e45aae4637faf4c7c719f50','applied','2026-12-08 09:14:51','0.6.46'),
 (112,'Jurnalul de audit devine doar pentru adaugare (triggere care refuza UPDATE si DELETE pe audit_events)','0e9a023dea12e5d724b8cb079c5b4155e354294e8bd150dc0f180376b477de97','applied','2026-12-08 09:14:51','0.6.46'),
-(113,'Chei de amprentare: numele calculatoarelor de dezvoltare (Setari -> Dezvoltare -> Chei de amprentare)','0301cf75530861b8c2278ed07262fef5f2d2476f2fcd4e966581204c627a2453','applied','2026-12-08 09:14:51','0.6.46');
+(113,'Chei de amprentare: numele calculatoarelor de dezvoltare (Setari -> Dezvoltare -> Chei de amprentare)','0301cf75530861b8c2278ed07262fef5f2d2476f2fcd4e966581204c627a2453','applied','2026-12-08 09:14:51','0.6.46'),
+(114,'Pontaj: ordinea angajatilor din nomenclator aranjata prin drag and drop (PROP-0066)','ea1d3a72bc8b43f5bf11211b66615dfed449ae9377f7a115b87a1f803a2e06a3','applied','2026-12-09 12:17:21','0.6.53'),
+(115,'Setari -> Teme: tema globala a aplicatiei (mod, paleta, decor)','c51279253b5de497378626c32fb2753306a08d1075ee9225c7cb8946a7bac89d','applied','2026-12-09 12:17:21','0.6.53'),
+(116,'Setari -> Date firma: CUI-ul firmei (folosit la listarea facturilor din e-Factura)','cf81d7964de76dee5472f8416b7bcd827aab23004d0ecc86bec7679da977e117','applied','2026-12-09 12:33:27','0.6.53'),
+(117,'Facturi preluate: sursa preluarii (manual, OCR sau e-Factura)','540bd889054b1063af18e239cd763455dbdbca58afebb354ee81914c5e98c5dc','applied','2026-12-09 13:05:39','0.6.53'),
+(118,'Facturi preluate: legatura cu mesajul din e-Factura','e9a3b194590b88b2c5793af6628f1fb01f39a2d7c397c5dd58f67c3d2689dc04','applied','2026-12-09 13:40:38','0.6.53');
 /*!40000 ALTER TABLE `schema_migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1873,6 +1883,11 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'oferte.export'),
 (1,'oferte.sabloane'),
 (1,'oferte.view'),
+(1,'pontaj.add'),
+(1,'pontaj.delete'),
+(1,'pontaj.edit'),
+(1,'pontaj.export'),
+(1,'pontaj.view'),
 (1,'preluare-factura.add'),
 (1,'preluare-factura.view'),
 (1,'produse.add'),
@@ -1905,8 +1920,6 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'setari-import-elcomtur.edit'),
 (1,'setari-import-elcomtur.run'),
 (1,'setari-import-elcomtur.view'),
-(1,'setari-import-espstoc.run'),
-(1,'setari-import-espstoc.view'),
 (1,'setari-jurnal.edit'),
 (1,'setari-jurnal.view'),
 (1,'setari-module.retry'),
@@ -1917,6 +1930,9 @@ REPLACE INTO `user_type_permissions` (`user_type_id`, `permission_key`) VALUES (
 (1,'setari-propuneri.edit'),
 (1,'setari-propuneri.export'),
 (1,'setari-propuneri.view'),
+(1,'setari-server-pachete.edit'),
+(1,'setari-server-pachete.run'),
+(1,'setari-server-pachete.view'),
 (1,'stoc.iesire'),
 (1,'stoc.intrare'),
 (1,'stoc.minim'),
@@ -2044,7 +2060,8 @@ REPLACE INTO `web_users` (`id`, `username`, `normalized_username`, `display_name
 (3,'claude.dev','CLAUDE.DEV','Claude dezvoltare','AQAAAAIAAYagAAAAEESqUBAG36THU/WhsRqsC2ZMgMkUTkFdG1AbUShu6Vk2UABSSi96auup9Sf/uUweyg==','Administrator',1,2,1,0,0),
 (7,'claude.verify','CLAUDE.VERIFY','Claude verificare','AQAAAAIAAYagAAAAEIwF4lti6C2RmRKOy2H6rd9S14K3N/+XjdMA/8c3x+7f6U5sqa1tPd0uf6DY5Is+aw==','Administrator',1,1,1,0,0),
 (8,'claude.verify2','CLAUDE.VERIFY2','Claude verify','AQAAAAIAAYagAAAAELsktnazecWGOD6Zv8I/nC8zqni1ZGspKs2EfXTscEFtjpqw9yk/O6Re58U6X+6fBg==','Administrator',1,1,1,0,0),
-(9,'claude.preview','CLAUDE.PREVIEW','Claude Preview','AQAAAAIAAYagAAAAELkdqgUTIlw6Rw/BgwceO5GhpQ4pmzcX73GprrcP4hRVc6/g4LN3Nx3q19K4Jb5w7g==','Administrator',1,2,1,0,1);
+(9,'claude.preview','CLAUDE.PREVIEW','Claude Preview','AQAAAAIAAYagAAAAELkdqgUTIlw6Rw/BgwceO5GhpQ4pmzcX73GprrcP4hRVc6/g4LN3Nx3q19K4Jb5w7g==','Administrator',1,2,1,0,1),
+(10,'radu','RADU','Radu','AQAAAAIAAYagAAAAEFsarFCOTrmhGi2C9YE7FHcHBIwfCoBF5B9DsLZHR7c9kPUyTFlw4aoluxBRUtwwZg==','Utilizator',1,0,2,1,0);
 /*!40000 ALTER TABLE `web_users` ENABLE KEYS */;
 UNLOCK TABLES;
 

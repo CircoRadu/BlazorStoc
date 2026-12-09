@@ -52,7 +52,6 @@ Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea
 - Autentifică-te în ANAF | buton | Te duce pe pagina de autentificare ANAF (cu certificatul calificat din browser); după autentificare ANAF te aduce înapoi pe pagină, cu starea și data expirării tokenului. Pornește doar după salvarea setărilor. | img: e-factura | sel: #anaf-auth-begin
 - Reînnoiește tokenul | buton | Obține un token nou cu tokenul de reînnoire salvat, fără o nouă autentificare. | img: e-factura | sel: #anaf-auth-refresh
 - Deconectează | buton | Șterge tokenul de pe server, după confirmare și cu motiv obligatoriu; setările aplicației rămân. | img: e-factura | sel: #anaf-auth-disconnect
-
 ## Flux: Cum verific că ANAF funcționează
 1. Deschide secțiunea și apasă butonul de testare.
 2. Citește valorile interpretate pe fiecare câmp.
@@ -68,3 +67,10 @@ Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea
 3. Apasă „Autentifică-te în ANAF”, autentifică-te cu certificatul calificat pe pagina ANAF și revii în aplicație.
 4. Verifică insigna „Autentificat” și data expirării; înainte de expirare apasă „Reînnoiește tokenul”.
 Nota: Fiecare operație (modificarea setărilor, autentificarea, reînnoirea, deconectarea) se înscrie în Jurnalul de activitate cu denumirea ei.
+
+## Flux: Cum descarc lista facturilor primite din ultimele zile
+1. Autentifică aplicația în ANAF (insigna „Autentificat”).
+2. La „3. Facturi din e-Factura” scrie CUI-ul firmei, alege numărul de zile și tipul „Facturi primite”.
+3. Apasă „Încarcă lista”; mesajele apar în tabel.
+4. Apasă „Descarcă lista (CSV)” pentru fișierul listei sau iconița de pe un rând pentru arhiva ZIP a facturii.
+Nota: Certificatul cu care te-ai autentificat trebuie să aibă drepturi pentru firma aleasă; altfel ANAF refuză cererea.

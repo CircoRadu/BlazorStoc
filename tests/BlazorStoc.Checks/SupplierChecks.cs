@@ -663,6 +663,7 @@ internal static class SupplierTestServices
     // By default the register holds the supplier of the generated test invoices (CUI 12345678).
     public static IServiceCollection AddSupplierFakes(this IServiceCollection services, MemorySupplierRepository? suppliers = null, MemorySupplierInvoiceRepository? invoices = null)
     {
+        services.AddScoped<InvoiceHandoff>();
         if (suppliers is null)
         {
             suppliers = new MemorySupplierRepository();
@@ -741,6 +742,13 @@ internal sealed class MemorySupplierInvoiceRepository(MemorySupplierRepository s
         var updated = current with { SupplierId = supplier.Id, SupplierName = supplier.Name, Number = value.Number, Date = value.Date!.Value };
         Items[Items.IndexOf(current)] = updated;
         return Task.FromResult(updated);
+    }
+
+    public Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default)
+    {
+        var index = Items.FindIndex(item => item.Id == invoice.Id);
+        if (index >= 0) Items[index] = Items[index] with { EFacturaId = messageId };
+        return Task.CompletedTask;
     }
 
     public Task DeleteAsync(SupplierInvoice original, string reason, CancellationToken cancellationToken = default)
