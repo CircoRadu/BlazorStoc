@@ -59,13 +59,13 @@
                 <ChildContent>
                     <AuthorizeView Policy="perm:stoc.view"><Authorized><a class="@(onStockPage ? "active" : "")" href="/produse"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.stoc")</span> Stoc</a></Authorized></AuthorizeView>
                     @if (Modules.IsAvailable(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)) {
-                    <AuthorizeView Policy="perm:preluare-factura.view"><Authorized><NavLink href="/produse/preluare-factura" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.preluare-factura")</span> Preluare factură</NavLink></Authorized></AuthorizeView>
+                    <AuthorizeView Policy="perm:preluare-factura.view"><Authorized><NavLink href="/produse/preluare-factura" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.preluare-factura")</span> Preluare factură<TestBadge ModuleId="@(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)" /></NavLink></Authorized></AuthorizeView>
                     }
                     @if (Modules.IsAvailable(BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId)) {
-                    <AuthorizeView Policy="perm:efactura.view"><Authorized><NavLink href="/produse/preluare-efactura" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.preluare-efactura")</span> Preluare <span style="white-space:nowrap">RO-eFactura</span></NavLink></Authorized></AuthorizeView>
+                    <AuthorizeView Policy="perm:efactura.view"><Authorized><NavLink href="/produse/preluare-efactura" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.preluare-efactura")</span> Preluare <span style="white-space:nowrap">RO-eFactura</span><TestBadge ModuleId="@(BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId)" /></NavLink></Authorized></AuthorizeView>
                     }
                     <AuthorizeView Policy="perm:iesire-multipla.view"><Authorized><NavLink href="/iesiri/multipla" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.iesire-multipla")</span> Ieșire multiplă</NavLink></Authorized></AuthorizeView>
-                    @if (Modules.IsAvailable(BlazorStoc.Modules.ProjectReports.ProjectReportsModule.ModuleId)) { <AuthorizeView Policy="perm:export-consum.view"><Authorized><NavLink href="/consum" Match="NavLinkMatch.All"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.export-consum")</span> Export consum</NavLink></Authorized></AuthorizeView> }
+                    @if (Modules.IsAvailable(BlazorStoc.Modules.ProjectReports.ProjectReportsModule.ModuleId)) { <AuthorizeView Policy="perm:export-consum.view"><Authorized><NavLink href="/consum" Match="NavLinkMatch.All"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.export-consum")</span> Export consum<TestBadge ModuleId="@(BlazorStoc.Modules.ProjectReports.ProjectReportsModule.ModuleId)" /></NavLink></Authorized></AuthorizeView> }
                     <AuthorizeView Policy="perm:stoc.view"><Authorized><NavLink href="/consum/bon" Match="NavLinkMatch.All"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("produse.bon-consum")</span> Generează bon de consum</NavLink></Authorized></AuthorizeView>
                 </ChildContent>
             </CollapsibleSection></Authorized></AuthorizeView>
@@ -77,7 +77,7 @@
                                 ToggleClass="@($"nav-item administration-parent {(inventorySection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
                                 Expanded="@inventoryExpanded" OpenHref="@SectionPages.HrefOf("inventar")" CloseHref="@SectionPages.HrefOf("inventar")">
-                <Header><span>▥</span> Inventar</Header>
+                <Header><span>▥</span> Inventar <TestBadge ModuleId="@(BlazorStoc.Modules.Inventory.InventoryModule.ModuleId)" /></Header>
                 <ChildContent>
                     <AuthorizeView Policy="perm:inventar.view"><Authorized><NavLink href="/inventar" Match="NavLinkMatch.All"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("inventar.situatie")</span> Generare situație inventar</NavLink></Authorized></AuthorizeView>
                     <AuthorizeView Policy="perm:inventar-preluare.view"><Authorized><NavLink href="/inventar/preluare" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("inventar.preluare")</span> Preluare inventar</NavLink></Authorized></AuthorizeView>
@@ -93,7 +93,7 @@
                                 ToggleClass="@($"nav-item administration-parent {(pontajSection ? "active" : "")}")"
                                 ContentClass="administration-submenu"
                                 Expanded="@pontajExpanded" OpenHref="@SectionPages.HrefOf("pontaj")" CloseHref="@SectionPages.HrefOf("pontaj")">
-                <Header><span>◷</span> Pontaj @if (Modules.IsTestView(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)) { <span class="test-badge" title="Modul în test view: vizibil doar dezvoltatorilor">TEST</span> }</Header>
+                <Header><span>◷</span> Pontaj <TestBadge ModuleId="@(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)" /></Header>
                 <ChildContent>
                     <NavLink href="/pontaj" Match="NavLinkMatch.All">Pontaj lunar</NavLink>
                     <NavLink href="/pontaj/solduri" Match="NavLinkMatch.Prefix">Sold angajat</NavLink>
@@ -115,12 +115,12 @@
                     <AuthorizeView Policy="perm:stoc.view"><Authorized><NavLink href="/bonuri-consum" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.bonuri-consum")</span> Bonuri de consum</NavLink></Authorized></AuthorizeView>
                     @if (Modules.IsAvailable(BlazorStoc.Modules.Suppliers.SuppliersModule.ModuleId))
                     {
-                        <AuthorizeView Policy="perm:furnizori.view"><Authorized><NavLink href="/furnizori" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.furnizori")</span> Furnizori</NavLink></Authorized></AuthorizeView>
-                        <AuthorizeView Policy="perm:facturi.view"><Authorized><NavLink href="/facturi" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.facturi")</span> Facturi</NavLink></Authorized></AuthorizeView>
+                        <AuthorizeView Policy="perm:furnizori.view"><Authorized><NavLink href="/furnizori" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.furnizori")</span> Furnizori<TestBadge ModuleId="@(BlazorStoc.Modules.Suppliers.SuppliersModule.ModuleId)" /></NavLink></Authorized></AuthorizeView>
+                        <AuthorizeView Policy="perm:facturi.view"><Authorized><NavLink href="/facturi" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.facturi")</span> Facturi<TestBadge ModuleId="@(BlazorStoc.Modules.Suppliers.SuppliersModule.ModuleId)" /></NavLink></Authorized></AuthorizeView>
                     }
-                    @if (Modules.IsAvailable(BlazorStoc.Modules.Vehicles.VehiclesModule.ModuleId)) { <AuthorizeView Policy="perm:vehicule.view"><Authorized><NavLink href="/vehicule" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.vehicule")</span> Vehicule</NavLink></Authorized></AuthorizeView> }
-                    @if (Modules.IsAvailable(BlazorStoc.Modules.Tasks.TasksModule.ModuleId)) { <AuthorizeView Policy="perm:taskuri.view"><Authorized><NavLink href="/taskuri/adauga" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.taskuri")</span> Taskuri utilizator</NavLink></Authorized></AuthorizeView> }
-                    @if (Modules.IsAvailable(BlazorStoc.Modules.Elcomtur.ElcomturModule.ModuleId)) { <AuthorizeView Policy="perm:elcomtur.import"><Authorized><NavLink href="/preluare-elcomtur" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.elcomtur")</span> Preluare Elcomtur</NavLink></Authorized></AuthorizeView> }
+                    @if (Modules.IsAvailable(BlazorStoc.Modules.Vehicles.VehiclesModule.ModuleId)) { <AuthorizeView Policy="perm:vehicule.view"><Authorized><NavLink href="/vehicule" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.vehicule")</span> Vehicule<TestBadge ModuleId="@(BlazorStoc.Modules.Vehicles.VehiclesModule.ModuleId)" /></NavLink></Authorized></AuthorizeView> }
+                    @if (Modules.IsAvailable(BlazorStoc.Modules.Tasks.TasksModule.ModuleId)) { <AuthorizeView Policy="perm:taskuri.view"><Authorized><NavLink href="/taskuri/adauga" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.taskuri")</span> Taskuri utilizator<TestBadge ModuleId="@(BlazorStoc.Modules.Tasks.TasksModule.ModuleId)" /></NavLink></Authorized></AuthorizeView> }
+                    @if (Modules.IsAvailable(BlazorStoc.Modules.Elcomtur.ElcomturModule.ModuleId)) { <AuthorizeView Policy="perm:elcomtur.import"><Authorized><NavLink href="/preluare-elcomtur" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.elcomtur")</span> Preluare Elcomtur<TestBadge ModuleId="@(BlazorStoc.Modules.Elcomtur.ElcomturModule.ModuleId)" /></NavLink></Authorized></AuthorizeView> }
                     <AuthorizeView Policy="perm:nomenclator.view"><Authorized><NavLink href="/nomenclator" Match="NavLinkMatch.Prefix"><span class="nav-child-icon" aria-hidden="true">@MenuCatalog.IconOf("administrare.nomenclator")</span> Nomenclator</NavLink></Authorized></AuthorizeView>
                 </ChildContent>
             </CollapsibleSection></Authorized></AuthorizeView>
@@ -130,9 +130,9 @@
             }
             @if (Modules.IsAvailable(BlazorStoc.Modules.Notifications.NotificationsModule.ModuleId))
             {
-            <AuthorizeView Policy="perm:notificari.view"><Authorized><NavLink class="@($"nav-item{(alertCount > 0 ? " nav-alert" : "")}")" href="/notificari" Match="NavLinkMatch.Prefix" data-notification-nav><span>✉</span> Notificări <span class="nav-triangle" data-notification-triangle role="img" aria-label="Notificări noi" hidden="@(alertCount <= 0)">⚠</span><span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView>
+            <AuthorizeView Policy="perm:notificari.view"><Authorized><NavLink class="@($"nav-item{(alertCount > 0 ? " nav-alert" : "")}")" href="/notificari" Match="NavLinkMatch.Prefix" data-notification-nav><span>✉</span> Notificări <span class="nav-triangle" data-notification-triangle role="img" aria-label="Notificări noi" hidden="@(alertCount <= 0)">⚠</span><span class="nav-arrow">→</span><TestBadge ModuleId="@(BlazorStoc.Modules.Notifications.NotificationsModule.ModuleId)" /></NavLink></Authorized></AuthorizeView>
             }
-            @if (Modules.IsAvailable(BlazorStoc.Modules.Journal.JournalModule.ModuleId)) { <AuthorizeView Policy="perm:jurnal.view"><Authorized><NavLink class="nav-item" href="/jurnal" Match="NavLinkMatch.Prefix"><span>≡</span> Jurnal activitate <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView> }
+            @if (Modules.IsAvailable(BlazorStoc.Modules.Journal.JournalModule.ModuleId)) { <AuthorizeView Policy="perm:jurnal.view"><Authorized><NavLink class="nav-item" href="/jurnal" Match="NavLinkMatch.Prefix"><span>≡</span> Jurnal activitate <span class="nav-arrow">→</span><TestBadge ModuleId="@(BlazorStoc.Modules.Journal.JournalModule.ModuleId)" /></NavLink></Authorized></AuthorizeView> }
             <AuthorizeView Policy="perm:setari-facturi.view|setari-anaf.view|setari-notificari.view|setari-harta.view|setari-backup.view|setari-module.view|setari-jurnal.view|setari-bug-raport.view|setari-actualizare.view|setari-import-activityapp.view|setari-import-elcomtur.view|utilizatori.view|tipuri-utilizatori.view"><Authorized><NavLink class="nav-item" href="/setari" Match="NavLinkMatch.Prefix"><span>☰</span> Setări <span class="nav-arrow">→</span></NavLink></Authorized></AuthorizeView><a class="nav-item" href="#ajutor" id="nav-help" data-help-index aria-haspopup="dialog"><span>?</span> Ajutor <span class="nav-arrow">→</span></a>
         }
         @* The decor (Setari -> Teme): Santa, the tree and the gift come out from behind the top edge of the block below; drawn only while <html data-decor> is set (wwwroot/tema-decor.js). *@

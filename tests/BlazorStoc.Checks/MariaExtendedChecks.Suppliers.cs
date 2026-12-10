@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 using BlazorStoc.Services;
+using BlazorStoc.Modules.Invoices;
 
 namespace BlazorStoc.Checks;
 
@@ -61,6 +62,13 @@ public static partial class MariaExtendedChecks
                 "The database journal reports the deletion of a template, so the earlier events about it stop linking to its page");
             await Rejects<InvoiceTemplateOperationException>(() => service.DeleteAsync(renamed, "din nou"), "Deleting a template that is already gone is refused");
             await Rejects<AccessDeniedException>(() => new InvoiceTemplateService(store, new TestAccessControl(false, "limitat"), audit).DeleteAsync(scanned.Info, "x"), "A user who is not an administrator cannot change templates");
+            // 0.6.55: the XML templates made by hand are removed (with their versions and models); the PDF / OCR ones stay.
+            var xmlTemplate = await service.CreateAsync(new InvoiceTemplateInput { Name = $"Sablon XML {suffix}", SupplierName = $"Furnizor XML {suffix}", SupplierCui = cui, ModelFileName = "model.xml", ModelContent = [60, 120, 62],
+                Definition = InvoiceDefinition(InvoiceTemplateDefinition.XmlSourceKind) with { Xml = new InvoiceXmlMapping("Antet/@nr", "Factura/Antet/Data", "", "", "", "", "//Rand", "Cod", "Den", "Cant", "UM", "", "") } });
+            Check(xmlTemplate.Definition.IsXml && (await store.GetAsync(xmlTemplate.Info.Id)) is not null, "An XML template can still be saved (it is made from RO-eFactura)");
+            var removedXml = await LegacyXmlTemplateCleanup.RemoveAsync(store, audit);
+            Check(removedXml >= 1 && await store.GetAsync(xmlTemplate.Info.Id) is null && await store.GetModelAsync(xmlTemplate.Info.Id) is null && await store.GetAsync(scanned.Info.Id) is not null,
+                "The removal of the XML templates deletes them with their sample file and leaves the PDF / OCR ones");
         }
         finally
         {

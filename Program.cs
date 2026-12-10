@@ -578,6 +578,16 @@ var statusOnly = args.Contains("--schema-status");
             // The projects of the mandatory types (Nomenclator -> Proiecte obligatorii) for the beneficiaries that exist (idempotent: makes only what is missing).
             var mandatoryProjects = await new MariaBeneficiaryProjectTypeRepository(app.Configuration).EnsureProjectsAsync();
             if (mandatoryProjects > 0) app.Logger.LogInformation("Mandatory projects: {Made} project(s) made for the existing beneficiaries.", mandatoryProjects);
+            // 0.6.55: the XML templates made by hand are removed once (the XML templates come from RO-eFactura only).
+            try
+            {
+                var removedXml = await BlazorStoc.Modules.Invoices.LegacyXmlTemplateCleanup.RunOnceAsync(app.Services, app.Configuration);
+                if (removedXml > 0) app.Logger.LogInformation("XML invoice templates: {Removed} template(s) removed (made by hand, before 0.6.55).", removedXml);
+            }
+            catch (Exception cleanupException) when (cleanupException is MySqlConnector.MySqlException or InvalidOperationException or IOException)
+            {
+                app.Logger.LogWarning("XML invoice templates: the removal of the hand-made ones did not run ({ErrorType}: {Reason}); it is tried again at the next start.", cleanupException.GetType().Name, cleanupException.Message);
+            }
         }
         // Exit codes of --migrate-schema (also used by the updater): 0 = schema current, 1 = columns still missing, 3 = an applied migration was edited (drift).
         if (migrateOnly) return report.MissingColumns.Count > 0 ? 1 : report.Drifted.Count > 0 ? 3 : 0;

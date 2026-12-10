@@ -1,3 +1,16 @@
+## 0.6.55 | 10.12.2026
+### Functionalități noi
+- Șablonarea facturilor se face doar pe PDF (OCR): XML-ul nu se mai încarcă manual în Setări → Facturi, ci se șablonează din Preluare RO-eFactura. Lista șabloanelor are insigna OCR sau RO-eFactura XML.
+- Lista RO-eFactura are coloana „Șablon”: bifă verde dacă emitentul are șablon XML activ, X roșu dacă nu; un clic pe ea nu deschide nimic.
+- La prima pornire după actualizare se șterg o singură dată șabloanele XML făcute manual (cu versiunile și fișierele model XML), fiecare cu o intrare în jurnal; șabloanele PDF/OCR rămân, iar cele XML nu se mai fac decât din Preluare RO-eFactura.
+### Bugs
+- Lista RO-eFactura: după ce excludeai un emitent, comutatorul rândului următor rămânea pe „Excluse” deși emitentul era afișat; la renunțarea din fereastra de confirmare comutatorul rămânea tot pe „Excluse”.
+### Diverse
+- Modulele aflate în test view au insigna TEST în meniul principal și pe tile-urile din Dashboard; ce ține de ele rămâne vizibil doar dezvoltatorilor.
+- Valoarea totală din lista RO-eFactura este aliniată la stânga, sub antet.
+- Decorul de Crăciun: pe un dashboard personalizat ninsoarea se vede acum și peste zonele albe.
+- Decorul de Crăciun: dacă mouse-ul trece peste fereastra browserului din altă aplicație, fără ca browserul să fie activ, ninsoarea nu se mai oprește.
+
 ## 0.6.54 | 10.12.2026
 ### Functionalități noi
 - Preluarea facturilor din RO-eFactura (SPV) este un modul separat, aflat deocamdată în test view: îl văd doar conturile marcate ca dezvoltator; îl poți scoate din test view din Setări → Module.

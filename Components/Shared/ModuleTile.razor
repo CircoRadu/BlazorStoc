@@ -10,11 +10,11 @@
         {
             @if (Category.Length > 0)
             {
-                <a href="@Href" class="@("dash-tile " + AnchorClass)" @attributes="Attributes"><div class="dash-tile-head"><span class="main-menu-icon" aria-hidden="true">@Icon</span><span class="dash-tile-category">@Category</span></div><div class="dash-tile-body"><h2>@Title@TitleExtra</h2><p>@Description@Extra</p></div></a>
+                <a href="@Href" class="@("dash-tile " + AnchorClass)" @attributes="Attributes"><div class="dash-tile-head"><span class="main-menu-icon" aria-hidden="true">@Icon</span><span class="dash-tile-category">@Category</span></div><div class="dash-tile-body"><h2>@Title@TitleExtra<TestBadge ModuleId="@ModuleId" /></h2><p>@Description@Extra</p></div></a>
             }
             else
             {
-                <a href="@Href" class="@AnchorClass" @attributes="Attributes"><span class="main-menu-icon">@Icon</span><div><h2>@Title@TitleExtra</h2><p>@Description@Extra</p></div><span class="main-menu-arrow">→</span></a>
+                <a href="@Href" class="@AnchorClass" @attributes="Attributes"><span class="main-menu-icon">@Icon</span><div><h2>@Title@TitleExtra<TestBadge ModuleId="@ModuleId" /></h2><p>@Description@Extra</p></div><span class="main-menu-arrow">→</span></a>
             }
         }
         else
@@ -23,12 +23,12 @@
                 @if (Category.Length > 0)
                 {
                     <div class="dash-tile-head"><span class="main-menu-icon" aria-hidden="true">@Icon</span><span class="dash-tile-category">@Category</span></div>
-                    <div class="dash-tile-body"><h2>@Title</h2><p>@Description</p><p class="module-off-note">@Note</p></div>
+                    <div class="dash-tile-body"><h2>@Title<TestBadge ModuleId="@ModuleId" /></h2><p>@Description</p><p class="module-off-note">@Note</p></div>
                 }
                 else
                 {
                     <span class="main-menu-icon">@Icon</span>
-                    <div><h2>@Title</h2><p>@Description</p><p class="module-off-note">@Note</p></div>
+                    <div><h2>@Title<TestBadge ModuleId="@ModuleId" /></h2><p>@Description</p><p class="module-off-note">@Note</p></div>
                 }
             </div>
         }

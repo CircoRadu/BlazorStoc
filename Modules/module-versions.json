@@ -495,8 +495,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.5.1",
-                                     "hash":  "676e1d0ea4b13a30fc1060aedcdc5a36567817cea54c79d14835692c82e603aa",
+                                     "version":  "1.6.2",
+                                     "hash":  "757879ce9442ed2c5d24b86535abc8610bc298635756563774d4c6c9c197ab51",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -567,6 +567,21 @@
                                                          "version":  "1.5.1",
                                                          "date":  "10.12.2026",
                                                          "note":  "Popup de refuz la inceputul operatiunilor blocate de preluarea RO-eFactura in fundal"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.0",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Sablonare factura doar pe PDF (OCR): scos XML manual; lista sabloanelor cu insigna OCR / RO-eFactura XML, fara editare manuala a sabloanelor XML"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.1",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Eliminare unica a sabloanelor XML facute manual (cu versiunile si fisierele model), jurnalizata"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.2",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Eliminarea sabloanelor XML manuale: functie testabila (RemoveAsync) si test MariaDB"
                                                      }
                                                  ]
                                  },
@@ -2148,8 +2163,8 @@
                                                ]
                                },
                     "EFactura":  {
-                                     "version":  "1.0.2",
-                                     "hash":  "2c392795199adb65d93198c1e65ec7e9ca7705f43d9edd5e2b1c12e5aab3e6c1",
+                                     "version":  "1.1.0",
+                                     "hash":  "88ecdecf11e99f8442749b96b57a42d80679d86f121367be834fcffca74cfe40",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -2165,6 +2180,26 @@
                                                          "version":  "1.0.2",
                                                          "date":  "10.12.2026",
                                                          "note":  "Corectie formulare mesaj"
+                                                     },
+                                                     {
+                                                         "version":  "1.0.3",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Pagina de preluare inclusa in PageBoundary"
+                                                     },
+                                                     {
+                                                         "version":  "1.0.4",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Valoare totala aliniata la stanga in lista"
+                                                     },
+                                                     {
+                                                         "version":  "1.0.5",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Comutatorul emitentului nu mai ramane Excluse pe randul urmator dupa excludere sau renuntare"
+                                                     },
+                                                     {
+                                                         "version":  "1.1.0",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Coloana Sablon (da/nu) in lista RO-eFactura"
                                                      }
                                                  ]
                                  }

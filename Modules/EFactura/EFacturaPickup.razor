@@ -104,10 +104,10 @@
         else
         {
             <Paged Items="Visible" Id="anaf-efactura-page-size" Context="pageRows" Sorts="EFacturaSorts" DefaultSortKey="date" DefaultDescending="true">
-                <div class="table-scroll"><table id="anaf-ef-table"><thead><tr><SortTh Key="date">DATA</SortTh><SortTh Key="taken">PRELUATĂ</SortTh><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="issuer">CUI EMITENT</SortTh><SortTh Key="total">VALOARE TOTALĂ</SortTh><SortTh Key="upload">ID ÎNCĂRCARE</SortTh><SortTh Key="downloads">DESCĂRCĂRI AZI</SortTh><SortTh Key="excluded">FACTURILE EMITENTULUI</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+                <div class="table-scroll"><table id="anaf-ef-table"><thead><tr><SortTh Key="date">DATA</SortTh><SortTh Key="taken">PRELUATĂ</SortTh><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="issuer">CUI EMITENT</SortTh><SortTh Key="template">ȘABLON</SortTh><SortTh Key="total">VALOARE TOTALĂ</SortTh><SortTh Key="upload">ID ÎNCĂRCARE</SortTh><SortTh Key="downloads">DESCĂRCĂRI AZI</SortTh><SortTh Key="excluded">FACTURILE EMITENTULUI</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
                 <tbody>@foreach (var message in pageRows)
                 {
-                    <tr class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenIcon(message)</td><td>@message.IssuerName</td><td>@message.IssuerCif</td><td class="number">@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
+                    <tr @key="(message.Id, toggleEpoch)" class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenIcon(message)</td><td>@message.IssuerName</td><td>@message.IssuerCif</td><td @onclick:stopPropagation="true">@TemplateIcon(message)</td><td>@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
                         <td>@if (EFacturaRules.IsMessageId(message.Id)) { <button type="button" class="row-icon view" disabled="@busy" aria-label="@($"Vizualizează factura {message.UploadId}")" title="@($"Vizualizează factura {message.UploadId}")" @onclick="() => ViewInvoiceAsync(message)" @onclick:stopPropagation="true"></button> <button type="button" class="row-icon link" disabled="@busy" aria-label="@($"Preia factura {message.UploadId} în Preluare factură")" title="@($"Preia factura {message.UploadId} în Preluare factură")" @onclick="() => RowClickAsync(message)" @onclick:stopPropagation="true"></button> <a class="row-icon load" @onclick:stopPropagation="true" href="@($"/api/anaf/efactura/{message.Id}")" download aria-label="@($"Descarcă factura {message.UploadId} (ZIP)")" title="@($"Descarcă factura {message.UploadId} (ZIP)")"></a> }</td></tr>
                 }</tbody></table></div>
             </Paged>
@@ -286,7 +286,7 @@
 
     private IReadOnlyDictionary<string, Func<EFacturaMessage, IComparable?>> EFacturaSorts => new Dictionary<string, Func<EFacturaMessage, IComparable?>>
     {
-        ["date"] = item => item.CreatedAt, ["taken"] = item => (int)MatchOf(item).State, ["name"] = item => item.IssuerName, ["issuer"] = item => item.IssuerCif, ["total"] = item => item.Total, ["upload"] = item => item.UploadId, ["downloads"] = item => stats.CountOf(item.Id), ["excluded"] = item => IsExcluded(item) ? 1 : 0
+        ["date"] = item => item.CreatedAt, ["taken"] = item => (int)MatchOf(item).State, ["name"] = item => item.IssuerName, ["issuer"] = item => item.IssuerCif, ["template"] = item => HasXmlTemplate(item) ? 0 : 1, ["total"] = item => item.Total, ["upload"] = item => item.UploadId, ["downloads"] = item => stats.CountOf(item.Id), ["excluded"] = item => IsExcluded(item) ? 1 : 0
     };
     private string CsvUrl => efList is null ? "#" : $"/api/anaf/efactura/lista.csv?zile={efList.Days}&filtru={Uri.EscapeDataString(efList.Filter)}";
 
@@ -367,7 +367,9 @@
     private void AskCloseProgress() => confirmCloseProgress = true;
     private void CloseProgress() { showProgress = false; confirmCloseProgress = false; }
     private void CancelStart() => pendingStart = null;
-    private void CancelExclude() => pendingExclude = null;
+    // The switch of a row is flipped by the browser before the confirmation; a new key makes the rows (and their switches) be drawn again from the data when the exclusion is cancelled.
+    private int toggleEpoch;
+    private void CancelExclude() { pendingExclude = null; toggleEpoch++; }
 
     private async Task StopAsync() { if (running is not null) await Job.StopAsync(PickupStopMode.Pause, meDisplay); }
     private void DiscardPaused() { Job.DiscardPaused(); StateHasChanged(); }
@@ -499,11 +501,28 @@
         {
             var taken = await TakenInvoices.GetAllAsync(lifetime.Token);
             var suppliers = await SupplierRegister.GetSuppliersAsync(lifetime.Token);
+            templateCuis = [.. (await InvoiceTemplates.GetAllAsync(lifetime.Token)).Where(template => template.Info.Active && template.Definition.IsXml)
+                .Select(template => SupplierRules.CuiDigits(template.Info.SupplierCui)).Where(digits => digits.Length > 0)];
             foreach (var message in efList.Messages) efMatches[message.Id] = EFacturaRules.Classify(message, taken, EFacturaRules.SupplierIdByCif(suppliers, message.IssuerCif));
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception ex) when (ex is AccessDeniedException or BlazorStoc.Modules.ModuleUnavailableException) { efMatches = []; }
     }
+
+    // The issuers (CUI digits) that have an active XML template: the template is made from the invoice of RO-eFactura (the window that opens at the first pickup of an issuer). The icon only shows
+    // the state; a click on it does nothing (the row's own click is not triggered either).
+    private HashSet<string> templateCuis = [];
+    private bool HasXmlTemplate(EFacturaMessage message) { var digits = SupplierRules.CuiDigits(message.IssuerCif); return digits.Length > 0 && templateCuis.Contains(digits); }
+    private RenderFragment TemplateIcon(EFacturaMessage message) => builder =>
+    {
+        var has = HasXmlTemplate(message);
+        builder.OpenElement(0, "span");
+        builder.AddAttribute(1, "class", "state-icon " + (has ? "yes" : "no"));
+        builder.AddAttribute(2, "role", "img");
+        builder.AddAttribute(3, "aria-label", has ? "Emitentul are șablon XML" : "Emitentul nu are șablon XML");
+        builder.AddAttribute(4, "title", has ? "Emitentul are șablon XML activ" : "Emitentul nu are încă șablon XML: se face la prima preluare a unei facturi de la el");
+        builder.CloseElement();
+    };
 
     private EFacturaMatch MatchOf(EFacturaMessage message) => efMatches.GetValueOrDefault(message.Id) ?? new(EFacturaTaken.No, []);
 

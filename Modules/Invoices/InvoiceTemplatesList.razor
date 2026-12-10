@@ -9,12 +9,6 @@
 @inject ILogger<InvoiceTemplatesList> Logger
 @implements IDisposable
 
-@if (xmlEditing)
-{
-    <InvoiceXmlTemplateEditor @key="xmlEditorKey" Existing="xmlTarget" Saved="XmlSavedAsync" Closed="CloseXmlEditor" />
-}
-else
-{
 <h2>Șabloane de facturi salvate</h2>
 <p class="muted">Fiecare furnizor poate avea mai multe șabloane (de exemplu pentru un PDF din program și pentru unul scanat). La analiza unei facturi, aplicația propune șabloanele care se potrivesc, după CUI-ul furnizorului și după aspectul facturii. Un șablon se editează cu iconița ✎ (elementele lui, denumirea și furnizorul); fiecare salvare înlocuiește șablonul.</p>
 
@@ -25,11 +19,11 @@ else
 <section class="catalog">
     <div class="catalog-heading"><h3>Șabloane <span>@templates.Count</span></h3><div class="editor-actions"><button type="button" class="refresh act-reload" disabled="@loading" @onclick="LoadAsync">Actualizează</button></div></div>
     @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă șabloanele</h3></div> }
-    else if (templates.Count == 0) { <div class="empty-state"><div class="empty-icon" aria-hidden="true">▤</div><h3>Nu există șabloane salvate</h3><p>Încarcă o factură (PDF sau XML) în pagina „Generare șablon factură” și salvează șablonul creat.</p></div> }
+    else if (templates.Count == 0) { <div class="empty-state"><div class="empty-icon" aria-hidden="true">▤</div><h3>Nu există șabloane salvate</h3><p>Încarcă o factură PDF în pagina „Generare șablon factură” și salvează șablonul creat.</p></div> }
     else
     {
         <Paged Items="templates" Id="invoice-templates-size" Context="pageRows" Sorts="Sorts">
-        <div class="table-scroll"><table><thead><tr><SortTh Key="active">ACTIV</SortTh><SortTh Key="name">ȘABLON</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="cui">CUI</SortTh><SortTh Key="format">FORMAT</SortTh><th>CONȚINUT</th><SortTh Key="updated">ACTUALIZAT</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        <div class="table-scroll"><table><thead><tr><SortTh Key="active">ACTIV</SortTh><SortTh Key="name">ȘABLON</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="cui">CUI</SortTh><SortTh Key="format">SURSĂ</SortTh><th>CONȚINUT</th><SortTh Key="updated">ACTUALIZAT</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var template in pageRows)
         {
             var info = template.Info;
@@ -40,13 +34,13 @@ else
                 <td><strong>@info.Name</strong></td>
                 <td>@(info.SupplierName.Length > 0 ? info.SupplierName : "—")@if (info.SupplierId is null) { <br /><span class="notification-state">nelegat de un furnizor</span> }</td>
                 <td>@(info.SupplierCui.Length > 0 ? info.SupplierCui : "—")</td>
-                <td><strong>@(template.Definition.IsXml ? "XML" : "PDF")</strong>@if (!template.Definition.IsXml) { <br /><small>@(info.SourceKind == InvoiceSources.Ocr ? "scanat (OCR)" : "cu text")</small> }</td>
+                <td>@if (template.Definition.IsXml) { <span class="source-badge xml" title="Șablon XML, făcut din Preluare RO-eFactura">RO-eFactura XML</span> } else { <span class="source-badge ocr" title="Șablon făcut pe o factură PDF (scanată sau cu text), în Șablonare factură">OCR</span> }</td>
                 <td><small>@(template.Definition.IsXml ? "căi XML: " + template.Definition.Xml!.Lines : $"{template.Definition.UsedFieldCount} câmpuri · {template.Definition.UsedColumnCount} coloane")</small></td>
                 <td><small>@Stamp(info.UpdatedUtc)<br />@info.UpdatedBy</small></td>
                 <td class="row-actions">
                     @if (info.SupplierId is null) { <button type="button" class="row-icon link" disabled="@saving" title="Leagă șablonul de un furnizor" aria-label="@($"Leagă șablonul {info.Name} de un furnizor")" @onclick="() => LinkAsync(info)"></button> }
                     <button type="button" class="row-icon view" title="@(open ? "Ascunde detaliile șablonului" : "Arată detaliile șablonului")" aria-label="@(open ? "Ascunde detaliile șablonului" : "Arată detaliile șablonului")" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleDetails(info.Id)"></button>
-                    <button type="button" class="row-icon edit" disabled="@saving" title="Editează șablonul (elementele, denumirea și furnizorul)" aria-label="Editează șablonul" @onclick="() => EditAsync(template)"></button>
+                    @if (!template.Definition.IsXml) { <button type="button" class="row-icon edit" disabled="@saving" title="Editează șablonul (elementele, denumirea și furnizorul)" aria-label="Editează șablonul" @onclick="() => EditAsync(template)"></button> }
                     <button type="button" class="row-icon export" disabled="@saving" title="Exportă șablonul (ZIP; cu factura model, dacă există)" aria-label="@($"Exportă șablonul {info.Name}")" @onclick="() => ExportAsync(template)"></button>
                     @if (isAdmin) { <button type="button" class="row-icon delete" disabled="@saving" title="Șterge șablonul" aria-label="Șterge șablonul" @onclick="() => deleting = info"></button> }
                 </td>
@@ -83,7 +77,6 @@ else
         </Paged>
     }
 </section>
-}
 
 @if (deleting is not null)
 {
@@ -188,27 +181,7 @@ else
         await LoadAsync();
     }
 
-    // ---- XML templates have their own window (the paths of the values); the others are edited on their model in the template workbench ----
-
-    private bool xmlEditing;
-    private int xmlEditorKey;
-    private InvoiceTemplateRecord? xmlTarget;
-
-    private Task EditAsync(InvoiceTemplateRecord template)
-    {
-        if (template.Definition.IsXml) { OpenXmlEditor(template); return Task.CompletedTask; }
-        return OnEditWithFile.InvokeAsync(template);
-    }
-
-    private void OpenXmlEditor(InvoiceTemplateRecord? template) { xmlTarget = template; xmlEditorKey++; xmlEditing = true; error = notice = null; }
-    private Task CloseXmlEditor() { xmlEditing = false; return Task.CompletedTask; }
-
-    private async Task XmlSavedAsync(InvoiceTemplateRecord saved)
-    {
-        xmlEditing = false;
-        notice = $"Șablonul XML „{saved.Info.Name}” a fost salvat.";
-        await LoadAsync();
-    }
+    private Task EditAsync(InvoiceTemplateRecord template) => OnEditWithFile.InvokeAsync(template);
 
     private void ToggleDetails(int id) => expanded = expanded == id ? null : id;
 

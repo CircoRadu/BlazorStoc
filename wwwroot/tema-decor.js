@@ -387,6 +387,8 @@
   var pointerOutside = false;
   function leave() { pointerOutside = true; }
   function onMove(e) {
+    // Fereastra browserului nu e activa (focalizata): un mouse care trece peste ea din alta aplicatie nu e activitate in pagina, deci animatiile nu se opresc; revine la prima miscare dupa ce pagina primeste focusul.
+    if (!document.hasFocus()) { pointerOutside = true; return; }
     if (pointerOutside) { pointerOutside = false; lastX = e.clientX; lastY = e.clientY; return; }
     if (performance.now() < ignoreMoveUntil) { lastX = e.clientX; lastY = e.clientY; return; } // doar mockup: perioada de gratie
     if (lastX !== null && Math.hypot(e.clientX - lastX, e.clientY - lastY) < cfg.moveThreshold) return;

@@ -12,36 +12,11 @@ namespace BlazorStoc.Components.Shared;
 public partial class InvoiceTemplateWorkbench
 {
     private string ImageUrl(int page) => $"/media/invoice-analysis/{session!.Id}/{page}";
-    private Task CloseXmlSample() { xmlSample = null; return Task.CompletedTask; }
-
-    private async Task OpenXmlSampleAsync(IBrowserFile file)
-    {
-        if (file.Size > InvoiceXmlRules.MaxFileSizeBytes) { error = InvoiceXmlRules.TooLargeMessage; return; }
-        try
-        {
-            using var memory = new MemoryStream();
-            await using (var stream = file.OpenReadStream(InvoiceXmlRules.MaxFileSizeBytes, lifetime.Token)) await stream.CopyToAsync(memory, lifetime.Token);
-            (xmlSample, xmlSampleName) = InvoiceXmlReader.Unpack(memory.ToArray(), file.Name); xmlSampleKey++;
-        }
-        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (InvoiceAnalysisException exception) { error = exception.Message; }
-        catch (IOException) { error = "Fișierul XML nu a putut fi citit."; }
-    }
-
-    private async Task XmlTemplateSavedAsync(InvoiceTemplateRecord saved)
-    {
-        xmlSample = null;
-        notice = $"Șablonul XML „{saved.Info.Name}” a fost salvat.";
-        await Saved.InvokeAsync();
-        await SavedRecord.InvokeAsync(saved);
-    }
-
     private async Task OnFileAsync(InputFileChangeEventArgs args)
     {
         if (busy) return;
         error = notice = null;
         var file = args.File;
-        if ((file.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) && !IsEditMode) { await OpenXmlSampleAsync(file); return; }
         if (!file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && !string.Equals(file.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
         {
             error = InvoiceAnalysisRules.NotAPdfMessage;

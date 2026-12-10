@@ -235,3 +235,4 @@ Stare: **text** = topicul `.help` este la zi; **captura** = imaginea si harta el
 - 10.12.2026: Preluare RO-eFactura: campurile De la / Pana la (perioada) in locul 'Ultimele zile' (topic preluare-efactura actualizat in text, captura de refacut).
 - 10.12.2026: Preluare RO-eFactura: lista din arhiva locala fara autentificare ANAF (mesaj nou pe pagina; topic preluare-efactura actualizat in text, captura de refacut).
 - 10.12.2026: Preluare RO-eFactura este modul propriu (efactura, in test view); cheile de permisiuni noi efactura.view/add apar in matricea de permisiuni (topicuri .help neschimbate).
+- 10.12.2026: Setari -> Facturi: Generare sablon factura accepta doar PDF (fara XML/ZIP); lista Sabloane salvate are coloana SURSA cu insigna OCR / RO-eFactura XML si fara editare pentru sabloanele XML; Preluare RO-eFactura are coloana SABLON (topicuri setari-facturi-*, preluare-efactura; capturi de refacut).

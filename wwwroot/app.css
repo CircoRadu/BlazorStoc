@@ -2585,3 +2585,7 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .efl-item { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); white-space:nowrap; }
 .legend-icon { width:24px; height:24px; cursor:default; }
 .efl-item .taken-icon { cursor:default; }
+
+.source-badge { display:inline-block; padding:2px 8px; border-radius:5px; font-size:11px; font-weight:700; letter-spacing:.4px; white-space:nowrap; }
+.source-badge.ocr { background:var(--c-fff4ec); color:var(--c-e8590c); }
+.source-badge.xml { background:var(--c-eaf4f0); color:var(--green); }

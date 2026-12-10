@@ -704,3 +704,9 @@ Istoricul începe de la preluările făcute după această versiune (nu există 
 **Ce s-a adaugat:** preluarea RO-eFactura este modul propriu (id efactura, in test view ca Pontaj). Chei noi efactura.view si efactura.add; tipurile de utilizator care aveau preluare-factura.add le primesc automat la pornire.
 
 **Ce face acum:** meniul, tile-ul din Dashboard, pagina, endpoint-urile si emitentii exclusi apar doar conturilor marcate dezvoltator. Setari -> Module arata modulul cu badge TEST; comutatorul "Test view" il da tuturor. Un cont fara flag de dezvoltator nu il vede (de verificat pe un cont real). Autentificarea ANAF ramane in Setari -> ANAF.
+
+### Sablonare doar pe PDF si coloana Sablon in RO-eFactura (10.12.2026)
+
+**Ce s-a adaugat:** Setari -> Facturi -> Generare sablon factura nu mai accepta XML/ZIP (doar PDF, OCR); sabloanele XML se fac din Preluare RO-eFactura. Lista de sabloane arata insigna OCR sau RO-eFactura XML; sabloanele XML nu mai au iconita de editare. Lista RO-eFactura are coloana Sablon (bifa verde = emitentul are sablon XML activ, X rosu = nu are).
+
+**Ce face acum:** un clic pe iconita din coloana Sablon nu deschide nimic (nici fereastra de sablonare); fereastra se deschide ca inainte la preluarea unei facturi a unui emitent fara sablon.

@@ -9,8 +9,6 @@
 @inject ILogger<InvoiceTemplateWorkbench> Logger
 @implements IAsyncDisposable
 
-@if (xmlSample is null)
-{
 <h2>@(IsEditMode ? "Editare șablon" : "Generare șablon factură")</h2>
 @if (IsEditMode)
 {
@@ -25,16 +23,11 @@ else if (!IsEditMode)
 {
 <p class="muted">Încarcă o factură PDF (din program de facturare, din e-Factura sau scanată). Aplicația citește tabelul cu liniile facturii și câmpurile din antet și le arată pe pagină ca un șablon interactiv: alegi ce se folosește la importul facturii și ce înseamnă fiecare element. Fișierul se păstrează în memorie cât timp lucrezi aici; când salvezi șablonul, factura se salvează împreună cu el (model), ca să o ai din nou la editarea șablonului. Șablonul se leagă de furnizor: denumirea și CUI/CIF-ul vânzătorului sunt obligatorii.</p>
 }
-}
 
 @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
 @if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
 
-@if (xmlSample is not null)
-{
-    <InvoiceXmlTemplateEditor @key="xmlSampleKey" Sample="xmlSample" SampleName="@xmlSampleName" Saved="XmlTemplateSavedAsync" Closed="CloseXmlSample" />
-}
-else if (session is null || draft is null)
+@if (session is null || draft is null)
 {
     @if (Embedded)
     {
@@ -47,7 +40,7 @@ else if (session is null || draft is null)
         {
             <div class="demo-banner" role="status"><span aria-hidden="true">✎</span><div>Șablonul <strong>@EditTemplateName</strong> nu are o factură model salvată: încarcă o factură PDF a aceluiași furnizor. Elementele șablonului rămân la pozițiile salvate (fișierul nu este analizat decât dacă apeși „Analizează fișierul”), iar modificările se salvează în șablon (fișierul devine modelul).</div></div>
         }
-        <FileDropZone Id="invoice-file" Accept=".pdf,application/pdf,.xml,text/xml,application/xml,.zip,application/zip,application/x-zip-compressed" Text="Alege factura PDF, XML sau ZIP" OnChange="OnFileAsync" Disabled="busy" />
+        <FileDropZone Id="invoice-file" Accept=".pdf,application/pdf" Text="Alege factura PDF (scanată sau cu text)" OnChange="OnFileAsync" Disabled="busy" />
         @if (busy) { <div class="invoice-busy" role="status"><div class="spinner"></div><p class="muted">@(IsEditMode ? "Se deschide fișierul pentru șablon… (o pagină scanată poate dura câteva secunde)" : "Se analizează fișierul… (o pagină scanată poate dura câteva secunde)")@if (readPercent >= 0) { <span id="template-read-percent" class="scan-percent">@readPercent%</span> }</p>@if (readPercent >= 0) { <ProgressBar Percent="readPercent" Label="Progresul citirii fișierului" /> }</div> }
         <p class="form-note">Sunt acceptate fișiere PDF de cel mult 20 MB și 30 de pagini. O factură XML (e-Factura UBL) sau arhiva ZIP descărcată din e-Factura (se caută în ea factura, nu semnătura) deschide editorul șablonului XML, cu fișierul ca probă.</p>
     </section>
