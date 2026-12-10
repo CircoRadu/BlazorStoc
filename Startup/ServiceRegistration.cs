@@ -1,9 +1,11 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Threading.RateLimiting;
 using BlazorStoc.Components;
 using BlazorStoc.Modules;
 using BlazorStoc.Modules.ActivityImport;
 using BlazorStoc.Modules.Anaf;
 using BlazorStoc.Modules.Backup;
+using BlazorStoc.Modules.EFactura;
 using BlazorStoc.Modules.Elcomtur;
 using BlazorStoc.Modules.Inventory;
 using BlazorStoc.Modules.Invoices;
@@ -73,6 +75,8 @@ internal static class ServiceRegistration
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddScoped<IAccessControl, CurrentUserAccess>();
+        services.TryAddSingleton<IPickupGuard, NoPickupGuard>();
+        services.AddScoped<PickupBlockPrompt>();
         services.AddScoped<IArchiveService, ArchiveService>();
         services.AddSingleton<IAuditTrail, MariaAuditTrail>();
         services.AddSingleton(TimeProvider.System);
@@ -150,6 +154,7 @@ internal static class ServiceRegistration
         registry.Add(new ProjectReportsModule(), services, configuration);
         registry.Add(new InventoryModule(), services, configuration);
         registry.Add(new AnafModule(), services, configuration);
+        registry.Add(new EFacturaModule(), services, configuration);
         registry.Add(new ActivityImportModule(), services, configuration);
         registry.Add(new InvoicesModule(), services, configuration);
         registry.Add(new SuppliersModule(), services, configuration);

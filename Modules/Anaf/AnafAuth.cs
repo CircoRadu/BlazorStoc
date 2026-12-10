@@ -16,6 +16,8 @@ public sealed class AnafAuthSettings
     public string ClientId { get; set; } = "";
     public string RedirectUri { get; set; } = "";
     public string Environment { get; set; } = AnafAuthRules.Production;
+    /// <summary>How many times a day this application may ask ANAF for the same invoice (1-7; ANAF itself allows 10 a day, shared with the other programs of the firm).</summary>
+    public int DailyDownloadLimit { get; set; } = AnafAuthRules.DefaultDownloadLimit;
     /// <summary>Protected (never shown): empty when no secret was saved.</summary>
     public string ProtectedSecret { get; set; } = "";
 }
@@ -40,12 +42,13 @@ public sealed class AnafAuthFile
 
 // What the page shows: the secret and the tokens are never part of it.
 public sealed record AnafAuthView(string ClientId, string RedirectUri, string Environment, bool HasSecret, bool Connected, bool AccessValid,
-    DateTimeOffset? ObtainedAt, DateTimeOffset? AccessExpiresAt, string? Admin);
+    DateTimeOffset? ObtainedAt, DateTimeOffset? AccessExpiresAt, string? Admin, int DailyDownloadLimit = AnafAuthRules.DefaultDownloadLimit);
 
 public static class AnafAuthRules
 {
     public const string Production = "prod";
     public const string Test = "test";
+    public const int MinDownloadLimit = 1, MaxDownloadLimit = 7, DefaultDownloadLimit = 5;
     public const string AuthorizeUrl = "https://logincert.anaf.ro/anaf-oauth2/v1/authorize";
     public const string TokenUrl = "https://logincert.anaf.ro/anaf-oauth2/v1/token";
     public const string CallbackPath = "/anaf/autentificare/raspuns";
@@ -55,6 +58,7 @@ public static class AnafAuthRules
     {
         if (string.IsNullOrWhiteSpace(settings.ClientId) || settings.ClientId.Length > 200 || settings.ClientId.Any(char.IsWhiteSpace)) return "Identificatorul aplicației (client id) este obligatoriu, fără spații.";
         if (settings.Environment is not (Production or Test)) return "Mediul trebuie să fie producție sau test.";
+        if (settings.DailyDownloadLimit is < MinDownloadLimit or > MaxDownloadLimit) return $"Limita de descărcări zilnice pentru o factură trebuie să fie între {MinDownloadLimit} și {MaxDownloadLimit}.";
         if (!Uri.TryCreate(settings.RedirectUri, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
             return "Adresa de răspuns (redirect) trebuie să fie o adresă HTTPS completă, fără parametri, exact cea înregistrată la ANAF.";
         return null;
@@ -79,6 +83,8 @@ public interface IAnafAuthService
     Task DisconnectAsync(string reason, CancellationToken cancellationToken = default);
     /// <summary>The access token for a call to e-Factura (renewed with the refresh token when it is about to expire) and the environment it belongs to. Never shown on a page.</summary>
     Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default);
+    /// <summary>The daily limit of downloads of one invoice set in Setari (1-7).</summary>
+    Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class AnafAuthStore(IConfiguration configuration)
@@ -115,7 +121,13 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
         var file = await ReadAsync(cancellationToken);
         var tokens = file.Tokens;
         return new(file.Settings.ClientId, file.Settings.RedirectUri, file.Settings.Environment, file.Settings.ProtectedSecret.Length > 0, tokens is not null,
-            tokens is not null && tokens.AccessExpiresAt > DateTimeOffset.Now, tokens?.ObtainedAt, tokens?.AccessExpiresAt, tokens?.Admin);
+            tokens is not null && tokens.AccessExpiresAt > DateTimeOffset.Now, tokens?.ObtainedAt, tokens?.AccessExpiresAt, tokens?.Admin, file.Settings.DailyDownloadLimit);
+    }
+
+    public async Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default)
+    {
+        var limit = (await ReadAsync(cancellationToken)).Settings.DailyDownloadLimit;
+        return Math.Clamp(limit, AnafAuthRules.MinDownloadLimit, AnafAuthRules.MaxDownloadLimit);
     }
 
     private async Task<AnafAuthFile> ReadAsync(CancellationToken cancellationToken)
@@ -142,10 +154,11 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
             if (old.ClientId != settings.ClientId) changes.Add(new("Client id", old.ClientId.Length == 0 ? "—" : old.ClientId, settings.ClientId));
             if (old.RedirectUri != settings.RedirectUri) changes.Add(new("Adresă de răspuns", old.RedirectUri.Length == 0 ? "—" : old.RedirectUri, settings.RedirectUri));
             if (old.Environment != settings.Environment) changes.Add(new("Mediu", old.Environment, settings.Environment));
+            if (old.DailyDownloadLimit != settings.DailyDownloadLimit) changes.Add(new("Limită descărcări zilnice pe factură", old.DailyDownloadLimit.ToString(), settings.DailyDownloadLimit.ToString()));
             if (secretChanged) changes.Add(new("Client secret", old.ProtectedSecret.Length == 0 ? "nesetat" : "setat", "schimbat (valoarea nu se jurnalizează)"));
             file.Settings = new AnafAuthSettings
             {
-                ClientId = settings.ClientId, RedirectUri = settings.RedirectUri, Environment = settings.Environment,
+                ClientId = settings.ClientId, RedirectUri = settings.RedirectUri, Environment = settings.Environment, DailyDownloadLimit = settings.DailyDownloadLimit,
                 ProtectedSecret = secretChanged ? Protector.Protect(newSecret!) : old.ProtectedSecret
             };
             // Tokens given to another application (or environment) are of no use to the new settings.
@@ -213,7 +226,7 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
     {
         await access.EnsureAsync(Key, cancellationToken);
         var file = await ReadAsync(cancellationToken);
-        if (file.Tokens is null) throw new AnafException("Aplicația nu este autentificată în ANAF. Autentifică-te în Setări → ANAF → E-Factura.");
+        if (file.Tokens is null) throw new AnafException("Aplicația nu este autentificată în ANAF. Autentifică-te în Setări → ANAF → RO-eFactura.");
         if (file.Tokens.AccessExpiresAt <= DateTimeOffset.Now.AddMinutes(1))
         {
             if (file.Tokens.ProtectedRefresh.Length == 0) throw new AnafException("Tokenul ANAF a expirat. Autentifică-te din nou în ANAF.");
@@ -322,6 +335,7 @@ internal sealed class GuardedAnafAuthService(IAnafAuthService inner, BlazorStoc.
     public Task RefreshAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.RefreshAsync(cancellationToken));
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DisconnectAsync(reason, cancellationToken));
     public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetAccessTokenAsync(cancellationToken));
+    public Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetDownloadLimitAsync(cancellationToken));
 }
 
 internal sealed class UnavailableAnafAuthService : IAnafAuthService
@@ -334,4 +348,5 @@ internal sealed class UnavailableAnafAuthService : IAnafAuthService
     public Task RefreshAsync(CancellationToken cancellationToken = default) => Out<object>();
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => Out<object>();
     public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => Out<(string, string)>();
+    public Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default) => Out<int>();
 }

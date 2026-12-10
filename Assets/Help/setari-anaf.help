@@ -3,11 +3,11 @@ Ruta: /setari
 Tab: ANAF
 Cautare: anaf preluare date firme factura autentificare token client secret configurare interogare cui conexiune cerere mapare raspuns test versiuni activeaza draft
 Captura: pagina | /setari | click ANAF; click 1. Conexiune; click 2. Cerere; click 3. Mapare răspuns; click 4. Testare; click 5. Versiuni; wait 500; full | Preluarea datelor firmelor din ANAF
-Captura: e-factura | /setari | click ANAF; click sel:#subtab-factura; wait 1200; full | Autentificarea ANAF (E-Factura)
+Captura: e-factura | /setari | click ANAF; click sel:#subtab-factura; wait 1200; full | Autentificarea ANAF (RO-eFactura)
 
 Configurezi interogarea serviciului public ANAF (registrul TVA) după CUI: conexiunea, cererea, maparea răspunsului, testarea și versiunile activate. Testele trimit cereri reale la ANAF și nu modifică datele niciunei firme. Butonul „Preia date din ANAF” din formularele de beneficiar și furnizor folosește configurația activă.
 
-Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea interogării de mai sus) și „E-Factura” (autentificarea aplicației în ANAF, descrisă mai jos). Pe „Preluare date firme” cele cinci secțiuni numerotate sunt restrânse la deschidere; le deschizi cu un clic pe titlu.
+Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea interogării de mai sus) și „RO-eFactura” (autentificarea aplicației în ANAF, descrisă mai jos). Pe „Preluare date firme” cele cinci secțiuni numerotate sunt restrânse la deschidere; le deschizi cu un clic pe titlu.
 
 
 ## Elemente
@@ -40,15 +40,15 @@ Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea
 - Șterge versiunea | iconita:delete | Șterge o versiune neactivă.
 ### Sub-secțiunile ANAF
 - Preluare date firme | filă | Configurarea interogării serviciului public ANAF după CUI (conținutul descris în restul paginii). | img: e-factura
-- E-Factura | filă | Autentificarea aplicației în ANAF pentru serviciul e-Factura (OAuth2): datele aplicației înregistrate la ANAF și tokenul obținut. | img: e-factura
-### E-Factura · Aplicația înregistrată la ANAF
+- RO-eFactura | filă | Autentificarea aplicației în ANAF pentru serviciul RO-eFactura (OAuth2): datele aplicației înregistrate la ANAF și tokenul obținut. | img: e-factura
+### RO-eFactura · Aplicația înregistrată la ANAF
 - Stare autentificare | insignă | „Neautentificat”, „Autentificat” sau „Token expirat”; lângă ea apar data obținerii, administratorul și data expirării tokenului. | img: e-factura | sel: #anaf-auth-state
 - Client id | câmp | Identificatorul aplicației înregistrate la ANAF. | img: e-factura
-- Client secret | câmp | Secretul aplicației. Se păstrează criptat pe server și nu se mai afișează; lăsat gol la o salvare ulterioară, rămâne secretul salvat. | img: e-factura
+- Secret client | câmp | Secretul aplicației. Se păstrează criptat pe server și nu se mai afișează; lăsat gol la o salvare ulterioară, rămâne secretul salvat. | img: e-factura
 - Adresă de răspuns (redirect) | câmp | Adresa HTTPS la care ANAF te aduce înapoi după autentificare; trebuie să fie exact cea înregistrată la ANAF (implicit se propune adresa aplicației, cu terminația /anaf/autentificare/raspuns). | img: e-factura
 - Mediu | listă | Producție sau Test. | img: e-factura
 - Salvează setările | buton | Salvează datele aplicației. Dacă se schimbă client id-ul, secretul sau mediul, tokenul obținut până atunci se șterge. | img: e-factura | sel: #anaf-auth-save
-### E-Factura · Autentificare
+### RO-eFactura · Autentificare
 - Autentifică-te în ANAF | buton | Te duce pe pagina de autentificare ANAF (cu certificatul calificat din browser); după autentificare ANAF te aduce înapoi pe pagină, cu starea și data expirării tokenului. Pornește doar după salvarea setărilor. | img: e-factura | sel: #anaf-auth-begin
 - Reînnoiește tokenul | buton | Obține un token nou cu tokenul de reînnoire salvat, fără o nouă autentificare. | img: e-factura | sel: #anaf-auth-refresh
 - Deconectează | buton | Șterge tokenul de pe server, după confirmare și cu motiv obligatoriu; setările aplicației rămân. | img: e-factura | sel: #anaf-auth-disconnect
@@ -61,16 +61,14 @@ Secțiunea ANAF are două sub-secțiuni: „Preluare date firme” (configurarea
 1. În „Versiuni” alege versiunea dorită.
 2. Pornește comutatorul „Activă” de pe rândul ei, sau folosește „Revino la activarea precedentă”.
 
-## Flux: Cum autentific aplicația în ANAF (E-Factura)
-1. În Setări → ANAF alege sub-secțiunea „E-Factura”.
+## Flux: Cum autentific aplicația în ANAF (RO-eFactura)
+1. În Setări → ANAF alege sub-secțiunea „RO-eFactura”.
 2. Completează client id, client secret, adresa de răspuns (exact cea înregistrată la ANAF) și mediul, apoi apasă „Salvează setările”.
 3. Apasă „Autentifică-te în ANAF”, autentifică-te cu certificatul calificat pe pagina ANAF și revii în aplicație.
 4. Verifică insigna „Autentificat” și data expirării; înainte de expirare apasă „Reînnoiește tokenul”.
 Nota: Fiecare operație (modificarea setărilor, autentificarea, reînnoirea, deconectarea) se înscrie în Jurnalul de activitate cu denumirea ei.
 
-## Flux: Cum descarc lista facturilor primite din ultimele zile
-1. Autentifică aplicația în ANAF (insigna „Autentificat”).
-2. La „3. Facturi din e-Factura” scrie CUI-ul firmei, alege numărul de zile și tipul „Facturi primite”.
-3. Apasă „Încarcă lista”; mesajele apar în tabel.
-4. Apasă „Descarcă lista (CSV)” pentru fișierul listei sau iconița de pe un rând pentru arhiva ZIP a facturii.
+## Flux: Unde văd facturile primite din RO-eFactura
+1. Autentifică aplicația în ANAF (insigna „Autentificat”); aici rămân doar setările de acces.
+2. Lista facturilor primite se află în Produse → Preluare RO-eFactura (CUI-ul firmei vine din Setări → Date firmă).
 Nota: Certificatul cu care te-ai autentificat trebuie să aibă drepturi pentru firma aleasă; altfel ANAF refuză cererea.

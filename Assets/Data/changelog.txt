@@ -1,3 +1,11 @@
+## 0.6.54 | 10.12.2026
+### Functionalități noi
+- Preluarea facturilor din RO-eFactura (SPV) este un modul separat, aflat deocamdată în test view: îl văd doar conturile marcate ca dezvoltator; îl poți scoate din test view din Setări → Module.
+- Lista RO-eFactura se afișează din arhiva locală și când aplicația nu este autentificată în ANAF, cu un mesaj; facturile deja descărcate rămân vizibile.
+- Pagina de preluare are alegere între „Ultimele zile” și „Interval de date”, cu perioade rapide, iar butonul se numește „Preia din RO-eFactura”.
+### Diverse
+- Iconițele de pe rândurile tabelelor care nu încap pe o linie se aliniază pe mai multe rânduri, cu distanță între ele.
+
 ## 0.6.53 | 09.12.2026
 ### Diverse
 - Decorul de Crăciun: dacă muți mouse-ul în altă aplicație sau treci pe alt tab și revii, animațiile (moș, brad, ghirlande, zăpadă) nu se mai opresc singure; contează doar mișcarea făcută în aplicație.

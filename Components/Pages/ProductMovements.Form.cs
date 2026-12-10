@@ -39,6 +39,7 @@ public partial class ProductMovements
     // Entry and exit are two tabs: passing from one to the other starts a clean form (nothing typed for one is carried into the other).
     private async Task SetKindAsync(StockMovementKind kind)
     {
+        if (kind == StockMovementKind.Entry && PickupServices.PickupBlocks("Intrare în stoc")) return;
         if (form.Kind == kind) return;
         form = NewForm(); useProject = false; addSuggestion = null;
         form.Kind = kind; formError = null;

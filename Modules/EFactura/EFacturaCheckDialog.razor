@@ -2,9 +2,9 @@
 @using System.Globalization
 @using BlazorStoc.Services
 @inject ISupplierInvoiceRepository Invoices
-@* A listed e-Factura invoice that may already be taken (Setari -> ANAF -> E-Factura): the invoice in the system (what was taken from it) next to what e-Factura says, and the choice:
+@* A listed RO-eFactura invoice that may already be taken (Setari -> ANAF -> RO-eFactura): the invoice in the system (what was taken from it) next to what RO-eFactura says, and the choice:
    the same invoice (nothing more is taken), a part of it is taken now (the invoice in the system is continued) or different invoices (taken whole, as a new one). *@
-<AppDialog PanelClass="template-popup" Title="@(ViewOnly ? "Factură din e-Factura" : "Verificare factură e-Factura")" LabelledBy="efc-title" HelpTopic="setari-anaf" HelpAbout="Verificarea facturii din e-Factura" OnClose="() => Closed.InvokeAsync()">
+<AppDialog PanelClass="template-popup" Title="@(ViewOnly ? "Factură din RO-eFactura" : "Verificare factură RO-eFactura")" LabelledBy="efc-title" HelpTopic="setari-anaf" HelpAbout="Verificarea facturii din RO-eFactura" OnClose="() => Closed.InvokeAsync()">
     <div class="efc-body">
         <p class="muted" id="efc-title">@Intro</p>
         @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
@@ -38,8 +38,8 @@
                     }
                 }
             </section>
-            <section aria-label="În e-Factura" id="efc-efactura">
-                <h3>În e-Factura</h3>
+            <section aria-label="În RO-eFactura" id="efc-efactura">
+                <h3>În RO-eFactura</h3>
                 <dl class="efc-facts">
                     <dt>Număr</dt><dd>@Message.Number</dd>
                     <dt>Data emiterii</dt><dd class="@(DateDiffers ? "efc-diff" : "")">@(Message.IssueDate is { } day ? StockMovementRules.DisplayDate(day) : "")</dd>
@@ -68,7 +68,7 @@
                 <button type="button" class="refresh act-confirm" id="efc-partial" disabled="@(selected is null)" title="Este aceeași factură: se preiau doar elementele care lipsesc" @onclick="() => Partial.InvokeAsync(selected!)">Preluare parțială</button>
                 @if (!ExactNumber)
                 {
-                    <button type="button" class="refresh act-edit" id="efc-total" title="Sunt facturi diferite: se preia întreaga factură din e-Factura, ca factură nouă" @onclick="() => Total.InvokeAsync()">Preluare totală</button>
+                    <button type="button" class="refresh act-edit" id="efc-total" title="Sunt facturi diferite: se preia întreaga factură din RO-eFactura, ca factură nouă" @onclick="() => Total.InvokeAsync()">Preluare totală</button>
                 }
                 <button type="button" class="refresh act-close" id="efc-cancel" @onclick="() => Closed.InvokeAsync()">Renunță</button>
             }
@@ -80,7 +80,7 @@
 @code {
     [Parameter, EditorRequired] public EFacturaMessage Message { get; set; } = default!;
     [Parameter, EditorRequired] public EFacturaMatch Match { get; set; } = default!;
-    /// <summary>The XML of the invoice (the ZIP of e-Factura already unpacked).</summary>
+    /// <summary>The XML of the invoice (the ZIP of RO-eFactura already unpacked).</summary>
     [Parameter, EditorRequired] public byte[] Xml { get; set; } = [];
     [Parameter] public bool ViewOnly { get; set; }
     [Parameter] public EventCallback<SupplierInvoice> Same { get; set; }
@@ -94,7 +94,7 @@
     private string? error;
 
     private string Intro => ViewOnly
-        ? "Factura a fost găsită ca preluată. Mai jos vezi ce s-a preluat și ce spune e-Factura; „Verifică” deschide alegerile."
+        ? "Factura a fost găsită ca preluată. Mai jos vezi ce s-a preluat și ce spune RO-eFactura; „Verifică” deschide alegerile."
         : "Numărul facturii se potrivește cu una din sistem, dar data diferă sau trebuie confirmat. Alege ce faci cu ea.";
     private bool DateDiffers => selected is not null && Message.IssueDate is { } day && day != selected.Date;
     private bool ExactNumber => Match.Invoices.Any(item => SupplierInvoiceRules.NumberKey(item.Number) == SupplierInvoiceRules.NumberKey(Message.Number));

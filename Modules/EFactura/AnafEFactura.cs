@@ -16,7 +16,8 @@ namespace BlazorStoc.Services;
 /// <summary>One message of the list. <see cref="Id"/> is the download id; <see cref="UploadId"/> the id of the upload (id_incarcare) the details speak about.</summary>
 public sealed record EFacturaMessage(string Id, string Type, DateTime? CreatedAt, string IssuerCif, string BuyerCif, string UploadId, string Details, string RequestId, string IssuerName = "", decimal? Total = null, string Currency = "", string Number = "", DateOnly? IssueDate = null);
 
-public sealed record EFacturaList(IReadOnlyList<EFacturaMessage> Messages, string Cif, int Days, string Filter);
+// Errors: what ANAF answered with an error while the names of the issuers were read (shown once, in a window, when the list is loaded; not kept with the saved list).
+public sealed record EFacturaList(IReadOnlyList<EFacturaMessage> Messages, string Cif, int Days, string Filter, IReadOnlyList<string>? Errors = null, string? Notice = null);
 
 /// <summary>The last list read from e-Factura, kept on the server so the page shows it again without asking ANAF.</summary>
 public sealed record EFacturaSavedList(EFacturaList List, DateTime FetchedAt);
@@ -27,6 +28,17 @@ public enum EFacturaTaken { No, Yes, Maybe }
 public sealed record EFacturaMatch(EFacturaTaken State, IReadOnlyList<SupplierInvoice> Invoices);
 
 public sealed record EFacturaDownload(byte[] Content, string FileName);
+
+/// <summary>The result of bringing one message to the disk: Fetched (downloaded now), Existing (already on the disk), Refused (not asked: refused today or the daily limit of the invoice is spent), LimitReached (ANAF said a limit is exceeded: stop), Failed.</summary>
+public enum EFacturaFetchOutcome { Fetched, Existing, Refused, LimitReached, Failed, NotAvailable }
+
+public sealed record EFacturaFetchResult(EFacturaFetchOutcome Outcome, string Error = "");
+
+/// <summary>The downloads asked from ANAF today, by message id, and the daily limit for one invoice (Setari).</summary>
+public sealed record EFacturaDownloadStats(IReadOnlyDictionary<string, int> Counts, int Limit)
+{
+    public int CountOf(string id) => Counts.GetValueOrDefault(id);
+}
 
 public static class EFacturaRules
 {
@@ -173,11 +185,20 @@ public interface IAnafEFacturaService
     Task<string> GetCompanyCifAsync(CancellationToken cancellationToken = default);
     /// <summary>The last list read from ANAF (null while none was read). Shown again when the page opens; "Incarca lista" asks ANAF again.</summary>
     Task<EFacturaSavedList?> GetLastListAsync(CancellationToken cancellationToken = default);
+    /// <summary>The counter of today's downloads from ANAF (per message) and the daily limit for one invoice.</summary>
+    Task<EFacturaDownloadStats> GetDownloadStatsAsync(CancellationToken cancellationToken = default);
+    /// <summary>The invoices of a list whose ZIP is not on the disk yet (and that ANAF did not refuse today): what a pickup has to download.</summary>
+    Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default);
+    /// <summary>Brings one message to the disk (a no-op when it is already there). Used by the pickup; counts against the budget of calls like any download.</summary>
+    Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default);
+    /// <summary>The list again, with the names and totals read from the ZIPs on the disk (after a pickup).</summary>
+    Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default);
 }
 
-public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings company, IConfiguration configuration, IHttpClientFactory httpClientFactory, IAccessControl access, ILogger<AnafEFacturaService> logger) : IAnafEFacturaService
+public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings company, IConfiguration configuration, IHttpClientFactory httpClientFactory, IAccessControl access, ILogger<AnafEFacturaService> logger, IAuditTrail? auditTrail = null) : IAnafEFacturaService
 {
-    private const string Key = "setari-anaf.edit";
+    // The list of the received invoices is a page of Produse (Preluare facturi din RO-eFactura): whoever may take invoices uses it; the sign-in to ANAF stays in Setari.
+    private const string Key = "efactura.add";
 
     private static readonly SemaphoreSlim LastGate = new(1, 1);
     private static readonly JsonSerializerOptions LastOptions = new() { WriteIndented = false };
@@ -186,7 +207,7 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     public async Task<EFacturaSavedList?> GetLastListAsync(CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync(Key, cancellationToken);
-        return await ReadLastAsync(cancellationToken);
+        return await ReadLastAsync(cancellationToken) is { } saved ? saved with { List = saved.List with { Messages = WithSummaries(saved.List.Messages) } } : null;
     }
 
     private async Task<EFacturaSavedList?> ReadLastAsync(CancellationToken cancellationToken)
@@ -220,8 +241,7 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     // ignoring the "limit exceeded" answers again and again can get the access to the API blocked, and the accounting programs of the firm read the same messages) ----
     // Kept small on purpose, far under the limits, and written to disk so a restart does not forget what was spent today.
     private const int MaxListCallsPerDay = 200;
-    // The internal threshold: this application asks ANAF for the same message at most 5 times a day (ANAF itself allows 10, shared with the other programs of the firm).
-    private const int MaxDownloadAttemptsPerMessagePerDay = 5;
+    // The limit of downloads of one invoice a day is set in Setari (1-7, default 5); the counter below is what was spent today.
     private static readonly TimeSpan ListCooldown = TimeSpan.FromMinutes(5);
     private static readonly SemaphoreSlim BudgetGate = new(1, 1);
 
@@ -262,7 +282,10 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     }
 
     // Counted before the call (a call that fails halfway still reached ANAF). Throws when today's budget is spent or ANAF already said the limit is exceeded.
-    private Task SpendAsync(bool list, string? id, CancellationToken cancellationToken) => WithBudgetAsync<object?>(state =>
+    private async Task SpendAsync(bool list, string? id, CancellationToken cancellationToken)
+    {
+        var limit = list ? 0 : await auth.GetDownloadLimitAsync(cancellationToken);
+        await WithBudgetAsync<object?>(state =>
     {
         if (list)
         {
@@ -273,20 +296,84 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         else if (id is not null)
         {
             var spent = state.Downloads.GetValueOrDefault(id);
-            if (spent >= MaxDownloadAttemptsPerMessagePerDay) throw new AnafException($"Mesajul a fost cerut azi de {spent} ori de la ANAF (pragul intern al aplicației este 5 pe zi; limita ANAF este 10, împreună cu celelalte programe). Încearcă mâine.");
+            if (spent >= limit) throw new AnafException($"Mesajul a fost cerut azi de {spent} ori de la ANAF (limita setată în aplicație este {limit} pe zi; limita ANAF este 10, împreună cu celelalte programe). Încearcă mâine.");
             state.Downloads[id] = spent + 1;
         }
         return null;
     }, cancellationToken);
+    }
+
+    public async Task<EFacturaDownloadStats> GetDownloadStatsAsync(CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAsync(Key, cancellationToken);
+        var limit = await auth.GetDownloadLimitAsync(cancellationToken);
+        var counts = await WithBudgetAsync(state => (IReadOnlyDictionary<string, int>)new Dictionary<string, int>(state.Downloads), cancellationToken);
+        return new EFacturaDownloadStats(counts, limit);
+    }
 
     // ANAF answered that a limit is exceeded: nothing more of that kind today.
     private Task NoteLimitAsync(bool list, CancellationToken cancellationToken) => WithBudgetAsync<object?>(state => { if (list) state.ListBlocked = true; return null; }, cancellationToken);
+
+    // An error answered by ANAF (HTTP error, limit exceeded, no answer) goes to the journal with what was asked and what ANAF said; the user sees it in a window.
+    private async Task AuditErrorAsync(string operation, string target, string text, CancellationToken cancellationToken)
+    {
+        try { await AuditRecorder.RecordActionAsync(auditTrail, access, "IntegrareANAF", AuditActions.AnafEFacturaError, "efactura", target, operation + ": " + text, "", cancellationToken); }
+        catch (Exception exception) when (exception is not OperationCanceledException) { logger.LogWarning(exception, "The ANAF e-Factura error could not be journaled"); }
+    }
 
     public async Task<string> GetCompanyCifAsync(CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync(Key, cancellationToken);
         return await company.GetCuiAsync(cancellationToken);
     }
+
+    // ---- the archive: every message ever listed (the invoices received) stays in efactura-archive.json and its ZIP on the disk, so ANAF is asked only for the days not covered yet and
+    // each message is downloaded once, ever. What is read from a ZIP (issuer, total, number, date) is rebuilt from the disk, so nothing else has to be kept. ----
+    private sealed class Archive
+    {
+        public string Cif { get; set; } = "";
+        public string Filter { get; set; } = "";
+        public DateOnly? CoveredSince { get; set; }
+        public DateTime? LastListedAt { get; set; }
+        public List<EFacturaMessage> Messages { get; set; } = [];
+    }
+
+    private static readonly SemaphoreSlim ArchiveGate = new(1, 1);
+    private string ArchivePath => Path.Combine(Path.GetDirectoryName(LastPath)!, "efactura-archive.json");
+
+    private Archive ReadArchive()
+    {
+        try { if (File.Exists(ArchivePath)) return JsonSerializer.Deserialize<Archive>(File.ReadAllText(ArchivePath), LastOptions) ?? new Archive(); }
+        catch (Exception exception) when (exception is IOException or JsonException) { }
+        return new Archive();
+    }
+
+    private void WriteArchive(Archive archive)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ArchivePath)!);
+            var temp = ArchivePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(archive, LastOptions), new UTF8Encoding(false));
+            File.Move(temp, ArchivePath, true);
+        }
+        catch (IOException exception) { logger.LogWarning(exception, "The e-Factura archive could not be kept"); }
+    }
+
+    private static DateTime Today => DateTime.Now.Date;
+
+    // The names and totals come from the ZIP of each message (a few milliseconds each); the ones already read are kept in memory.
+    private IReadOnlyList<EFacturaMessage> WithSummaries(IEnumerable<EFacturaMessage> messages) => messages.Select(message =>
+    {
+        if (!SummaryById.TryGetValue(message.Id, out var summary) && ReadZipFromDisk(message.Id) is { } zip)
+        {
+            summary = EFacturaRules.ReadSummary(zip);
+            if (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0) SummaryById[message.Id] = summary;
+            else summary = default;
+        }
+        return summary.Name is not null && (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0)
+            ? message with { IssuerName = summary.Name, Total = summary.Total, Currency = summary.Currency, Number = summary.Number, IssueDate = summary.Date } : message;
+    }).ToList();
 
     public async Task<EFacturaList> ListAsync(string? cif, int days, string? filter, CancellationToken cancellationToken = default)
     {
@@ -295,29 +382,76 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         if (string.IsNullOrWhiteSpace(cif)) throw new AnafException("Completează CUI-ul firmei în Setări → Date firmă.");
         if (EFacturaRules.Validate(cif, days, filter) is { } problem) throw new AnafException(problem);
         var normalized = EFacturaRules.NormalizeCif(cif)!;
-        // The same list asked again within a few minutes is the saved one: ANAF is not asked (the call limits are shared with the other programs of the firm).
-        if (await ReadLastAsync(cancellationToken) is { } recent && recent.List.Cif == normalized && recent.List.Days == days && recent.List.Filter == (filter ?? "") && DateTime.Now - recent.FetchedAt < ListCooldown && recent.FetchedAt <= DateTime.Now.AddSeconds(5))
-            return recent.List;
-        await SpendAsync(true, null, cancellationToken);
-        var (status, body) = await GetAsync(env => EFacturaRules.ListUrl(env, normalized, days, filter), cancellationToken);
-        if (IsLimitAnswer(status, body)) await NoteLimitAsync(true, cancellationToken);
-        if (status != 200) throw new AnafException(StatusMessage(status, body));
-        IReadOnlyList<EFacturaMessage> messages;
-        try { messages = EFacturaRules.ParseList(Encoding.UTF8.GetString(body)); }
-        catch (JsonException) { throw new AnafException("ANAF a returnat un răspuns necitibil."); }
-        messages = await WithIssuerNamesAsync(messages, cancellationToken);
-        var result = new EFacturaList(messages, normalized, days, filter ?? "");
-        await SaveLastListAsync(result, cancellationToken);
-        return result;
+        await ArchiveGate.WaitAsync(cancellationToken);
+        try
+        {
+            var archive = ReadArchive();
+            if (archive.Cif != normalized || archive.Filter != (filter ?? "")) archive = new Archive { Cif = normalized, Filter = filter ?? "" };
+            var covered = archive.CoveredSince is { } since && since.ToDateTime(TimeOnly.MinValue) <= Today.AddDays(-days);
+            // Asked again within a few minutes, or the days are already covered by the archive and the last listing is recent: ANAF is not asked at all (the call limits are shared with the other programs of the firm).
+            var recent = archive.LastListedAt is { } listed && DateTime.Now - listed < ListCooldown && listed <= DateTime.Now.AddSeconds(5);
+            string? notice = null;
+            // Without a usable sign-in to ANAF the list is made from the archive (the messages listed before, here or brought by the migration); nothing is asked and nothing is counted.
+            // With an empty archive there is nothing to show, so the reason is given as before.
+            if (!(covered && recent))
+            {
+                try { await auth.GetAccessTokenAsync(cancellationToken); }
+                catch (AnafException exception) when (archive.Messages.Count > 0)
+                {
+                    notice = "Lista este din arhiva locală" + (archive.LastListedAt is { } lastListed ? " (ultima interogare ANAF: " + lastListed.ToString("dd.MM.yyyy HH:mm") + ")" : "") + ". " + exception.Message + " Facturile noi apar după autentificare.";
+                    recent = true; covered = true;
+                }
+            }
+            if (!(covered && recent))
+            {
+                // Only the days that are missing are asked for: since the last listing (plus one day of margin) when the interval is already covered, else the whole interval.
+                var requestDays = covered && archive.LastListedAt is { } last ? Math.Clamp((int)(Today - last.Date).TotalDays + 1, 1, EFacturaRules.MaxDays) : days;
+                await SpendAsync(true, null, cancellationToken);
+                var listTarget = "Lista facturilor primite, CUI " + normalized;
+                var (status, body) = await GetAsync("Interogare listă", listTarget, env => EFacturaRules.ListUrl(env, normalized, requestDays, filter), cancellationToken);
+                if (IsLimitAnswer(status, body)) await NoteLimitAsync(true, cancellationToken);
+                if (status != 200)
+                {
+                    var failure = StatusMessage(status, body);
+                    await AuditErrorAsync("Interogare listă", listTarget, failure, cancellationToken);
+                    throw new AnafException(failure);
+                }
+                IReadOnlyList<EFacturaMessage> messages;
+                try { messages = EFacturaRules.ParseList(Encoding.UTF8.GetString(body)); }
+                catch (JsonException) { throw new AnafException("ANAF a returnat un răspuns necitibil."); }
+                var known = archive.Messages.ToDictionary(item => item.Id);
+                foreach (var message in messages.Where(item => EFacturaRules.IsMessageId(item.Id))) known[message.Id] = message;
+                archive.Messages = [.. known.Values.OrderByDescending(item => item.CreatedAt ?? DateTime.MinValue)];
+                archive.LastListedAt = DateTime.Now;
+                var from = DateOnly.FromDateTime(Today.AddDays(-requestDays));
+                archive.CoveredSince = archive.CoveredSince is { } existing && covered ? existing : from;
+                WriteArchive(archive);
+            }
+            var shown = archive.Messages.Where(item => (item.CreatedAt ?? DateTime.MinValue) >= Today.AddDays(-days)).ToList();
+            var result = new EFacturaList(WithSummaries(shown), normalized, days, filter ?? "", null, notice);
+            if (notice is null) await SaveLastListAsync(result, cancellationToken);
+            return result;
+        }
+        finally { ArchiveGate.Release(); }
     }
 
-    // The list of ANAF gives only the CUI of the issuer. The name is read from the invoice itself: one message per issuer is downloaded (a few at a time) and the answer is kept for
-    // the CUI, so the next list of the same issuers costs nothing. A failure leaves the name empty; it never fails the list.
-    private static readonly ConcurrentDictionary<string, (string Name, decimal? Total, string Currency, string Number, DateOnly? Date)> SummaryById = new();
+    public async Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAsync(Key, cancellationToken);
+        var refreshed = list with { Messages = WithSummaries(list.Messages) };
+        await SaveLastListAsync(refreshed, cancellationToken);
+        return refreshed;
+    }
+
+    public async Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAsync(Key, cancellationToken);
+        return list.Messages.Where(message => message.Id.Length > 0 && EFacturaRules.IsMessageId(message.Id) && IsInvoiceType(message.Type) && !File.Exists(ZipPath(message.Id)) && !RefusedAlready(message.Id)).ToList();
+    }
+
     // Every download counts against the 10 a day ANAF allows per message, and other programs (accounting) read the same messages. So: only invoices are downloaded (not errors or other
-    // messages), each message once (disk), at most MaxNameDownloads new ones per list, two at a time, and a message ANAF refused today is not asked again today; the first refusal
-    // for the limit stops the automatic downloads for the rest of the day (a click on a row still tries).
-    private const int MaxNameDownloads = 30;
+    // messages), each message once (disk), and a message ANAF refused today is not asked again today; the first refusal for the limit stops the downloads for the rest of the day.
+    private static readonly ConcurrentDictionary<string, (string Name, decimal? Total, string Currency, string Number, DateOnly? Date)> SummaryById = new();
     private static readonly ConcurrentDictionary<string, (DateOnly Day, string Reason)> RefusedToday = new();
     private static DateOnly autoBlockedDay;
 
@@ -325,8 +459,7 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     private static bool IsLimitAnswer(int status, byte[] body) => status == 429 || Encoding.UTF8.GetString(body).Contains("descarcari", StringComparison.OrdinalIgnoreCase);
     private static bool IsInvoiceType(string type) => type.StartsWith("FACTURA", StringComparison.OrdinalIgnoreCase);
 
-    // ANAF allows only 10 downloads of the same message per day, so a message is downloaded as few times as possible: the ZIPs are kept in memory (a few dozen) and what was read from
-    // them (name, total, number, date) comes back from the last saved list, also after a restart.
+    // ANAF allows only 10 downloads of the same message per day, so a message is downloaded as few times as possible: the ZIPs are kept in memory (a few dozen) and on the disk for good.
     private static readonly ConcurrentDictionary<string, byte[]> ZipCache = new();
     private static readonly ConcurrentQueue<string> ZipOrder = new();
     private const int MaxCachedZips = 40;
@@ -339,7 +472,7 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         while (ZipOrder.Count > MaxCachedZips && ZipOrder.TryDequeue(out var old)) ZipCache.TryRemove(old, out _);
     }
 
-    // The ZIP of every message is also kept on disk after the first successful download, so a restart, an evicted memory entry or another test run never spends one of the 10
+    // The ZIP of every message is kept on disk after the first successful download, so a restart, an evicted memory entry or another test run never spends one of the 10
     // daily downloads ANAF allows for the same message (and leaves them for other programs reading the same e-Factura list). The id is digits only, so it is a safe file name.
     private string ZipPath(string id) => Path.Combine(Path.GetDirectoryName(LastPath)!, "efactura-zips", id + ".zip");
 
@@ -377,48 +510,36 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         return disk;
     }
 
-    private async Task SeedFromSavedListAsync(CancellationToken cancellationToken)
+    public async Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default)
     {
+        await access.EnsureAsync(Key, cancellationToken);
+        if (!EFacturaRules.IsMessageId(message.Id)) return new(EFacturaFetchOutcome.Failed, "Identificatorul mesajului nu este valid.");
+        if (File.Exists(ZipPath(message.Id))) return new(EFacturaFetchOutcome.Existing);
+        if (RefusedAlready(message.Id)) return new(EFacturaFetchOutcome.Refused, "ANAF a refuzat deja azi descărcarea acestui mesaj" + (RefusedToday[message.Id].Reason.Length > 0 ? ": " + RefusedToday[message.Id].Reason : "."));
+        if (autoBlockedDay == DateOnly.FromDateTime(DateTime.Now)) return new(EFacturaFetchOutcome.LimitReached, "ANAF a răspuns azi că limita de descărcări a fost depășită.");
+        var label = $"Factura {(message.UploadId.Length > 0 ? message.UploadId : message.Id)} ({message.IssuerCif})";
+        // Without a usable sign-in to ANAF nothing is asked and nothing is counted: the whole pickup stops.
+        try { await auth.GetAccessTokenAsync(cancellationToken); }
+        catch (AnafException exception) { return new(EFacturaFetchOutcome.NotAvailable, exception.Message); }
+        try { await SpendAsync(false, message.Id, cancellationToken); }
+        catch (AnafException exception) { return new(EFacturaFetchOutcome.Refused, exception.Message); }
         try
         {
-            if (File.Exists(LastPath) && await ReadLastAsync(cancellationToken) is { } saved)
-                foreach (var message in saved.List.Messages.Where(item => item.Number.Length > 0 && item.Id.Length > 0))
-                    SummaryById.TryAdd(message.Id, (message.IssuerName, message.Total, message.Currency, message.Number, message.IssueDate));
-        }
-        catch (Exception exception) when (exception is IOException or JsonException) { }
-    }
-
-    private async Task<IReadOnlyList<EFacturaMessage>> WithIssuerNamesAsync(IReadOnlyList<EFacturaMessage> messages, CancellationToken cancellationToken)
-    {
-        await SeedFromSavedListAsync(cancellationToken);
-        var wanted = messages.Where(message => message.IssuerCif.Length > 0 && EFacturaRules.IsMessageId(message.Id) && IsInvoiceType(message.Type) && !SummaryById.ContainsKey(message.Id) && !RefusedAlready(message.Id))
-            .Take(MaxNameDownloads).ToList();
-        using var gate = new SemaphoreSlim(2);
-        await Task.WhenAll(wanted.Select(async message =>
-        {
-            await gate.WaitAsync(cancellationToken);
-            try
+            var (status, body) = await GetAsync("Descărcare factură", "Mesaj " + message.Id, env => EFacturaRules.DownloadUrl(env, message.Id), cancellationToken);
+            if (status != 200 || body.Length == 0 || body[0] == (byte)'{')
             {
-                var kept = TryGetKeptZip(message.Id);
-                if (kept is null && autoBlockedDay == DateOnly.FromDateTime(DateTime.Now)) return;
-                if (kept is null) await SpendAsync(false, message.Id, cancellationToken);
-                var (status, body) = kept is not null ? (200, kept) : await GetAsync(env => EFacturaRules.DownloadUrl(env, message.Id), cancellationToken);
-                if (status != 200 || body.Length == 0 || body[0] == (byte)'{')
-                {
-                    RefusedToday[message.Id] = (DateOnly.FromDateTime(DateTime.Now), ErrorText(body));
-                    if (IsLimitAnswer(status, body)) autoBlockedDay = DateOnly.FromDateTime(DateTime.Now);
-                }
-                else
-                {
-                    RememberZip(message.Id, body);
-                    var summary = EFacturaRules.ReadSummary(body);
-                    if (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0) SummaryById[message.Id] = summary;
-                }
+                var failure = $"{label}: " + (status != 200 ? StatusMessage(status, body) : "ANAF: " + ErrorText(body));
+                await AuditErrorAsync("Descărcare factură", "Mesaj " + message.Id, failure, CancellationToken.None);
+                RefusedToday[message.Id] = (DateOnly.FromDateTime(DateTime.Now), ErrorText(body));
+                if (IsLimitAnswer(status, body)) { autoBlockedDay = DateOnly.FromDateTime(DateTime.Now); return new(EFacturaFetchOutcome.LimitReached, failure); }
+                return new(EFacturaFetchOutcome.Failed, failure);
             }
-            catch (AnafException) { }
-            finally { gate.Release(); }
-        }));
-        return messages.Select(message => SummaryById.TryGetValue(message.Id, out var summary) ? message with { IssuerName = summary.Name, Total = summary.Total, Currency = summary.Currency, Number = summary.Number, IssueDate = summary.Date } : message).ToList();
+            RememberZip(message.Id, body);
+            var summary = EFacturaRules.ReadSummary(body);
+            if (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0) SummaryById[message.Id] = summary;
+            return new(EFacturaFetchOutcome.Fetched);
+        }
+        catch (AnafException exception) { return new(EFacturaFetchOutcome.Failed, $"{label}: {exception.Message}"); }
     }
 
     public async Task<EFacturaDownload> DownloadAsync(string id, CancellationToken cancellationToken = default)
@@ -428,9 +549,10 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         if (TryGetKeptZip(id) is { } kept) return new EFacturaDownload(kept, $"efactura-{id}.zip");
         if (RefusedAlready(id)) throw new AnafException("ANAF a refuzat deja azi descărcarea acestui mesaj" + (RefusedToday[id].Reason.Length > 0 ? ": " + RefusedToday[id].Reason : ".") + " Încearcă mâine (ANAF permite 10 descărcări pe zi pentru un mesaj, împreună cu celelalte programe).");
         await SpendAsync(false, id, cancellationToken);
-        var (status, body) = await GetAsync(env => EFacturaRules.DownloadUrl(env, id), cancellationToken);
+        var (status, body) = await GetAsync("Descărcare factură", "Mesaj " + id, env => EFacturaRules.DownloadUrl(env, id), cancellationToken);
         if (status != 200 || (body.Length > 0 && body[0] == (byte)'{'))
         {
+            await AuditErrorAsync("Descărcare factură", "Mesaj " + id, status != 200 ? StatusMessage(status, body) : "ANAF: " + ErrorText(body), cancellationToken);
             RefusedToday[id] = (DateOnly.FromDateTime(DateTime.Now), ErrorText(body));
             if (IsLimitAnswer(status, body)) autoBlockedDay = DateOnly.FromDateTime(DateTime.Now);
             throw new AnafException(status != 200 ? StatusMessage(status, body) : "ANAF: " + ErrorText(body));
@@ -439,7 +561,7 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         return new EFacturaDownload(body, $"efactura-{id}.zip");
     }
 
-    private async Task<(int Status, byte[] Body)> GetAsync(Func<string, string> url, CancellationToken cancellationToken)
+    private async Task<(int Status, byte[] Body)> GetAsync(string operation, string target, Func<string, string> url, CancellationToken cancellationToken)
     {
         var (token, environment) = await auth.GetAccessTokenAsync(cancellationToken);
         try
@@ -453,8 +575,8 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
             var body = await response.Content.ReadAsByteArrayAsync(timeout.Token);
             return ((int)response.StatusCode, body);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { throw new AnafException("ANAF nu a răspuns în 60 de secunde."); }
-        catch (HttpRequestException exception) { logger.LogWarning(exception, "ANAF e-Factura request failed"); throw new AnafException("Serviciul e-Factura al ANAF nu este disponibil."); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { const string text = "ANAF nu a răspuns în 60 de secunde."; await AuditErrorAsync(operation, target, text, CancellationToken.None); throw new AnafException(text); }
+        catch (HttpRequestException exception) { logger.LogWarning(exception, "ANAF e-Factura request failed"); const string text = "Serviciul RO-eFactura al ANAF nu este disponibil."; await AuditErrorAsync(operation, target, text, CancellationToken.None); throw new AnafException(text); }
     }
 
     private static string StatusMessage(int status, byte[] body) => status switch
@@ -480,18 +602,26 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
 
 internal sealed class GuardedAnafEFacturaService(IAnafEFacturaService inner, BlazorStoc.Modules.ModuleRegistry modules) : IAnafEFacturaService
 {
-    private const string Id = BlazorStoc.Modules.Anaf.AnafModule.ModuleId;
+    private const string Id = BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId;
     public Task<EFacturaList> ListAsync(string? cif, int days, string? filter, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.ListAsync(cif, days, filter, cancellationToken));
     public Task<EFacturaDownload> DownloadAsync(string id, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DownloadAsync(id, cancellationToken));
     public Task<string> GetCompanyCifAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetCompanyCifAsync(cancellationToken));
     public Task<EFacturaSavedList?> GetLastListAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetLastListAsync(cancellationToken));
+    public Task<EFacturaDownloadStats> GetDownloadStatsAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetDownloadStatsAsync(cancellationToken));
+    public Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetMissingAsync(list, cancellationToken));
+    public Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.FetchToDiskAsync(message, cancellationToken));
+    public Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.RefreshAsync(list, cancellationToken));
 }
 
 internal sealed class UnavailableAnafEFacturaService : IAnafEFacturaService
 {
-    private static Task<T> Out<T>() => Task.FromException<T>(new BlazorStoc.Modules.ModuleUnavailableException(BlazorStoc.Modules.Anaf.AnafModule.ModuleId));
+    private static Task<T> Out<T>() => Task.FromException<T>(new BlazorStoc.Modules.ModuleUnavailableException(BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId));
     public Task<EFacturaList> ListAsync(string? cif, int days, string? filter, CancellationToken cancellationToken = default) => Out<EFacturaList>();
     public Task<EFacturaDownload> DownloadAsync(string id, CancellationToken cancellationToken = default) => Out<EFacturaDownload>();
     public Task<string> GetCompanyCifAsync(CancellationToken cancellationToken = default) => Out<string>();
     public Task<EFacturaSavedList?> GetLastListAsync(CancellationToken cancellationToken = default) => Out<EFacturaSavedList?>();
+    public Task<EFacturaDownloadStats> GetDownloadStatsAsync(CancellationToken cancellationToken = default) => Out<EFacturaDownloadStats>();
+    public Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default) => Out<IReadOnlyList<EFacturaMessage>>();
+    public Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default) => Out<EFacturaFetchResult>();
+    public Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default) => Out<EFacturaList>();
 }

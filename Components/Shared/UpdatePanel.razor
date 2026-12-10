@@ -4,6 +4,7 @@
 @inject ApplicationUpdateService Updates
 @inject IAccessControl Access
 @inject IJSRuntime Js
+@inject IPickupGuard PickupGuard
 @inject IServiceProvider Services
 @* Setari -> Actualizare (administrator only): the version that runs, an update package taken from this computer, its verification by the updater (signature, signer, version,
    schema), the confirmation with a reason, the notice to the users and the follow-up of the update, then the history. The application does not install anything itself: it hands
@@ -99,6 +100,17 @@
                             <legend id="update-confirm-title">Aplici actualizarea la versiunea @report.Version?</legend>
                             <p>„Actualizează cu notificare utilizatori”: utilizatorii sunt anunțați și, după @((int)Updates.Notice.TotalSeconds) de secunde, aplicația se oprește pentru actualizare; până atunci poți anula. „Actualizare imediată”: actualizarea pornește acum, fără anunț și fără întârziere.</p>
                             <div class="editor-grid"><ChangeReasonField Id="update-reason" Optional="true" @bind-Value="reason" Error="@reasonError" Disabled="busy" Hint="Poți scrie de ce actualizezi (de exemplu corecție de erori, funcție nouă cerută); dacă îl lași gol, jurnalul notează „fără motiv indicat”. Motivul este păstrat în jurnalul de activitate." /></div>
+                            @if (pickupWarning is { } pickup)
+                            {
+                                <div class="anaf-message error" id="update-pickup-warning" role="alert">
+                                    <p><strong>O preluare RO-eFactura este în desfășurare</strong> (pornită de @pickup.InitiatorName, @pickup.Percent%, @pickup.Done din @pickup.Total facturi@(pickup.Remaining is { } left ? ", rămas aproximativ " + PickupStatus.Duration(left) : "")). Actualizarea oprește aplicația și ar întrerupe preluarea.</p>
+                                    <div class="editor-actions">
+                                        <button class="refresh act-nav" type="button" id="update-pickup-wait" disabled="@busy" title="Nu actualizez acum; preluarea își continuă drumul" @onclick="() => pickupWarning = null">Aștept finalizarea preluării</button>
+                                        <button class="danger" type="button" id="update-pickup-pause" disabled="@busy" title="Factura în curs se termină, planul se păstrează și preluarea se poate relua după actualizare" @onclick="() => StopPickupAndConfirmAsync(PickupStopMode.Pause)">Pauză preluare și actualizează</button>
+                                        <button class="danger" type="button" id="update-pickup-terminate" disabled="@busy" title="Factura în curs se termină, restul preluării se abandonează" @onclick="() => StopPickupAndConfirmAsync(PickupStopMode.Terminate)">Termină preluarea și actualizează</button>
+                                    </div>
+                                </div>
+                            }
                             <div class="editor-actions">
                                 <button class="danger" type="button" disabled="@busy" @onclick="() => ConfirmAsync(false)">@(busy ? "Se programează…" : "Actualizează cu notificare utilizatori")</button>
                                 <button class="danger" type="button" id="update-immediate" disabled="@busy" title="Pornește actualizarea acum, fără anunț în banner și fără întârziere." @onclick="() => ConfirmAsync(true)">Actualizare imediată</button>
@@ -267,9 +279,30 @@
         StateHasChanged();
     });
 
+    private PickupStatus? pickupWarning;
+    private bool pickupImmediate;
+
+    // A pickup of invoices from RO-eFactura is running: the administrator decides (wait, pause it to be resumed after the update, or end it) before the update is scheduled.
+    private async Task StopPickupAndConfirmAsync(PickupStopMode mode)
+    {
+        busy = true;
+        try
+        {
+            var actor = await Access.GetUsernameAsync() ?? "administrator";
+            await PickupGuard.StopAsync(mode, actor);
+            for (var wait = 0; wait < 120 && PickupGuard.Current is not null; wait++) await Task.Delay(500);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { error = ErrorText(exception); busy = false; return; }
+        busy = false;
+        if (PickupGuard.Current is not null) { error = "Preluarea RO-eFactura nu s-a oprit încă. Reîncearcă peste câteva secunde."; return; }
+        pickupWarning = null;
+        await ConfirmAsync(pickupImmediate);
+    }
+
     private async Task ConfirmAsync(bool immediate)
     {
         if (report is null) return;
+        if (PickupGuard.Current is { } running) { pickupWarning = running; pickupImmediate = immediate; return; }
         reasonError = ChangeReasonRules.Normalize(reason).Length == 0 ? null : ChangeReasonRules.ValidationError(reason);
         if (reasonError is not null) return;
         error = notice = null;

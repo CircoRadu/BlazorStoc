@@ -100,6 +100,12 @@ else if (tab == AnalyzerTab)
     <ModuleGate ModuleId="@BlazorStoc.Modules.RiskAnalyses.RiskAnalysesModule.ModuleId" Notice="true" Section="Analizoare de risc"><RiskAnalyzersPanel /></ModuleGate>
 </div>
 }
+else if (tab == ExcludedTab)
+{
+<div role="tabpanel" id="panel-@ExcludedTab" aria-labelledby="tab-@ExcludedTab">
+    <ModuleGate ModuleId="@BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId" Notice="true" Section="Emitenți excluși RO-eFactura"><ExcludedIssuersPanel /></ModuleGate>
+</div>
+}
 else
 {
 <div role="tabpanel" id="panel-@KeywordsTab" aria-labelledby="tab-@KeywordsTab">
@@ -113,9 +119,10 @@ else
     private const string SystemsTab = "sisteme";
     private const string KeywordsTab = "cuvinte-mentenanta";
     private const string AnalyzerTab = "analizor-risc";
+    private const string ExcludedTab = "emitenti-exclusi";
     private const string ComponentsTab = "componente-mentenanta";
     private const string ProjectsTab = "proiecte-obligatorii";
-    private static readonly (string Id, string Title)[] Tabs = [(SystemsTab, "Tipuri de sisteme"), (KeywordsTab, "Cuvinte cheie mentenanță"), (ProjectsTab, "Proiecte obligatorii"), (ComponentsTab, "Componente mentenanță"), (AnalyzerTab, "Analizor de risc")];
+    private static readonly (string Id, string Title)[] Tabs = [(SystemsTab, "Tipuri de sisteme"), (KeywordsTab, "Cuvinte cheie mentenanță"), (ProjectsTab, "Proiecte obligatorii"), (ComponentsTab, "Componente mentenanță"), (AnalyzerTab, "Analizor de risc"), (ExcludedTab, "Emitenți excluși RO-eFactura")];
     private string tab = SystemsTab;
 
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }

@@ -9,8 +9,13 @@ namespace BlazorStoc.Services;
 // development schema exactly, so every query here is a near-literal translation of SqliteStockMovementRepository.cs;
 // only the connection type, parameter/date-text handling (Subtask 2.6, MariaTimeText) and the locking strategy differ.
 public sealed class MariaStockMovementRepository(IConfiguration configuration, IAccessControl? accessControl = null,
-    IAuditTrail? auditTrail = null, IArchiveService? archiveService = null) : IStockMovementRepository
+    IAuditTrail? auditTrail = null, IArchiveService? archiveService = null, IPickupGuard? pickupGuard = null) : IStockMovementRepository
 {
+    private void EnsurePickupFree()
+    {
+        if (pickupGuard?.Current is { } status) throw new StockMovementOperationException(new PickupInProgressException(status).Message);
+    }
+
     private const string ProductMissingMessage = "Produsul nu mai există. Actualizează catalogul.";
     private readonly IArchiveService archiver = archiveService ?? new ArchiveService(accessControl);
 
@@ -406,6 +411,8 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
     public async Task<StockMovementResult> CreateAsync(int productId, StockMovementInput input, CancellationToken cancellationToken = default)
     {
         await EnsureAnyKeyAsync(CreateKeys(input), cancellationToken).ConfigureAwait(false);
+        // While the background pickup of RO-eFactura runs, goods are not entered into the stock (the stock must not change under the invoices being taken).
+        if (input.Kind == StockMovementKind.Entry) EnsurePickupFree();
         var value = StockMovementRules.Validated(input, input.Kind, false);
         var actor = await RepositoryAudit.ActorAsync(accessControl, cancellationToken).ConfigureAwait(false);
         var now = DateTime.UtcNow;
@@ -1140,6 +1147,7 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
     public async Task<IReadOnlyList<StockMovement>> AttachToInvoiceAsync(IReadOnlyList<StockMovement> entries, int invoiceId, string reason,
         bool viaPickup = false, CancellationToken cancellationToken = default)
     {
+        EnsurePickupFree();
         if (viaPickup) await EnsureAnyKeyAsync(["preluare-factura.add"], cancellationToken).ConfigureAwait(false);
         else if (accessControl is not null) await accessControl.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
         if (entries.Count == 0) throw new StockMovementOperationException(StockMovementRules.NothingToAttachMessage);

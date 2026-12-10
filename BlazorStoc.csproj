@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The version of the application as a whole (shown in Setari -> Module and in /health); tools
 elease.ps1 sets it for a release. -->
-    <Version>0.6.53</Version>
+    <Version>0.6.54</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;keys/**;keys-test/**</DefaultItemExcludes>
   </PropertyGroup>
 
@@ -43,9 +43,9 @@ elease.ps1 sets it for a release. -->
     <!-- The updater tool (tools/BlazorStoc.Updater) is its own project. The private files of the accounts (local-secrets), the settings and data of the developer's
          machine (data), the logs and the dump of the database are never part of what is published: a release must not carry passwords or the data of the
          machine it was built on (the data of an installation live in the data root, see AppDataRoot). -->
-    <Compile Remove="tools/BlazorStoc.Updater/**/*.cs;tools/BlazorStoc.Amprentare/**/*.cs;tools/BlazorStoc.Installer/**/*.cs;tools/BlazorStoc.PackageServer/**/*.cs" />
-    <Content Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
-    <None Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;local-secrets/**;data/**;logs/**;database/**" />
+    <Compile Remove="tools/BlazorStoc.Updater/**/*.cs;tools/BlazorStoc.Amprentare/**/*.cs;tools/BlazorStoc.Installer/**/*.cs;tools/BlazorStoc.PackageServer/**/*.cs;tools/BlazorStoc.DataMigrator/**/*.cs" />
+    <Content Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;tools/BlazorStoc.DataMigrator/**;local-secrets/**;data/**;logs/**;database/**" />
+    <None Remove="tools/BlazorStoc.Updater/**;tools/BlazorStoc.Amprentare/**;tools/BlazorStoc.Installer/**;tools/BlazorStoc.PackageServer/**;tools/BlazorStoc.DataMigrator/**;local-secrets/**;data/**;logs/**;database/**" />
     <!-- The signing key of a development machine (Setari -> Dezvoltare -> Chei de amprentare) is the same code the updater and release.ps1 use: one key, one folder. -->
     <Compile Include="tools/BlazorStoc.Updater/SigningKeyStore.cs" Link="Modules/PackageServer/SigningKeyStore.cs" />
     <Compile Include="tools/BlazorStoc.Updater/TrustStatements.cs" Link="Modules/PackageServer/TrustStatements.cs" />

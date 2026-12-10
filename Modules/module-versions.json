@@ -182,8 +182,8 @@
                                                        ]
                                        },
                     "Anaf":  {
-                                 "version":  "1.4.5",
-                                 "hash":  "7f5542a5666eddf2bba68eff3520d26bb8427b8133c3742ebc641f8e9c33fba4",
+                                 "version":  "1.14.0",
+                                 "hash":  "d10c19793637052857f7c11d4a09149e64b76c61c8a96521add51c83f16fdca4",
                                  "history":  [
                                                  {
                                                      "version":  "1.0.0",
@@ -284,6 +284,141 @@
                                                      "version":  "1.4.5",
                                                      "date":  "09.12.2026",
                                                      "note":  "e-Factura: buget de apeluri catre ANAF (lista: 5 min pauza si max 200/zi, descarcare: prag intern 5/zi per mesaj, oprire la depasirea limitei), salvat pe disc"
+                                                 },
+                                                 {
+                                                     "version":  "1.5.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "e-Factura: vizualizarea facturii in fereastra (dupa modelul ANAF RO eFactura), iconita view pe fiecare rand"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "e-Factura: lista facturilor primite se muta din Setari in Produse (pagina Preluare facturi din e-Factura, tile in dashboard); in Setari raman doar setarile de acces; fara coloanele Tip si Detalii"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "pagina e-Factura marcata ca pagina de modul"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.2",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "formular ANAF aliniat, summary scalabil"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.3",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "campul Client id mai lung"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.4",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "campul Client secret la fel de lung"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.5",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Client id si secret pe rand propriu, afisate integral"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.6",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "eticheta Secret client"
+                                                 },
+                                                 {
+                                                     "version":  "1.6.7",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "denumirea RO-eFactura in interfata"
+                                                 },
+                                                 {
+                                                     "version":  "1.7.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "erorile primite de la ANAF: popup si jurnalizare (Eroare ANAF RO-eFactura)"
+                                                 },
+                                                 {
+                                                     "version":  "1.7.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "pagina RO-eFactura interactiva"
+                                                 },
+                                                 {
+                                                     "version":  "1.8.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "limita de descarcari zilnice pe factura (1-7) in Setari, contor si badge in tabel"
+                                                 },
+                                                 {
+                                                     "version":  "1.8.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Setari acces RO-eFactura: sectiuni redenumite, limita zilnica intr-o sectiune proprie"
+                                                 },
+                                                 {
+                                                     "version":  "1.9.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "vizualizarea facturii: Tipareste si Salveaza PDF (PDF dupa modelul ANAF)"
+                                                 },
+                                                 {
+                                                     "version":  "1.9.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "corectie PDF factura"
+                                                 },
+                                                 {
+                                                     "version":  "1.9.2",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "PDF inline ca text"
+                                                 },
+                                                 {
+                                                     "version":  "1.10.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "legenda iconitelor din tabelul RO-eFactura si iconita Nepreluata"
+                                                 },
+                                                 {
+                                                     "version":  "1.11.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Preluare RO-eFactura in fundal: arhiva locala, lista incrementala, job in calupuri cu pauze si limita 200/minut, emitenti exclusi (nomenclator), pauza la actualizare"
+                                                 },
+                                                 {
+                                                     "version":  "1.11.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Preluarea se opreste fara autentificare ANAF sau dupa 10 erori la rand; planul ramane reluabil; mesaje RO-eFactura"
+                                                 },
+                                                 {
+                                                     "version":  "1.11.2",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Anaf:SimulatePickup (doar dezvoltare): preluare simulata fara ANAF pentru demonstratii"
+                                                 },
+                                                 {
+                                                     "version":  "1.11.3",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Popup de refuz la inceputul operatiunilor blocate de preluarea RO-eFactura in fundal"
+                                                 },
+                                                 {
+                                                     "version":  "1.12.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Preluare RO-eFactura: selector de perioada (De la / Pana la, max 60 de zile) in locul numarului de zile"
+                                                 },
+                                                 {
+                                                     "version":  "1.12.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Perioada: comutator Ultimele zile / Interval de date, scurtaturi Azi/7/30 zile, campuri fara suprapunere"
+                                                 },
+                                                 {
+                                                     "version":  "1.12.2",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Buton Preia din RO-eFactura, text Data/Interval centrat cu butoanele"
+                                                 },
+                                                 {
+                                                     "version":  "1.13.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Lista RO-eFactura se arata din arhiva locala si fara autentificare ANAF (cu mesaj), facturile importate raman vizibile"
+                                                 },
+                                                 {
+                                                     "version":  "1.13.1",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Fara pornire de preluare cand lista e din arhiva (fara autentificare ANAF); text buton corectat"
+                                                 },
+                                                 {
+                                                     "version":  "1.14.0",
+                                                     "date":  "10.12.2026",
+                                                     "note":  "Preluarea RO-eFactura (lista, descarcare, job, emitenti exclusi) mutata in modulul efactura; ramane doar interogarea firmelor si autentificarea"
                                                  }
                                              ]
                              },
@@ -360,8 +495,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.5.0",
-                                     "hash":  "75720294ff03fdabb7365ae2811c45bde44112da409aea78aa6dad2f6d6264dc",
+                                     "version":  "1.5.1",
+                                     "hash":  "676e1d0ea4b13a30fc1060aedcdc5a36567817cea54c79d14835692c82e603aa",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -427,12 +562,17 @@
                                                          "version":  "1.5.0",
                                                          "date":  "09.12.2026",
                                                          "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
+                                                     },
+                                                     {
+                                                         "version":  "1.5.1",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Popup de refuz la inceputul operatiunilor blocate de preluarea RO-eFactura in fundal"
                                                      }
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.11.0",
-                                    "hash":  "1207eaae3c173f891a64e2d39f3d82a0680daa8d44848901f50e933cd120eb5c",
+                                    "version":  "1.11.2",
+                                    "hash":  "9bddef4aa927d266471b7617fe5d48f1ff75b2cb420b704de9dfce02bce75931",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -758,6 +898,16 @@
                                                         "version":  "1.11.0",
                                                         "date":  "09.12.2026",
                                                         "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.1",
+                                                        "date":  "10.12.2026",
+                                                        "note":  "actiune noua in filtru: Eroare ANAF RO-eFactura"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.2",
+                                                        "date":  "10.12.2026",
+                                                        "note":  "Filtre noi in jurnal: actiunile preluarii RO-eFactura si ale emitentilor exclusi"
                                                     }
                                                 ]
                                 },
@@ -1209,8 +1359,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.2.0",
-                                      "hash":  "13147cf0201bbbb7ed0243d6ec921ac3dd56a63dc361162ac93bc9fc9067e862",
+                                      "version":  "1.2.2",
+                                      "hash":  "c05724c334adf742a56608de7b2e1164d515b3657e79c1af925b12bf14a2daaa",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1246,6 +1396,16 @@
                                                           "version":  "1.2.0",
                                                           "date":  "09.12.2026",
                                                           "note":  "Verificarea facturilor e-Factura deja preluate: potrivire pe cifre, popup de verificare (preluata/partiala/totala), legatura efactura_id"
+                                                      },
+                                                      {
+                                                          "version":  "1.2.1",
+                                                          "date":  "10.12.2026",
+                                                          "note":  "Preluarea manuala de facturi este blocata cat ruleaza preluarea RO-eFactura in fundal"
+                                                      },
+                                                      {
+                                                          "version":  "1.2.2",
+                                                          "date":  "10.12.2026",
+                                                          "note":  "Popup de refuz la inceputul operatiunilor blocate de preluarea RO-eFactura in fundal"
                                                       }
                                                   ]
                                   },
@@ -1986,6 +2146,27 @@
                                                        "note":  "Raport sold angajat: PDF compact, text fara suprapuneri"
                                                    }
                                                ]
-                               }
+                               },
+                    "EFactura":  {
+                                     "version":  "1.0.2",
+                                     "hash":  "2c392795199adb65d93198c1e65ec7e9ca7705f43d9edd5e2b1c12e5aab3e6c1",
+                                     "history":  [
+                                                     {
+                                                         "version":  "1.0.0",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Versiune de pornire (inceputul versionarii modulelor)"
+                                                     },
+                                                     {
+                                                         "version":  "1.0.1",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Scos seam-ul de simulare Anaf:SimulatePickup (nu exista in versiunea livrata)"
+                                                     },
+                                                     {
+                                                         "version":  "1.0.2",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Corectie formulare mesaj"
+                                                     }
+                                                 ]
+                                 }
                 }
 }

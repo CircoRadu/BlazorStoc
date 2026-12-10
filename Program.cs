@@ -376,13 +376,28 @@ app.MapGet("/api/anaf/efactura/lista.csv", async (string? cif, int? zile, string
     try
     {
         var days = zile ?? EFacturaRules.DefaultDays;
-        var list = await efactura.ListAsync(cif, days, filtru, token);
+        var list = await efactura.ListAsync(cif, days, "P", token);
         return Results.File(System.Text.Encoding.UTF8.GetBytes(EFacturaRules.ToCsv(list)), "text/csv; charset=utf-8", $"efactura-{list.Cif}-{days}z-{DateTime.Now:yyyyMMdd}.csv");
     }
     catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
     catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
     catch (AccessDeniedException) { return Results.Forbid(); }
-}).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
+// The invoice as a PDF laid out like the one of ANAF: ?inline=1 opens it in the browser (for print), without it the browser saves it. Made from the copy kept on the server.
+app.MapGet("/api/anaf/efactura/{id}/factura.pdf", async (string id, string? inline, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var file = await efactura.DownloadAsync(id, token);
+        var document = EFacturaDocumentReader.Read(file.Content);
+        var bytes = EFacturaPdfWriter.Write(document);
+        return inline is "1" or "true" ? Results.File(bytes, "application/pdf") : Results.File(bytes, "application/pdf", EFacturaPdfWriter.FileName(document));
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (InvalidDataException) { return Results.Text("Factura nu a putut fi citită din fișierul descărcat.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
 app.MapGet("/api/anaf/efactura/{id}", async (string id, IAnafEFacturaService efactura, CancellationToken token) =>
 {
     try
@@ -393,7 +408,7 @@ app.MapGet("/api/anaf/efactura/{id}", async (string id, IAnafEFacturaService efa
     catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
     catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
     catch (AccessDeniedException) { return Results.Forbid(); }
-}).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
 app.MapGet("/api/backup/{fileName}",async (string fileName, IBackupDownloadService downloads, CancellationToken token) =>
 {
     try

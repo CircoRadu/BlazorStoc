@@ -30,6 +30,8 @@ public partial class InvoicePickup
         else if (!await Access.HasAsync("facturi.add")) loadError = "Nu ai dreptul să adaugi facturi, deci nu poți prelua facturi.";
         else canAddSupplier = await Access.HasAsync("furnizori.add");
         loading = false;
+        // A running RO-eFactura pickup forbids taking invoices by hand: told at once, with a window, not after the file was chosen.
+        if (loadError is null && Services.PickupBlocks("Preluare factură")) return;
         if (loadError is null && Handoff.Take() is { } handedOver) await OpenHandedOverAsync(handedOver);
     }
 

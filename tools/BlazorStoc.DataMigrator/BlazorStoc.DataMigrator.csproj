@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The window of tools/migrate-efactura-data.ps1: Export on the development PC, Import on the server. The tested script travels inside the file (embedded resource) and is run by the
+       window, which shows its output; nothing else is needed on the PC. Published as one self-contained file: dotnet publish tools/BlazorStoc.DataMigrator -c Release -o <folder>. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BlazorStoc.DataMigrator</RootNamespace>
+    <AssemblyName>BlazorStoc-Migrare-efactura</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../migrate-efactura-data.ps1" LogicalName="migrate-efactura-data.ps1" />
+    <!-- The package made by -Export on the development PC (real invoices: never committed, see .gitignore); when it is here the window offers it as the package to import. -->
+    <EmbeddedResource Include="efactura-migrare.zip" LogicalName="efactura-migrare.zip" Condition="Exists('efactura-migrare.zip')" />
+  </ItemGroup>
+
+</Project>

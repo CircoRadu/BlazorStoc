@@ -2,6 +2,7 @@
 @inject ISupplierInvoiceRepository InvoiceRepository
 @inject ISupplierRepository SupplierRepository
 @inject NavigationManager Navigation
+@inject IServiceProvider PickupServices
 @inject BlazorStoc.Modules.ModuleRegistry Modules
 @inject IProjectEquipmentRepository ProjectEquipment
 @* Where an entry comes from: free (no invoice, with a reason), an invoice already recorded, or a new invoice typed by hand. The
@@ -12,7 +13,7 @@
         @if (SuppliersUp) { <button type="button" role="tab" class="settings-tab @(origin == Origin.Existing ? "active" : "")" aria-selected="@(origin == Origin.Existing)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.Existing)">Factură existentă</button> }
         @if (SuppliersUp) { <button type="button" role="tab" class="settings-tab @(origin == Origin.New ? "active" : "")" aria-selected="@(origin == Origin.New)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.New)">Factură nouă (manual)</button> }
         @if (AllowReturn) { <button type="button" role="tab" id="@($"{Prefix}-tab-return")" class="settings-tab @(origin == Origin.Return ? "active" : "")" aria-selected="@(origin == Origin.Return)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.Return)">Retur</button> }
-        @if (Modules.IsAvailable(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)) { <a class="refresh act-confirm origin-pdf" href="/produse/preluare-factura">Preia din PDF</a> }
+        @if (Modules.IsAvailable(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)) { <button type="button" class="refresh act-confirm origin-pdf" @onclick="OpenPdf">Preia din PDF</button> }
     </div>
     @if (origin == Origin.Free)
     {
@@ -183,9 +184,16 @@
         returnVehicleId = null;
     }
 
+    private void OpenPdf()
+    {
+        if (PickupServices.PickupBlocks("Preluare factură din PDF")) return;
+        Navigation.NavigateTo("/produse/preluare-factura");
+    }
+
     private async Task SetOrigin(Origin value)
     {
         if (origin == value) return;
+        if (value is Origin.Existing or Origin.New && PickupServices.PickupBlocks(value == Origin.Existing ? "Intrare pe factură existentă" : "Intrare pe factură nouă (manuală)")) return;
         await TabChanging.InvokeAsync();
         origin = value; ClearOrigin(); invoiceSupplierId = null; invoices = [];
         if (value == Origin.Return) { returnFrom = ReturnFrom.Beneficiary; Model.FreeType = FreeEntryType.ReturnFromProject; await LoadProjectNetsAsync(); }

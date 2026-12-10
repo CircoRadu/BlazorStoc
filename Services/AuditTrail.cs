@@ -232,6 +232,14 @@ public static class AuditActions
     public const string RecheckSupplier = "Reverificare furnizor ANAF";
     public const string RecordSupplierInvoice = "Înregistrare factură furnizor";
     public const string LinkSupplierInvoiceEFactura = "Legare factură de e-Factura";
+    public const string AnafEFacturaError = "Eroare ANAF RO-eFactura";
+    public const string StartEFacturaPickup = "Pornire preluare RO-eFactura";
+    public const string EndEFacturaPickup = "Încheiere preluare RO-eFactura";
+    public const string PauseEFacturaPickup = "Pauză preluare RO-eFactura";
+    public const string ResumeEFacturaPickup = "Reluare preluare RO-eFactura";
+    public const string TerminateEFacturaPickup = "Întrerupere preluare RO-eFactura";
+    public const string ExcludeEFacturaIssuer = "Excludere emitent din RO-eFactura";
+    public const string IncludeEFacturaIssuer = "Reincludere emitent în RO-eFactura";
     public const string EditSupplierInvoiceNumber = "Modificare număr factură";
     public const string EditSupplierInvoiceDate = "Modificare dată factură";
     public const string MoveSupplierInvoice = "Mutare factură la alt furnizor";

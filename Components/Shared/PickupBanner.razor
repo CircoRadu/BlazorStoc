@@ -1,0 +1,74 @@
+@using System.Security.Claims
+@implements IDisposable
+@inject IPickupGuard Guard
+@inject PickupBlockPrompt Prompt
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Navigation
+@* Above every page: the background pickup of the invoices of RO-eFactura is running (progress and who started it; invoices cannot be taken by hand and goods cannot be entered meanwhile).
+   For the one who started it: a window with the end of the pickup (completed, paused, interrupted, stopped by a restart) until they take note. *@
+@if (Guard.Current is { } status)
+{
+    <div class="error-banner update-notice" role="status" id="pickup-banner">
+        <strong>Preluare RO-eFactura în curs: @status.Percent%</strong> <span>(@status.Done din @status.Total facturi, pornită de @status.InitiatorName). Cât durează nu se pot prelua manual facturi și nu se pot face intrări în stoc.</span>
+        <a class="refresh act-nav" href="/produse/preluare-efactura">Vezi progresul</a>
+    </div>
+}
+@if (Prompt.Message is { } refusal)
+{
+    <AppDialog PanelClass="template-popup" Title="Operațiune refuzată" LabelledBy="pickup-refusal-text" HelpTopic="preluare-efactura" HelpAbout="Preluare în desfășurare" OnClose="Prompt.Dismiss">
+        <p id="pickup-refusal-text" role="alert">@refusal</p>
+        <div class="editor-actions"><button type="button" class="refresh act-close" id="pickup-refusal-close" @onclick="Prompt.Dismiss">Am înțeles</button></div>
+    </AppDialog>
+}
+@if (notice is { } ended && !OnPickupPage)
+{
+    <AppDialog PanelClass="template-popup" Title="@ended.Title" LabelledBy="pickup-notice-text" HelpTopic="preluare-efactura" HelpAbout="Sfârșitul preluării" OnClose="Acknowledge">
+        <p id="pickup-notice-text">@(ended.Message.Length > 0 ? ended.Message : "Preluarea facturilor din RO-eFactura s-a încheiat.")</p>
+        <p id="pickup-notice-counts">Total: <strong>@ended.Total</strong> · descărcate: <strong>@ended.Fetched</strong> · deja pe server: <strong>@ended.Existing</strong> · cu erori: <strong>@ended.Failed</strong> · durată: <strong>@PickupStatus.Duration(ended.Duration)</strong></p>
+        <div class="editor-actions">
+            @if (ended.Outcome is PickupOutcome.Paused or PickupOutcome.Restarted or PickupOutcome.Failed or PickupOutcome.LimitReached) { <a class="refresh act-confirm" href="/produse/preluare-efactura" id="pickup-notice-open" @onclick="Acknowledge">Deschide Preluare RO-eFactura</a> }
+            <button type="button" class="refresh act-close" id="pickup-notice-close" @onclick="Acknowledge">Am luat la cunoștință</button>
+        </div>
+    </AppDialog>
+}
+
+@code {
+    private PickupNotice? notice;
+    private string me = "";
+    private bool disposed;
+
+    private bool OnPickupPage => new Uri(Navigation.Uri).AbsolutePath.StartsWith("/produse/preluare-efactura", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        me = user.Identity?.Name ?? "";
+        notice = Guard.PendingNoticeFor(me);
+        Guard.Changed += OnChanged;
+        Prompt.Changed += OnChanged;
+    }
+
+    private void Acknowledge()
+    {
+        if (notice is { } current) Guard.AcknowledgeNotice(current.Id);
+        notice = null;
+    }
+
+    private void OnChanged()
+    {
+        if (disposed) return;
+        _ = InvokeAsync(() =>
+        {
+            if (disposed) return;
+            notice = Guard.PendingNoticeFor(me);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        Guard.Changed -= OnChanged;
+        Prompt.Changed -= OnChanged;
+    }
+}

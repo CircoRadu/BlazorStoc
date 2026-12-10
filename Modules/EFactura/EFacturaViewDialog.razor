@@ -1,0 +1,109 @@
+@namespace BlazorStoc.Components.Shared
+@inject IJSRuntime Js
+@using BlazorStoc.Services
+@* The invoice of RO-eFactura shown in a window, laid out like the PDF of ANAF ("RO eFactura"): seller, header, buyer, totals, VAT breakdown, lines, notes. Read from the XML kept on the server. *@
+<AppDialog PanelClass="template-popup efv-popup" Title="@Title" LabelledBy="efv-title" HelpTopic="setari-anaf" HelpAbout="Vizualizarea facturii din RO-eFactura" OnClose="() => Closed.InvokeAsync()">
+    <div class="efv" id="efv">
+        <p class="muted" id="efv-title"><small>Factura așa cum e în RO-eFactura, citită din copia de pe server@(Source.Length > 0 ? " (" + Source + ")" : ""). Nu se cere nimic de la ANAF.</small></p>
+        @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+        else if (doc is not null)
+        {
+            <div class="efv-top">
+                <section aria-label="Vânzător" id="efv-seller">
+                    <h3>VÂNZĂTOR</h3>
+                    @PartyBlock(doc.Seller, true)
+                </section>
+                <section aria-label="Factura" class="efv-head" id="efv-header">
+                    <h2>RO eFactura</h2>
+                    <dl>
+                        <dt>Nr. factură</dt><dd>@doc.Number</dd>
+                        <dt>Codul tipului</dt><dd>@doc.TypeCode <span class="muted">@doc.Kind</span></dd>
+                        <dt>Data emitere</dt><dd>@doc.IssueDate</dd>
+                        <dt>Data scadență</dt><dd>@doc.DueDate</dd>
+                        <dt>Moneda facturii</dt><dd>@doc.Currency</dd>
+                        <dt>Moneda contabilizare</dt><dd>@doc.TaxCurrency</dd>
+                    </dl>
+                </section>
+                <section aria-label="Cumpărător" id="efv-buyer">
+                    <h3>CUMPĂRĂTOR</h3>
+                    @PartyBlock(doc.Buyer, false)
+                </section>
+            </div>
+
+            <div class="table-scroll"><table class="efv-totals" id="efv-totals"><thead><tr><th>TOTAL NET</th><th class="number">VALOARE TOTALĂ FĂRĂ TVA</th><th class="number">VALOARE TOTALĂ CU TVA</th><th class="number">TOTAL DEDUCERI</th><th class="number">TOTAL TAXE SUPLIMENTARE</th><th class="number">SUMA PLĂTITĂ</th><th class="number">VALOARE DE ROTUNJIRE</th></tr></thead>
+                <tbody><tr><td>@doc.LineTotal</td><td class="number">@doc.TaxExclusive</td><td class="number">@doc.TaxInclusive</td><td class="number">@doc.Allowance</td><td class="number">@doc.Charge</td><td class="number">@doc.Prepaid</td><td class="number">@doc.Rounding</td></tr>
+                <tr class="efv-total-row"><td>TOTAL PLATĂ</td><td class="number" colspan="6"><strong>@doc.Payable</strong> @doc.Currency</td></tr></tbody></table></div>
+
+            <p class="efv-vat-total"><strong>TOTAL TVA</strong> @doc.TaxTotal @doc.Currency</p>
+            @if (doc.Taxes.Count > 0)
+            {
+                <h4>DETALIEREA TVA</h4>
+                <div class="table-scroll"><table id="efv-taxes"><thead><tr><th>COD CATEGORIE</th><th class="number">COTA TVA</th><th class="number">BAZA DE CALCUL</th><th class="number">VALOARE TVA</th><th>COD MOTIV</th><th>MOTIVUL SCUTIRII</th></tr></thead><tbody>
+                    @foreach (var tax in doc.Taxes) { <tr><td>@tax.Category</td><td class="number">@tax.Percent</td><td class="number">@tax.Taxable</td><td class="number">@tax.Tax</td><td>@tax.ExemptionCode</td><td>@tax.ExemptionReason</td></tr> }
+                </tbody></table></div>
+            }
+
+            <h4>LINII <span class="count-badge">@doc.Lines.Count</span></h4>
+            <div class="table-scroll"><table id="efv-lines"><thead><tr><th>LINIA</th><th>NUME ARTICOL / DESCRIERE</th><th>ȚARA PROVENIENȚĂ</th><th class="number">PREȚUL NET AL ARTICOLULUI</th><th>MONEDA</th><th class="number">CANTITATE DE BAZĂ</th><th class="number">CANTITATE FACTURATĂ</th><th>UM</th><th class="number">COTA TVA</th><th class="number">VALOARE NETĂ</th></tr></thead><tbody>
+                @foreach (var line in doc.Lines)
+                {
+                    <tr><td>@line.Number</td><td>@if (line.Code.Length > 0) { <span class="muted">@line.Code · </span> }@line.Name@if (line.Description.Length > 0 && line.Description != line.Name) { <br /><small class="muted">@line.Description</small> }</td><td>@line.OriginCountry</td><td class="number">@line.NetPrice</td><td>@line.Currency</td><td class="number">@line.BaseQuantity</td><td class="number">@line.Quantity</td><td>@line.Unit</td><td class="number">@line.TaxPercent</td><td class="number">@line.Amount</td></tr>
+                }
+            </tbody></table></div>
+
+            @foreach (var line in doc.Lines.Where(item => item.Note.Length > 0)) { <p class="efv-note">Nota liniei facturii nr. @line.Number: @line.Note</p> }
+            @foreach (var note in doc.Notes) { <p class="efv-note"><strong>Nota:</strong> @note</p> }
+            @if (doc.PaymentAccounts.Count > 0) { <p class="efv-note"><strong>Cont pentru plată:</strong> @string.Join(", ", doc.PaymentAccounts)</p> }
+        }
+        <div class="editor-actions">
+            @if (MessageId.Length > 0 && doc is not null)
+            {
+                <button type="button" class="refresh act-nav" id="efv-print" @onclick="PrintAsync">Tipărește</button>
+                <a class="refresh act-export" id="efv-pdf" href="@($"/api/anaf/efactura/{MessageId}/factura.pdf")" download>Salvează PDF</a>
+            }
+            <button type="button" class="refresh act-close" id="efv-close" @onclick="() => Closed.InvokeAsync()">Închide</button>
+        </div>
+    </div>
+</AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public byte[] Content { get; set; } = [];
+    [Parameter] public string Source { get; set; } = "";
+    /// <summary>The message of ANAF the invoice comes from; the print and the PDF are made from the copy kept on the server.</summary>
+    [Parameter] public string MessageId { get; set; } = "";
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private EFacturaDocument? doc;
+    private string? error;
+    private string Title => doc is null ? "Factură din RO-eFactura" : $"{doc.Kind} {doc.Number}";
+
+    // The PDF is opened in a hidden frame and the print dialog of the browser is opened on it (same helper as the consumption notes).
+    private async Task PrintAsync()
+    {
+        try { await Js.InvokeVoidAsync("consumptionNotes.print", $"/api/anaf/efactura/{MessageId}/factura.pdf?inline=1"); }
+        catch (JSException) { error = "Tipărirea nu a putut fi pornită; folosește „Salvează PDF”."; }
+    }
+
+    protected override void OnInitialized()
+    {
+        try { doc = EFacturaDocumentReader.Read(Content); }
+        catch (Exception exception) when (exception is InvalidDataException or InvoiceAnalysisException or System.Xml.XmlException) { error = "Factura nu a putut fi citită din fișierul descărcat."; }
+    }
+
+    private static RenderFragment PartyBlock(EFacturaParty party, bool seller) => @<dl class="efv-party">
+        <dt>Denumire</dt><dd>@party.Name</dd>
+        <dt>@(seller ? "Nr. înregistrare fiscală" : "Identificator")</dt><dd>@party.TaxId</dd>
+        <dt>Nume</dt><dd>@party.TradeName</dd>
+        <dt>Nr. înregistrare</dt><dd>@party.RegistrationNumber</dd>
+        <dt>Informații juridice</dt><dd>@party.LegalInfo</dd>
+        <dt>Strada</dt><dd>@party.Street</dd>
+        <dt>Oraș</dt><dd>@party.City</dd>
+        <dt>Cod</dt><dd>@party.PostalCode</dd>
+        <dt>Regiune</dt><dd>@party.Region</dd>
+        <dt>Țara</dt><dd>@party.Country</dd>
+        <dt>Adresa electronică</dt><dd>@party.ElectronicAddress</dd>
+        <dt>Persoana de contact</dt><dd>@party.ContactName</dd>
+        <dt>Telefon</dt><dd>@party.Phone</dd>
+        <dt>E-mail</dt><dd>@party.Email</dd>
+    </dl>;
+}

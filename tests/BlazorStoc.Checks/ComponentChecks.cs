@@ -1,4 +1,4 @@
-using AngleSharp.Html.Dom;
+﻿using AngleSharp.Html.Dom;
 using BlazorStoc.Components.Pages;
 using BlazorStoc.Components.Shared;
 using BlazorStoc.Services;
@@ -9,6 +9,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BlazorStoc.Checks;
 
 // Checks of Razor components, rendered with bUnit (no browser, no database): the product form of the invoice pickup.
+file sealed class BusyPickupGuard : IPickupGuard
+{
+    public PickupStatus? Current { get; } = new("p", "ana", "Ana P.", DateTime.Now, DateTime.Now, 10, 3, 0, 0, 1, 1, 1, 10, PickupPhase.Downloading, null, null, false);
+    public event Action? Changed { add { } remove { } }
+    public void EnsureFree() { }
+    public PickupNotice? PendingNoticeFor(string? username) => null;
+    public void AcknowledgeNotice(string id) { }
+    public Task StopAsync(PickupStopMode mode, string requestedBy, CancellationToken cancellationToken = default) => Task.CompletedTask;
+}
+
 public static class ComponentChecks
 {
     public static async Task RunAsync(Action<bool, string> check)
@@ -320,6 +330,25 @@ public static class ComponentChecks
         var entryInput = new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) };
         var origin = entryContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, entryInput));
         check(origin.FindAll("[role=tab]").Count == 3 && origin.Markup.Contains("Preia din PDF"), "Entry origin: three tabs and the separate button for the PDF pickup");
+        // While the RO-eFactura pickup runs: the PDF pickup and the tabs "factura existenta" / "factura noua" are refused with a window (the prompt), before anything is typed.
+        {
+            using var blockedContext = new BunitContext();
+            blockedContext.JSInterop.Mode = JSRuntimeMode.Loose;
+            blockedContext.Services.AddLogging();
+            blockedContext.Services.AddSingleton<ISupplierRepository>(memorySuppliers);
+            blockedContext.Services.AddSingleton<IProjectEquipmentRepository>(new FakeProjectEquipment());
+            blockedContext.Services.AddSingleton<ISupplierInvoiceRepository>(new MemorySupplierInvoiceRepository(memorySuppliers));
+            blockedContext.Services.AddSingleton(entryModules);
+            var busy = new BusyPickupGuard();
+            var prompt = new PickupBlockPrompt(busy);
+            blockedContext.Services.AddSingleton(prompt);
+            var blocked = blockedContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) }));
+            blocked.Find("button.origin-pdf").Click();
+            check(prompt.Message is { } pdfMessage && pdfMessage.Contains("Ana P.") && pdfMessage.Contains("Preluare factură din PDF"), "Pickup RO-eFactura: \"Preia din PDF\" is refused with a window naming the initiator while the pickup runs");
+            prompt.Dismiss();
+            blocked.FindAll("[role=tab]")[1].Click();
+            check(prompt.Message is not null && !blocked.FindAll("[role=tab]")[1].ClassList.Contains("active"), "Pickup RO-eFactura: the tab \"factura existenta\" is refused with a window and does not open");
+        }
         // The tab Retur (who may record entries): a fourth tab; the free reasons no longer offer "Primit de la beneficiar / vehicul" nor the return type.
         var returnInput = new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) };
         var withReturn = entryContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, returnInput).Add(p => p.AllowReturn, true).Add(p => p.ProductId, 1));

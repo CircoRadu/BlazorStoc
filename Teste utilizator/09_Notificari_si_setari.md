@@ -638,3 +638,69 @@ Istoricul începe de la preluările făcute după această versiune (nu există 
 1. Deschide Categorii (deschide o categorie), Beneficiari, Furnizori, Facturi, Jurnal, Registru vehicule: roata e deasupra antetului tabelului, la marginea dreapta, si nu acopera nimic; intre elementele de sus (cautare, comutatoare) si antet este spatiu pentru ea.
 2. Setari afisare: comutatorul "Arata buton particularizare tabel" pe Off: roata dispare si spatiul rezervat dispare odata cu ea (tabelul urca). Pe On: reapar.
 3. Categoriile pliate nu au roata; apare cand le deschizi.
+### 10.12.2026 - Vizualizarea facturii din e-Factura
+
+**Ce s-a adaugat:** pe fiecare rand din tabelul Setari -> ANAF -> E-Factura apare iconita view (ochi). Deschide intr-o fereastra factura, citita din copia de pe server (ZIP-ul se descarca de la ANAF o singura data, in limita bugetului de apeluri), cu aspectul modelului ANAF "RO eFactura": vanzator, antet (numar, tip, date, moneda), cumparator, totaluri, detalierea TVA, liniile si notele.
+
+**Ce face acum:** apesi iconita ochi pe o factura; apare fereastra cu factura; Inchide revine la lista. Rezultat verificat pe o factura reala (ALTEX, tip 751).
+
+### 10.12.2026 - Lista e-Factura se muta in Produse
+
+**Ce s-a adaugat:** pagina Produse -> Preluare din e-Factura (/produse/preluare-efactura) cu lista facturilor primite (doar tipul "Facturi primite"; fara coloanele Tip si Detalii), iconita view, preluare prin sablonul emitentului, coloana Preluata, CSV. Tile "Preluare facturi din e-Factura" in dashboard (Produse) si intrare in meniul Produse. Permisiunea este "Preluare factura - preluare in stoc". In Setari -> ANAF -> E-Factura raman doar setarile de acces (aplicatia, autentificarea) si un link spre pagina noua; formularul are campurile aliniate.
+
+**Ce face acum:** din meniul Produse sau din tile deschizi lista, apesi Incarca lista, vezi facturile primite, le vizualizezi sau le preiei. In Setari nu mai exista lista.
+
+### 10.12.2026 - Erorile ANAF in popup si in Jurnal
+
+**Ce s-a adaugat:** cand ANAF raspunde cu eroare la interogarea listei sau la descarcarea unei facturi (limita de descarcari atinsa, token refuzat, fara raspuns, serviciu indisponibil), eroarea apare intr-o fereastra "Eroare primita de la ANAF" si se inregistreaza in Jurnal cu actiunea "Eroare ANAF RO-eFactura" (operatia, mesajul sau factura, textul ANAF).
+
+**Ce face acum:** la o eroare ANAF apare fereastra cu mesajul; in Jurnal activitate filtrezi dupa actiunea "Eroare ANAF RO-eFactura". Eroarea apare o singura data pe mesaj pe zi (mesajul refuzat nu se mai cere). Ramas de verificat de tine: o eroare reala de la ANAF (nu am provocat-o ca sa nu consum limita).
+
+### 10.12.2026 - Limita de descarcari pe factura si contor
+
+**Ce s-a adaugat:** in Setari -> ANAF -> RO-eFactura, campul "Limita descarcari zilnice pentru o factura" (1-7, implicit 5; modificarea se jurnalizeaza la "Modificare setari autentificare ANAF"). Aplicatia numara cate ori a cerut azi fiecare factura de la ANAF si nu o mai cere dupa limita. In tabelul din Produse -> Preluare RO-eFactura apare coloana "Descarcari azi" cu insigna n/limita (rosie cand limita e atinsa).
+
+**Ce face acum:** vizualizarea sau preluarea unei facturi noi creste contorul la 1/5; facturile deja pastrate pe server nu consuma descarcari. Valorile in afara 1-7 sunt refuzate la salvare.
+
+### 10.12.2026 - Tiparire si salvare PDF din vizualizarea facturii RO-eFactura
+
+**Ce s-a adaugat:** in fereastra de vizualizare a facturii (iconita ochi) apar butoanele "Tipareste" si "Salveaza PDF". PDF-ul se genereaza la cerere din copia de pe server, cu aspectul modelului ANAF "RO eFactura" (vanzator, cumparator, antet, totaluri, detalierea TVA, linii, note, numarul paginii). Meniul "Preluare RO-eFactura" nu mai rupe numele pe doua randuri.
+
+**Ce face acum:** "Salveaza PDF" descarca factura-<numar>.pdf; "Tipareste" deschide dialogul de tiparire al browserului cu acelasi PDF. Nu se cere nimic de la ANAF daca factura e deja pe server.
+
+### 10.12.2026 - Legenda iconitelor din tabelul RO-eFactura
+
+**Ce s-a adaugat:** deasupra tabelului (sub textul "Lista a fost citita...") apare "Legenda iconite": Vizualizeaza, Preia in stoc, Descarca ZIP, Preluata, Posibil preluata, Nepreluata. Facturile nepreluate au acum propria iconita (cerc punctat cu minus) in coloana Preluata.
+
+**Ce face acum:** legenda sta la dreapta cand incape pe un rand; pe ecran ingust se rupe pe mai multe randuri si continutul se aliniaza la stanga.
+
+
+### Preluare RO-eFactura in fundal si emitenti exclusi (10.12.2026)
+
+**Ce s-a adaugat:** lista se pastreaza pe server (arhiva); "Incarca lista" cere de la ANAF doar zilele lipsa. Facturile lipsa se descarca o singura data, in calupuri de 100, pauza 20 s intre calupuri, cel mult 200 pe minut. Peste 100 de facturi apare fereastra Porneste / Porneste in fundal / Anuleaza; apoi fereastra de progres (procent, timp scurs, timp ramas, Intrerupe preluarea) si, la final, un rezumat. In Nomenclator apare fila "Emitenti exclusi RO-eFactura" (adaugare cu CUI + verificare ANAF sau manual, coș pentru scoatere); in lista, coloana "Facturile emitentului" (Afisate / Excluse, cu confirmare). Bara de sus arata progresul pentru toti; initiatorul primeste un mesaj la final.
+
+**Ce face acum:** cat ruleaza preluarea nu se pot prelua manual facturi (OCR/XML) si nu se fac intrari in stoc (mesaj cu numele initiatorului). Un al doilea utilizator nu poate porni alta preluare. O preluare intrerupta (buton, actualizare sau repornire) se reia din pagina ("Reia preluarea"), fara sa descarce de doua ori. La actualizarea aplicatiei (Setari -> Actualizare) o preluare in curs afiseaza avertizarea cu optiunile Astept / Pauza si actualizeaza / Termina si actualizeaza; o actualizare anuntata pune preluarea in pauza singura.
+
+### Popup de refuz cat ruleaza preluarea RO-eFactura (10.12.2026)
+
+**Ce s-a adaugat:** operatiunile interzise cat ruleaza preluarea RO-eFactura sunt refuzate la inceput, cu fereastra "Operatiune refuzata" (numele initiatorului si progresul): deschiderea paginii Preluare factura, alegerea unui fisier (OCR/XML), "Preia din PDF", filele "Factura existenta" / "Factura noua (manuala)" ale intrarii in stoc, butonul Intrare, "Adauga produs manual" pe o factura, "Preia in stoc" din lista RO-eFactura.
+
+**Ce face acum:** utilizatorul afla imediat, nu dupa ce a completat formularul; salvarea ramane refuzata si de server (mesaj in formular) ca plasa de siguranta.
+
+### Perioada facturilor RO-eFactura (10.12.2026)
+
+**Ce s-a adaugat:** in locul campului "Ultimele zile", doua campuri de data mici, in stanga: "De la" si "Pana la" (zz/ll/aaaa). Prima zi poate fi cel mult cu 59 de zile inainte de azi (ANAF pastreaza mesajele 60 de zile), ultima nu poate fi in viitor.
+
+**Ce face acum:** "Incarca lista" cere de la ANAF doar zilele lipsa din arhiva si afiseaza (si preia in fundal) numai facturile din perioada aleasa. Titlul listei arata perioada.
+
+### Lista RO-eFactura fara autentificare ANAF (10.12.2026)
+
+**Ce s-a adaugat:** cand aplicatia nu este autentificata in ANAF (sau tokenul a expirat), "Preia din RO-eFactura" nu mai da doar eroare daca exista facturi in arhiva locala (preluate mai devreme sau aduse prin migrare).
+
+**Ce face acum:** lista se arata din arhiva, cu mesajul "Lista este din arhiva locala (ultima interogare ANAF: ...). Aplicatia nu este autentificata in ANAF ... Facturile noi apar dupa autentificare." ANAF nu este interogat si nimic nu se numara. Facturile deja descarcate se pot vizualiza si preia din ZIP-ul de pe disc fara autentificare. Fara arhiva si fara autentificare apare ca inainte mesajul de autentificare.
+
+### Modulul efactura separat, in test view (10.12.2026)
+
+**Ce s-a adaugat:** preluarea RO-eFactura este modul propriu (id efactura, in test view ca Pontaj). Chei noi efactura.view si efactura.add; tipurile de utilizator care aveau preluare-factura.add le primesc automat la pornire.
+
+**Ce face acum:** meniul, tile-ul din Dashboard, pagina, endpoint-urile si emitentii exclusi apar doar conturilor marcate dezvoltator. Setari -> Module arata modulul cu badge TEST; comutatorul "Test view" il da tuturor. Un cont fara flag de dezvoltator nu il vede (de verificat pe un cont real). Autentificarea ANAF ramane in Setari -> ANAF.

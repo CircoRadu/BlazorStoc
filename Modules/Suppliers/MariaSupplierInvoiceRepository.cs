@@ -9,7 +9,8 @@ namespace BlazorStoc.Services;
 public sealed class MariaSupplierInvoiceRepository(
     IConfiguration configuration,
     IAccessControl? accessControl = null,
-    IAuditTrail? auditTrail = null) : ISupplierInvoiceRepository
+    IAuditTrail? auditTrail = null,
+    IPickupGuard? pickupGuard = null) : ISupplierInvoiceRepository
 {
 
     public async Task<IReadOnlyList<SupplierInvoice>> GetForSupplierAsync(int supplierId, CancellationToken cancellationToken = default)
@@ -86,6 +87,8 @@ public sealed class MariaSupplierInvoiceRepository(
     public async Task<SupplierInvoice> CreateAsync(SupplierInvoiceInput input, CancellationToken cancellationToken = default)
     {
         if (accessControl is not null) await accessControl.EnsureAnyAsync(["facturi.add"], cancellationToken).ConfigureAwait(false);
+        // Invoices are not taken by hand (OCR / XML) while the background pickup of RO-eFactura runs.
+        if (pickupGuard?.Current is { } pickup) throw new SupplierInvoiceOperationException(new PickupInProgressException(pickup).Message);
         var value = SupplierInvoiceRules.Validated(input);
         var actor = await RepositoryAudit.ActorAsync(accessControl, cancellationToken).ConfigureAwait(false);
         var now = MariaTimeText.Now();

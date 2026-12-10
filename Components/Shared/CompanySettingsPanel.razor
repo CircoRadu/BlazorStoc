@@ -4,7 +4,7 @@
 @inject IAccessControl Access
 @inject ILogger<CompanySettingsPanel> Logger
 @implements IDisposable
-@* Setari -> Date firma (administrator only): the tax id of the firm (used by e-Factura) and the name of the firm printed at the top of the timesheets of the module Pontaj (see CompanySettingsRules). *@
+@* Setari -> Date firma (administrator only): the tax id of the firm (used by RO-eFactura) and the name of the firm printed at the top of the timesheets of the module Pontaj (see CompanySettingsRules). *@
 <section class="catalog" aria-labelledby="company-settings-title">
     <div class="catalog-heading"><h2 id="company-settings-title">Date firmă</h2><HelpButton Topic="setari-firma" About="Datele firmei" /></div>
     <div class="catalog-body">
@@ -20,7 +20,7 @@
                     <small>Cel mult @CompanySettingsRules.MaximumLength de caractere. Cât timp nu salvezi un nume, foile folosesc „@CompanySettingsRules.DefaultName”.</small></label>
                 <label>CUI firmă (fără RO)
                     <input id="company-cui" type="text" maxlength="14" inputmode="numeric" autocomplete="off" @bind="cui" disabled="@(busy || !isAdmin)" />
-                    <small>Se folosește la listarea facturilor din e-Factura (Setări → ANAF → E-Factura). Lasă gol dacă nu îl folosești.</small></label>
+                    <small>Se folosește la listarea facturilor din RO-eFactura (Setări → ANAF → RO-eFactura). Lasă gol dacă nu îl folosești.</small></label>
             </div>
             <div class="editor-actions">
                 <button type="button" class="refresh act-confirm" id="company-save" disabled="@(busy || !isAdmin)" @onclick="SaveAsync">@(busy ? "Se salvează…" : "Salvează")</button>

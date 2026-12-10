@@ -49,6 +49,7 @@ public partial class InvoicePickup
     private async Task FileSelectedAsync(InputFileChangeEventArgs e)
     {
         if (busy) return;
+        if (Services.PickupBlocks("Preluare factură (OCR / XML)")) return;
         error = notice = null;
         var file = e.File;
         if (file.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) { await XmlFileSelectedAsync(file); return; }

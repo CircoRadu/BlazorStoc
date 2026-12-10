@@ -258,7 +258,7 @@
     // ANAF is one tab with two sub-tabs: the lookup of company data (the configurator) and the invoice side (the authentication with ANAF).
     private const string AnafCompaniesSubtab = "firme";
     private const string AnafInvoiceSubtab = "factura";
-    private static readonly (string Id, string Title)[] AnafSubtabs = [(AnafCompaniesSubtab, "Preluare date firme"), (AnafInvoiceSubtab, "E-Factura")];
+    private static readonly (string Id, string Title)[] AnafSubtabs = [(AnafCompaniesSubtab, "Preluare date firme"), (AnafInvoiceSubtab, "RO-eFactura")];
     private string anafSubtab = AnafCompaniesSubtab;
     // Set by the return from ANAF (?anafauth=ok|refuzat|eroare).
     [SupplyParameterFromQuery(Name = "anafauth")] public string? AnafAuthResult { get; set; }
@@ -367,7 +367,7 @@
         BugTab => "Rapoartele de eroare și propunerile de modificări trimise de utilizatori: stare, răspunsuri și export ZIP.",
         AnnouncementsTab => "Anunțuri pentru utilizatori: editor cu formatare și poze, previzualizare, ciorne, publicare, republicare și ștergere.",
         CatalogTab => "Adâncimea maximă a arborelui de subcategorii.",
-        CompanyTab => "Numele și CUI-ul firmei (foile de pontaj, e-Factura).",
+        CompanyTab => "Numele și CUI-ul firmei (foile de pontaj, RO-eFactura).",
         ThemesTab => "Tema globală a aplicației (mod, paletă de culori și decor); fiecare utilizator o poate suprascrie în setările lui.",
         UpdateTab => "Versiunea aplicației, pachetele de actualizare și istoricul lor.",
         UsersTab => "Conturile utilizatorilor și drepturile fiecărui tip de utilizator.",

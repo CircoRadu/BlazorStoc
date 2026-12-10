@@ -1,0 +1,33 @@
+# Preluare RO-eFactura
+Ruta: /produse/preluare-efactura
+Cautare: efactura anaf factura primita lista spv descarcare vizualizare preluare stoc emitent cui
+
+Listezi facturile primite prin RO-eFactura (SPV) din ultimele zile, le vizualizezi și le preiei în stoc prin Preluare factură. Doar citire: nu se schimbă nimic la ANAF. Autentificarea în ANAF se face în Setări → ANAF → RO-eFactura.
+
+## Elemente
+### Lista
+- Firma | text | CUI-ul firmei, din Setări → Date firmă.
+- Ultimele zile / Interval de date | comutator | Perioada se alege fie ca număr de zile (1–60, cu scurtăturile Azi, Ultimele 7 zile, Ultimele 30 de zile), fie ca interval de date.
+- De la / Până la | câmpuri de dată | Perioada facturilor (zz/ll/aaaa). ANAF păstrează mesajele 60 de zile, deci prima zi poate fi cel mai devreme cu 59 de zile înainte de azi; ultima zi nu poate fi în viitor.
+- Preia din RO-eFactura | buton | Cere lista de la ANAF; a doua apăsare în 5 minute arată lista salvată, fără apel la ANAF. Dacă aplicația nu este autentificată în ANAF, lista se arată din arhiva locală (facturile preluate sau importate înainte), cu un mesaj; facturile noi apar după autentificare.
+- Descarcă lista (CSV) | buton | Salvează lista într-un fișier CSV.
+- Tabelul | tabel | Data, dacă factura e deja preluată, numele și CUI-ul emitentului, valoarea totală, id-ul de încărcare. Antetele ordonează lista.
+- Preluată | iconiță | Bifa înseamnă factură deja preluată; semnul întrebării, posibil preluată (data diferă) și cere verificare.
+- Vizualizează | iconiță | Deschide factura într-o fereastră, cu aspectul modelului ANAF „RO eFactura”.
+- Preia factura | iconiță | Trimite factura în Preluare factură prin șablonul XML al emitentului; fără șablon, se cere mai întâi definirea lui.
+- Descarcă ZIP | iconiță | Arhiva ZIP a facturii, de pe server.
+- Facturile emitentului | comutator | Afișate / Excluse: pe Excluse (după confirmare) emitentul intră în Nomenclator → Emitenți excluși RO-eFactura și facturile lui dispar din listă; pe Afișate reapare.
+- Arată și emitenții excluși | comutator | Afișează în listă și facturile emitenților excluși, ca să-i poți readuce.
+- Fereastra de pornire | fereastră | La peste 100 de facturi lipsă: Pornește (cu fereastra de progres), Pornește în fundal sau Anulează. Facturile se descarcă o singură dată, în calupuri de 100, cu pauză de 20 de secunde între calupuri și cel mult 200 pe minut.
+- Fereastra de progres | fereastră | Procent, calupul curent, timp scurs și timp rămas, descărcate / deja pe server / cu eroare. „Întrerupe preluarea” oprește după factura în curs și poate fi reluată; închiderea ferestrei lasă preluarea să continue în fundal.
+- Rezumat | fereastră | Câte facturi sunt în perioadă, câte se afișează, câte sunt excluse și câte facturi are fiecare emitent.
+- Preluare în pauză | notă | O preluare întreruptă (de un utilizator, de o actualizare sau de o repornire) se poate relua (Reia preluarea) sau abandona.
+- Emitenți excluși | filă din Nomenclator | Lista emitenților excluși; „Adaugă emitent exclus” cere CUI-ul și îl verifică opțional la ANAF; iconița coș scoate emitentul din excluși.
+
+## Flux: Cum preiau o factură primită prin RO-eFactura
+1. Apasă „Preia din RO-eFactura” și așteaptă lista.
+2. Apasă iconița de vizualizare ca să vezi factura.
+3. Apasă rândul sau iconița „Preia factura”; dacă emitentul nu are șablon, îl definești în fereastra care apare.
+4. Continui în Preluare factură ca la orice factură XML.
+Nota: Cât rulează o preluare în fundal nu se pot prelua manual facturi (OCR sau XML) și nu se pot face intrări în stoc; bara de sus arată progresul și cine a pornit-o. O actualizare a aplicației pune preluarea în pauză singură.
+Nota: Fiecare factură se descarcă de la ANAF o singură dată; ANAF permite 10 descărcări pe zi pentru același mesaj, iar aplicația se oprește la 5.
