@@ -11,7 +11,7 @@ public sealed class EFacturaModule : IModule
 
     public string Id => ModuleId;
     public string Name => "Preluare RO-eFactura";
-    public Version Version { get; } = new(1, 1, 0);
+    public Version Version { get; } = new(1, 2, 1);
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
     public bool TestView => true;
 

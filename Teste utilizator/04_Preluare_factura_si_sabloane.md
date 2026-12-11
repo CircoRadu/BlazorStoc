@@ -168,3 +168,23 @@ Pasi:
 **Ce s-a adaugat:** procent si bara de progres la citirea unui PDF de factura.
 **Ce face acum:** in Preluare factura si Sabloane facturi, la alegerea unui PDF apare "Se citeste ... N%" cu bara, ca la Preluare inventar (XML si ZIP nu au bara).
 1. Alege o factura PDF scanata, cu mai multe pagini: procentul creste pe masura ce se citesc paginile.
+
+## Modificari de testat - campuri proprii in sablonul XML (11.12.2026, Invoices 1.7.0)
+
+**Ce s-a adaugat:** in editorul sablonului XML (Setari -> Facturi), sectiunea "Campuri proprii".
+**Ce face acum:** pe langa campurile prestabilite poti adauga campuri cu denumirea ta, in antet (o valoare pe factura) sau pe linie (o valoare la fiecare produs), pe care le legi de orice element sau atribut din XML. Valorile apar in previzualizare, iar denumirea devine eticheta in descrierea intrarii in stoc.
+1. Setari -> Facturi -> alege un sablon XML (sau face unul nou cu un XML de proba) -> Legaturi cu fisierul XML.
+2. La "Campuri proprii" scrie o denumire (de ex. "Cod proiect"), alege "In antet" sau "Pe linie" si apasa "+ Adauga campul".
+3. Campul apare in lista elementelor sablonului ca "nelegat": apasa "Alege", apoi apasa in arborele XML valoarea dorita. Valoarea citita apare sub nume si in previzualizare.
+4. In "Sablon descriere intrare in stoc" apare eticheta cu denumirea campului; foloseste-o, salveaza sablonul si preia o factura cu el: eticheta se inlocuieste cu valoarea.
+5. Verifica ca o denumire goala, repetata sau folosita deja de un element al sablonului (de ex. "Cantitate") este refuzata, iar "Scoate campul" il sterge impreuna cu eticheta din descriere.
+
+## Modificari de testat - potrivire numar factura introdusa manual cu e-Factura (11.12.2026, Suppliers 1.3.0)
+
+**Ce s-a adaugat:** numarul tastat manual se potriveste cu ultimul grup de cifre din numarul e-Factura (minim 3 cifre), dupa spatiu sau semn.
+
+**Ce face acum:**
+1. La introducerea manuala a unei facturi pentru un furnizor care are in e-Factura `EMPTM26 900` cu aceeasi data, tastezi numarul `900`: se continua factura preluata din e-Factura, nu se creeaza una noua.
+2. La fel `387041` pentru `BVRSFV26 387041` si `958108` pentru `ATU958108`.
+3. `90`, `0900` sau `26` NU se potrivesc cu `EMPTM26 900` (se creeaza factura noua).
+4. Formulari sablon XML: in sablonul unei facturi RO-eFactura, "antet" = deasupra tabelului de produse, "linie" = randurile tabelului (vezi sectiunea campuri proprii de mai sus).

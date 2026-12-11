@@ -16,12 +16,17 @@ public static class InvoiceXmlDescription
         ("Cod furnizor", "code"), ("Denumire", "name"), ("Cantitate", "quantity"), ("UM", "unit"), ("Preț unitar", "unitPrice"), ("Valoare", "value")
     ];
 
-    // The labels the template can use: the number of the invoice always, the others when the template links them.
+    // The names the elements of the template already use: a field of the user's own cannot take one of them.
+    public static IEnumerable<string> Reserved => HeaderLabels.Select(item => item.Label).Concat(LineLabels.Select(item => item.Label));
+
+    // The labels the template can use: the number of the invoice always, the others when the template links them; then the fields of the user's own.
     public static IReadOnlyList<string> HeaderOf(InvoiceXmlMapping mapping) =>
-        [.. HeaderLabels.Where(item => item.TargetId == "number" || Linked(mapping, item.TargetId)).Select(item => item.Label)];
+        [.. HeaderLabels.Where(item => item.TargetId == "number" || Linked(mapping, item.TargetId)).Select(item => item.Label),
+            .. mapping.CustomFields.Where(item => !item.InLine && InvoiceXmlRules.Alternatives(item.Path).Any()).Select(item => item.Label.Trim())];
 
     public static IReadOnlyList<string> LinesOf(InvoiceXmlMapping mapping) =>
-        [.. LineLabels.Where(item => Linked(mapping, item.CellId)).Select(item => item.Label)];
+        [.. LineLabels.Where(item => Linked(mapping, item.CellId)).Select(item => item.Label),
+            .. mapping.CustomFields.Where(item => item.InLine && InvoiceXmlRules.Alternatives(item.Path).Any()).Select(item => item.Label.Trim())];
 
     public static IReadOnlyList<string> Labels(InvoiceXmlMapping mapping) => [.. HeaderOf(mapping), .. LinesOf(mapping)];
 
@@ -52,6 +57,9 @@ public static class InvoiceXmlDescription
             if (extraction.Fields.FirstOrDefault(field => field.Found && InvoiceValues.Normalize(field.Name) == key) is { } found) return found.Value;
             if (LineLabels.FirstOrDefault(item => InvoiceValues.Normalize(item.Label) == key) is { Label: not null } line)
                 return cells.TryGetValue(line.CellId, out var cell) && cell.Length > 0 ? cell : null;
+            // A line field of the user's own: its cell is the column of the reading that carries its name.
+            if (extraction.Columns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Other && InvoiceValues.Normalize(column.Label) == key) is { } custom)
+                return cells.TryGetValue(custom.Id, out var customCell) && customCell.Length > 0 ? customCell : null;
             return null;
         });
 
@@ -62,7 +70,11 @@ public static class InvoiceXmlDescription
             var key = InvoiceValues.Normalize(label);
             if (preview?.Fields.FirstOrDefault(field => field.Found && InvoiceValues.Normalize(field.Name) == key) is { } found) return found.Value;
             if (LineLabels.FirstOrDefault(item => InvoiceValues.Normalize(item.Label) == key) is not { Label: not null } line)
-                return HeaderLabels.Any(item => InvoiceValues.Normalize(item.Label) == key) ? "‹" + label.ToLowerInvariant() + "›" : null;
+            {
+                if (preview?.Columns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Other && InvoiceValues.Normalize(column.Label) == key) is { } custom)
+                    return preview.Rows.FirstOrDefault() is { } first && first.Cells.TryGetValue(custom.Id, out var customCell) && customCell.Length > 0 ? customCell : "‹" + label.ToLowerInvariant() + "›";
+                return HeaderLabels.Any(item => InvoiceValues.Normalize(item.Label) == key) || preview?.Fields.Any(field => field.Meaning == InvoiceFieldMeanings.Custom && InvoiceValues.Normalize(field.Name) == key) == true ? "‹" + label.ToLowerInvariant() + "›" : null;
+            }
             return preview?.Rows.FirstOrDefault() is { } row && row.Cells.TryGetValue(line.CellId, out var cell) && cell.Length > 0 ? cell : "‹" + label.ToLowerInvariant() + "›";
         });
 

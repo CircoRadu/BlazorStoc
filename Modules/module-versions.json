@@ -495,8 +495,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.6.2",
-                                     "hash":  "757879ce9442ed2c5d24b86535abc8610bc298635756563774d4c6c9c197ab51",
+                                     "version":  "1.7.3",
+                                     "hash":  "31efd97ca6ff1a54015ccf7cecea55bc883263e62e29f3e3a373b7116725df24",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -582,6 +582,26 @@
                                                          "version":  "1.6.2",
                                                          "date":  "10.12.2026",
                                                          "note":  "Eliminarea sabloanelor XML manuale: functie testabila (RemoveAsync) si test MariaDB"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.0",
+                                                         "date":  "11.12.2026",
+                                                         "note":  "Sabloane XML: campuri proprii (antet sau pe linie) legate de orice element din XML, citite in previzualizare si oferite ca etichete in descrierea intrarii in stoc"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.1",
+                                                         "date":  "11.12.2026",
+                                                         "note":  "Campuri proprii XML: alegere clara antet/linie, stergere din lista elementelor, arborele poate arata tot fisierul (toate liniile)"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.2",
+                                                         "date":  "11.12.2026",
+                                                         "note":  "Camp propriu XML: comutator clar (toata factura / fiecare produs); arborele arata din start toate produsele facturii"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.3",
+                                                         "date":  "11.12.2026",
+                                                         "note":  "Campuri proprii XML: formulari cu antet = deasupra tabelului de produse, linie = rand din tabel"
                                                      }
                                                  ]
                                  },
@@ -1374,8 +1394,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.2.2",
-                                      "hash":  "c05724c334adf742a56608de7b2e1164d515b3657e79c1af925b12bf14a2daaa",
+                                      "version":  "1.3.0",
+                                      "hash":  "ff0cc562108745dd44714033d1f5510a6840956fd8a01f019e463bae2a556b3f",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1421,6 +1441,11 @@
                                                           "version":  "1.2.2",
                                                           "date":  "10.12.2026",
                                                           "note":  "Popup de refuz la inceputul operatiunilor blocate de preluarea RO-eFactura in fundal"
+                                                      },
+                                                      {
+                                                          "version":  "1.3.0",
+                                                          "date":  "11.12.2026",
+                                                          "note":  "Potrivire numar factura introdus manual cu e-Factura: ultimul grup de cifre dupa spatiu sau semn (EMPTM26 900 = 900); la introducerea manuala se continua factura preluata din e-Factura cu aceeasi data"
                                                       }
                                                   ]
                                   },
@@ -2163,8 +2188,8 @@
                                                ]
                                },
                     "EFactura":  {
-                                     "version":  "1.1.0",
-                                     "hash":  "88ecdecf11e99f8442749b96b57a42d80679d86f121367be834fcffca74cfe40",
+                                     "version":  "1.2.1",
+                                     "hash":  "4f36ab7ed0ae160ad52ad291086b4784d09270111b727170f4fcf7333c2ad5e7",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -2200,6 +2225,16 @@
                                                          "version":  "1.1.0",
                                                          "date":  "10.12.2026",
                                                          "note":  "Coloana Sablon (da/nu) in lista RO-eFactura"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.0",
+                                                         "date":  "10.12.2026",
+                                                         "note":  "Clic pe X din coloana Sablon deschide fereastra de sablonare fara preluarea facturii"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.1",
+                                                         "date":  "11.12.2026",
+                                                         "note":  "Lipsa CUI-ului firmei este aratata intr-un banner rosu in pagina de preluare; butonul inactiv explica motivul"
                                                      }
                                                  ]
                                  }

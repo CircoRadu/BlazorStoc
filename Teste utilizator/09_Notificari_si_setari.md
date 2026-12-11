@@ -710,3 +710,9 @@ Istoricul începe de la preluările făcute după această versiune (nu există 
 **Ce s-a adaugat:** Setari -> Facturi -> Generare sablon factura nu mai accepta XML/ZIP (doar PDF, OCR); sabloanele XML se fac din Preluare RO-eFactura. Lista de sabloane arata insigna OCR sau RO-eFactura XML; sabloanele XML nu mai au iconita de editare. Lista RO-eFactura are coloana Sablon (bifa verde = emitentul are sablon XML activ, X rosu = nu are).
 
 **Ce face acum:** un clic pe iconita din coloana Sablon nu deschide nimic (nici fereastra de sablonare); fereastra se deschide ca inainte la preluarea unei facturi a unui emitent fara sablon.
+
+### X din coloana Sablon deschide sablonarea (10.12.2026)
+
+**Ce s-a adaugat:** in lista RO-eFactura, X-ul rosu din coloana Sablon este un buton care deschide fereastra de sablonare XML pe factura respectiva, fara sa preia factura.
+
+**Ce face acum:** dupa salvarea sablonului ramai in lista, iar iconita emitentului devine bifa verde; Inchide renunta fara salvare. Bifa verde ramane neinteractiva.

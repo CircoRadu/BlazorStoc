@@ -20,12 +20,27 @@
         @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
         <div class="invoice-panel">
             <details class="invoice-section" open>
-                <summary>Legături cu fișierul XML <span>@LinkedCount legate din @InvoiceXmlTree.Targets.Count</span></summary>
+                <summary>Legături cu fișierul XML <span>@LinkedCount legate din @InvoiceXmlTree.TargetsOf(mapping.ToMapping()).Count</span></summary>
                 <div class="editor-actions xml-row-left"><button type="button" class="refresh act-reload" @onclick="UseUbl">Completează cu căile UBL standard</button></div>
                 @if (sampleXml is not null)
                 {
                     <InvoiceXmlLinker Document="sampleXml" Mapping="mapping.ToMapping()" MappingChanged="OnLinked" />
                 }
+                <section class="xml-custom" id="xml-custom-fields" aria-label="Câmpuri proprii">
+                    <h4>Câmpuri proprii</h4>
+                    <p class="muted small">Dacă factura are valori pe care elementele de mai sus nu le acoperă (o clauză, un cod de proiect, o taxă, un atribut), adaugă aici un câmp cu denumirea ta și leagă-l de elementul din XML.
+                        Denumirea devine etichetă în descrierea intrării în stoc. Câmpul nou apare în lista elementelor de mai sus, unde îl legi („Alege”) sau îl ștergi („Șterge câmpul”).</p>
+                    <div class="editor-grid invoice-xml-fields">
+                        <label>Denumirea noului câmp<input id="xml-custom-new-name" maxlength="@InvoiceXmlRules.MaxCustomLabelLength" @bind="newCustomName" @bind:event="oninput" autocomplete="off" /></label>
+                        <div class="xml-custom-kind" role="group" aria-label="De unde se citește valoarea câmpului nou">
+                            <span class="xml-custom-kind-title">De unde se citește valoarea?</span>
+                            <ToggleSwitch Id="xml-custom-new-line" Value="newCustomInLine" ValueChanged="SetNewCustomKind" OnText="Din fiecare rând al tabelului de produse" OffText="Din partea de deasupra tabelului de produse" AriaLabel="De unde se citește valoarea câmpului nou" />
+                            <span class="muted small"><strong>Deasupra tabelului de produse</strong> (antetul facturii) = date care apar o singură dată, ca număr, dată, furnizor, clauze, cod de proiect, mențiuni. <strong>Din fiecare rând al tabelului</strong> = date care se repetă la fiecare produs (cod, denumire, taxă pe produs, termen de garanție).
+                                Acum: @(newCustomInLine ? "valoarea se citește separat din fiecare rând al tabelului de produse." : "valoarea se citește o singură dată, din partea de deasupra tabelului de produse.")</span>
+                        </div>
+                        <div class="editor-actions xml-row-left"><button type="button" class="refresh act-confirm" id="xml-custom-add" disabled="@(newCustomName.Trim().Length == 0)" @onclick="AddCustom">+ Adaugă câmpul</button></div>
+                    </div>
+                </section>
         <details class="xml-advanced" open="@(sampleXml is null)">
                 <summary>Căi XML (avansat)</summary>
                 <p class="muted">Calea spune unde se află fiecare valoare în fișierul XML: nume de elemente separate prin „/” (prefixul, ca în cbc:ID, se ignoră), „@@atribut” la sfârșit pentru un atribut,
@@ -37,6 +52,13 @@
                 <label>CUI-ul furnizorului<input @bind="mapping.SupplierCui" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
                 <label>Moneda<input @bind="mapping.Currency" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
                 <label>Totalul facturii<input @bind="mapping.Total" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
+                @for (var index = 0; index < mapping.Custom.Count; index++)
+                {
+                    var position = index;
+                    var field = mapping.Custom[position];
+                    <label>Câmp propriu (@(field.InLine ? "pe linie" : "în antet")): denumirea<input maxlength="@InvoiceXmlRules.MaxCustomLabelLength" value="@field.Label" @onchange="e => SetCustomLabel(position, e.Value?.ToString() ?? string.Empty)" autocomplete="off" /></label>
+                    <label>Câmp propriu „@field.Label”: calea<input id="xml-custom-path-@field.Id" value="@field.Path" @oninput="e => SetCustomPath(position, e.Value?.ToString() ?? string.Empty)" autocomplete="off" /></label>
+                }
                 <label class="full-width">Elementul unei linii de factură *<input @bind="mapping.Lines" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
                 <label>Codul intern al furnizorului<input @bind="mapping.Code" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
                 <label>Denumirea produsului<input @bind="mapping.Name" @bind:event="oninput" @bind:after="Reread" autocomplete="off" /></label>
@@ -187,14 +209,16 @@
         public string Unit { get; set; } = "";
         public string UnitPrice { get; set; } = "";
         public string Value { get; set; } = "";
+        public List<InvoiceXmlCustomField> Custom { get; set; } = [];
 
         public static MappingModel From(InvoiceXmlMapping item) => new()
         {
+            Custom = [.. item.CustomFields],
             Number = item.Number, Date = item.Date, SupplierName = item.SupplierName, SupplierCui = item.SupplierCui, Currency = item.Currency, Total = item.Total,
             Lines = item.Lines, Code = item.Code, Name = item.Name, Quantity = item.Quantity, Unit = item.Unit, UnitPrice = item.UnitPrice, Value = item.Value
         };
 
-        public InvoiceXmlMapping ToMapping() => InvoiceXmlRules.Clean(new InvoiceXmlMapping(Number, Date, SupplierName, SupplierCui, Currency, Total, Lines, Code, Name, Quantity, Unit, UnitPrice, Value));
+        public InvoiceXmlMapping ToMapping() => InvoiceXmlRules.Clean(new InvoiceXmlMapping(Number, Date, SupplierName, SupplierCui, Currency, Total, Lines, Code, Name, Quantity, Unit, UnitPrice, Value, Custom.Count == 0 ? null : [.. Custom]));
     }
 
     protected override async Task OnInitializedAsync()
@@ -269,7 +293,36 @@
 
     private bool IsKnownMark(string mark) => InvoiceXmlDescription.Labels(mapping.ToMapping()).Any(label => InvoiceValues.Normalize(label) == InvoiceValues.Normalize(mark));
 
-    private int LinkedCount => InvoiceXmlTree.Targets.Count(target => InvoiceXmlRules.Alternatives(InvoiceXmlTree.PathOf(mapping.ToMapping(), target.Id)).Any());
+    private string newCustomName = "";
+    private bool newCustomInLine;
+
+    // While a field of the user's own is not linked yet it is left out of the reading (the saving asks for the link).
+    private InvoiceXmlMapping ReadingMapping()
+    {
+        var current = mapping.ToMapping();
+        return current with { Custom = current.CustomFields.Where(field => InvoiceXmlRules.Alternatives(field.Path).Any()).ToList() };
+    }
+
+    private void SetNewCustomKind(bool inLine) => newCustomInLine = inLine;
+
+    // A field of the user's own is added without a path: the linker then asks for it as an element of the template and the next click in the tree links it.
+    private void AddCustom()
+    {
+        var label = newCustomName.Trim();
+        if (label.Length == 0) return;
+        var added = new InvoiceXmlCustomField(InvoiceXmlTree.NewCustomId(mapping.ToMapping()), label, "", newCustomInLine);
+        error = InvoiceXmlRules.CustomError([.. mapping.Custom, added with { Path = "x" }]);
+        if (error is not null) return;
+        mapping.Custom.Add(added);
+        newCustomName = "";
+        Reread();
+    }
+
+    private void SetCustomLabel(int position, string label) { mapping.Custom[position] = mapping.Custom[position] with { Label = label.Trim() }; Reread(); }
+
+    private void SetCustomPath(int position, string path) { mapping.Custom[position] = mapping.Custom[position] with { Path = path }; Reread(); }
+
+    private int LinkedCount => InvoiceXmlTree.TargetsOf(mapping.ToMapping()).Count(target => InvoiceXmlRules.Alternatives(InvoiceXmlTree.PathOf(mapping.ToMapping(), target.Id)).Any());
 
     // The label goes where the cursor is in the description; at its end when that is not possible.
     private async Task AppendLabel(string label)
@@ -320,8 +373,8 @@
         SyncDescription();
         if (sampleXml is null) return;
         tryError = null;
-        if (InvoiceXmlRules.Validate(mapping.ToMapping()) is { } invalid) { tried = null; tryError = invalid; return; }
-        try { tried = InvoiceXmlReader.Read(sampleXml, mapping.ToMapping()); }
+        if (InvoiceXmlRules.Validate(ReadingMapping()) is { } invalid) { tried = null; tryError = invalid; return; }
+        try { tried = InvoiceXmlReader.Read(sampleXml, ReadingMapping()); }
         catch (InvoiceAnalysisException exception) { tried = null; tryError = exception.Message; }
     }
 
@@ -331,13 +384,13 @@
         try
         {
             if (e.File.Size > InvoiceXmlRules.MaxFileSizeBytes) { tryError = InvoiceXmlRules.TooLargeMessage; return; }
-            if (InvoiceXmlRules.Validate(mapping.ToMapping()) is { } invalid) { tryError = invalid; return; }
+            if (InvoiceXmlRules.Validate(ReadingMapping()) is { } invalid) { tryError = invalid; return; }
             using var memory = new MemoryStream();
             await using (var stream = e.File.OpenReadStream(InvoiceXmlRules.MaxFileSizeBytes, lifetime.Token)) await stream.CopyToAsync(memory, lifetime.Token);
             var (xmlBytes, xmlName) = InvoiceXmlReader.Unpack(memory.ToArray(), e.File.Name);
             sampleXml = InvoiceXmlReader.Parse(xmlBytes); sampleBytes = xmlBytes;
             (sampleSupplierName, sampleCui) = InvoiceXmlReader.Supplier(sampleXml);
-            tried = InvoiceXmlReader.Read(sampleXml, mapping.ToMapping());
+            tried = InvoiceXmlReader.Read(sampleXml, ReadingMapping());
             triedFile = xmlName;
             SyncName();
         }

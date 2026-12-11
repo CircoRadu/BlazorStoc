@@ -324,7 +324,9 @@
         try
         {
             var input = SupplierInvoiceRules.Validated(new SupplierInvoiceInput { SupplierId = invoiceSupplierId, Number = newNumber, Date = newDate, Source = SupplierInvoiceSources.Manual });
+            // The same invoice may be taken already as e-Factura writes its number (EMPTM26 900 for the 900 typed here): the one with the same supplier and date is continued.
             var invoice = await InvoiceRepository.FindAsync(input.SupplierId!.Value, input.Number, token)
+                          ?? (input.Date is { } issued ? (await InvoiceRepository.GetForSupplierAsync(input.SupplierId.Value, token)).FirstOrDefault(item => item.Date == issued && EFacturaNumberMatch.Matches(input.Number, item.Number)) : null)
                           ?? await InvoiceRepository.CreateAsync(input, token);
             Model.InvoiceId = invoice.Id;
             origin = Origin.Existing; invoiceSupplierId = invoice.SupplierId;

@@ -30,7 +30,7 @@
     <div class="anaf-grid">
         <div class="anaf-block" id="anaf-ef-company">
             @if (efCif.Length > 0) { <span>Firma: CUI <strong>@efCif</strong> <small class="muted">(din Setări → Date firmă)</small></span> }
-            else { <span class="muted">CUI-ul firmei nu este completat. Completează-l în <a href="/setari?tab=firma">Setări → Date firmă</a>.</span> }
+            else { <div class="anaf-message error" id="anaf-ef-cui-missing" role="alert"><strong>CUI-ul firmei nu este completat.</strong> Fără el nu se poate prelua nimic din RO-eFactura (butonul „Preia din RO-eFactura” rămâne inactiv). Completează-l în <a href="/setari?tab=firma">Setări → Date firmă</a>.</div> }
         </div>
     </div>
     <div class="ef-period" id="anaf-ef-period">
@@ -60,7 +60,7 @@
         <p class="muted ef-note"><small>ANAF păstrează mesajele @EFacturaRules.MaxDays de zile: cea mai veche zi posibilă este @MinDate.ToString("dd.MM.yyyy").</small></p>
     </div>
     <div class="editor-actions">
-        <button type="button" class="refresh act-reload" id="anaf-ef-load" disabled="@(busy || efCif.Length == 0 || running is not null)" title="Preia din RO-eFactura lista facturilor primite în perioada aleasă" @onclick="LoadInvoicesAsync">Preia din RO-eFactura</button>
+        <button type="button" class="refresh act-reload" id="anaf-ef-load" disabled="@(busy || efCif.Length == 0 || running is not null)" title="@(efCif.Length == 0 ? "Inactiv: completează CUI-ul firmei în Setări → Date firmă" : "Preia din RO-eFactura lista facturilor primite în perioada aleasă")" @onclick="LoadInvoicesAsync">Preia din RO-eFactura</button>
         @if (efList is not null && efList.Messages.Count > 0)
         {
             <a class="refresh act-export" id="anaf-ef-csv" href="@CsvUrl" download>Descarcă lista (CSV)</a>
@@ -201,7 +201,7 @@
 @if (templateSample is not null)
 {
     <AppDialog PanelClass="template-popup" LabelledBy="anaf-ef-template-title" HelpTopic="setari-facturi-xml" HelpAbout="Șablonul XML de factură" OnClose="CloseTemplateSample">
-        <p class="muted" id="anaf-ef-template-title">Emitentul facturii nu are încă un șablon de factură RO-eFactura. Definește-l mai jos; după salvare factura se deschide în Preluare factură.</p>
+        <p class="muted" id="anaf-ef-template-title">Emitentul facturii nu are încă un șablon de factură RO-eFactura. Definește-l mai jos; @(templateOnly ? "după salvare rămâi în listă, factura nu se preia." : "după salvare factura se deschide în Preluare factură.")</p>
         <InvoiceXmlTemplateEditor @key="templateKey" Sample="templateSample" SampleName="@templateSampleName" Saved="TemplateSavedAsync" Closed="CloseTemplateSample" />
     </AppDialog>
 }
@@ -516,13 +516,40 @@
     private RenderFragment TemplateIcon(EFacturaMessage message) => builder =>
     {
         var has = HasXmlTemplate(message);
-        builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "class", "state-icon " + (has ? "yes" : "no"));
-        builder.AddAttribute(2, "role", "img");
-        builder.AddAttribute(3, "aria-label", has ? "Emitentul are șablon XML" : "Emitentul nu are șablon XML");
-        builder.AddAttribute(4, "title", has ? "Emitentul are șablon XML activ" : "Emitentul nu are încă șablon XML: se face la prima preluare a unei facturi de la el");
+        var icon = "state-icon " + (has ? "yes" : "no");
+        if (has)
+        {
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", icon);
+            builder.AddAttribute(2, "role", "img");
+            builder.AddAttribute(3, "aria-label", "Emitentul are șablon XML");
+            builder.AddAttribute(4, "title", "Emitentul are șablon XML activ");
+            builder.CloseElement();
+            return;
+        }
+        // Without a template the icon is a button: it opens the window for defining the template on this invoice, without taking the invoice (the template is saved and the list stays).
+        var label = $"Fă șablon XML pentru emitentul {message.IssuerName} {message.IssuerCif}, fără preluarea facturii";
+        builder.OpenElement(0, "button");
+        builder.AddAttribute(1, "type", "button");
+        builder.AddAttribute(2, "class", "state-button");
+        builder.AddAttribute(3, "aria-label", label);
+        builder.AddAttribute(4, "title", "Emitentul nu are șablon XML: apasă ca să-l faci acum (factura nu se preia)");
+        builder.AddAttribute(5, "disabled", busy || !EFacturaRules.IsMessageId(message.Id));
+        builder.AddAttribute(6, "onclick", EventCallback.Factory.Create(this, () => OpenTemplateOnlyAsync(message)));
+        builder.OpenElement(7, "span"); builder.AddAttribute(8, "class", icon); builder.AddAttribute(9, "aria-hidden", "true"); builder.CloseElement();
         builder.CloseElement();
     };
+
+    private bool templateOnly;
+    private Task OpenTemplateOnlyAsync(EFacturaMessage message) => Run(async () =>
+    {
+        if (!EFacturaRules.IsMessageId(message.Id)) return;
+        var file = await EFactura.DownloadAsync(message.Id, lifetime.Token);
+        var (xml, name) = InvoiceXmlReader.Unpack(file.Content, file.FileName);
+        openedFile = null;
+        templateOnly = true;
+        templateSample = xml; templateSampleName = name; templateKey++;
+    });
 
     private EFacturaMatch MatchOf(EFacturaMessage message) => efMatches.GetValueOrDefault(message.Id) ?? new(EFacturaTaken.No, []);
 
@@ -608,14 +635,21 @@
         Navigation.NavigateTo("/produse/preluare-factura");
     }
 
-    private Task TemplateSavedAsync(InvoiceTemplateRecord saved)
+    private async Task TemplateSavedAsync(InvoiceTemplateRecord saved)
     {
         templateSample = null;
+        if (templateOnly)
+        {
+            // Only the template was wanted: the list stays, with the icon of the issuer turned green.
+            templateOnly = false;
+            await ComputeMatchesAsync();
+            Say($"Șablonul XML „{saved.Info.Name}” a fost salvat; factura nu a fost preluată.");
+            return;
+        }
         GoToPickup();
-        return Task.CompletedTask;
     }
 
-    private Task CloseTemplateSample() { templateSample = null; openedFile = null; return Task.CompletedTask; }
+    private Task CloseTemplateSample() { templateSample = null; openedFile = null; templateOnly = false; return Task.CompletedTask; }
 
     public void Dispose()
     {

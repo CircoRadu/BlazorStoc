@@ -2589,3 +2589,13 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .source-badge { display:inline-block; padding:2px 8px; border-radius:5px; font-size:11px; font-weight:700; letter-spacing:.4px; white-space:nowrap; }
 .source-badge.ocr { background:var(--c-fff4ec); color:var(--c-e8590c); }
 .source-badge.xml { background:var(--c-eaf4f0); color:var(--green); }
+.state-button { display:inline-flex; align-items:center; justify-content:center; padding:2px; border:0; border-radius:6px; background:transparent; cursor:pointer; }
+.state-button:hover:not(:disabled) { background:var(--c-eaf4f0); }
+.state-button:disabled { cursor:default; opacity:.6; }
+.xml-custom { margin:18px 0 10px; }
+.xml-custom h4 { margin:0 0 8px; }
+.xml-custom .xml-custom-row { margin-top:12px; padding-top:12px; border-top:1px solid var(--c-d8e0ea, #d8e0ea); }
+.xml-custom-kind { display:flex; flex-direction:column; gap:8px; align-self:start; }
+.xml-custom-kind-title { font-weight:600; }
+.xml-custom-tag { margin-left:8px; font-size:.8em; font-weight:500; padding:2px 8px; border-radius:10px; background:var(--c-eef4fb, #eef4fb); }
+.xml-tree-all { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-bottom:10px; }

@@ -55,18 +55,31 @@ public interface ISupplierInvoiceRepository
 }
 
 /// <summary>Is a taken invoice the same as an e-Factura invoice? e-Factura writes the series and the number together (ATU123); the user may have typed only the number (123).
-/// The digits must be the same, in the same order, with no digit more or less (ATU1234 is not 123, ATU0123 is not 123); the stored number has digits, and its letters, when it has some, are found in the letters of the e-Factura number.</summary>
+/// The digits must be the same, in the same order, with no digit more or less (ATU1234 is not 123, ATU0123 is not 123); the stored number has digits, and its letters, when it has some, are found in the letters of the e-Factura number.
+/// Some suppliers put a code before the number, set apart by a space or a sign (EMPTM26 900, F435143326-25279): the last group of digits, when it is at least MinGroupDigits long, is the number the user types (900, 25279).</summary>
 public static class EFacturaNumberMatch
 {
     private static string Digits(string? value) => new((value ?? "").Where(char.IsAsciiDigit).ToArray());
     private static string Letters(string? value) => new((value ?? "").Where(char.IsLetter).Select(char.ToUpperInvariant).ToArray());
 
+    public const int MinGroupDigits = 3;
+
+    // The digits at the end of the last group of an e-Factura number, when the number has more than one group (separated by anything that is not a letter or a digit); else empty.
+    public static string LastGroupDigits(string? efactura)
+    {
+        var groups = (efactura ?? "").Split([.. (efactura ?? "").Where(letter => !char.IsLetterOrDigit(letter)).Distinct()], StringSplitOptions.RemoveEmptyEntries);
+        if (groups.Length < 2) return "";
+        return new string([.. groups[^1].Reverse().TakeWhile(char.IsAsciiDigit).Reverse()]);
+    }
+
     public static bool Matches(string? stored, string? efactura)
     {
         var digits = Digits(stored);
-        if (digits.Length == 0 || digits != Digits(efactura)) return false;
+        if (digits.Length == 0) return false;
         var letters = Letters(stored);
-        return letters.Length == 0 || Letters(efactura).Contains(letters, StringComparison.Ordinal);
+        bool LettersFit() => letters.Length == 0 || Letters(efactura).Contains(letters, StringComparison.Ordinal);
+        if (digits == Digits(efactura)) return LettersFit();
+        return LastGroupDigits(efactura) is { Length: >= MinGroupDigits } group && digits == group && LettersFit();
     }
 
     /// <summary>The invoices of the supplier the number matches (any of them, newest first as given).</summary>

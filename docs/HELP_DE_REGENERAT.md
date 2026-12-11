@@ -236,3 +236,6 @@ Stare: **text** = topicul `.help` este la zi; **captura** = imaginea si harta el
 - 10.12.2026: Preluare RO-eFactura: lista din arhiva locala fara autentificare ANAF (mesaj nou pe pagina; topic preluare-efactura actualizat in text, captura de refacut).
 - 10.12.2026: Preluare RO-eFactura este modul propriu (efactura, in test view); cheile de permisiuni noi efactura.view/add apar in matricea de permisiuni (topicuri .help neschimbate).
 - 10.12.2026: Setari -> Facturi: Generare sablon factura accepta doar PDF (fara XML/ZIP); lista Sabloane salvate are coloana SURSA cu insigna OCR / RO-eFactura XML si fara editare pentru sabloanele XML; Preluare RO-eFactura are coloana SABLON (topicuri setari-facturi-*, preluare-efactura; capturi de refacut).
+- 10.12.2026: Preluare RO-eFactura: X rosu din coloana Sablon este buton si deschide fereastra de sablonare fara preluarea facturii (topic preluare-efactura, captura de refacut).
+- 11.12.2026: Setari -> Facturi, editor sablon XML: sectiune noua "Campuri proprii" (adaugare cu denumire si antet/pe linie, legare prin clic in arbore, cale editabila, scoatere); campurile devin etichete in descrierea intrarii in stoc (topic setari-facturi-xml, captura de refacut).
+- 11.12.2026: Preluare RO-eFactura: lipsa CUI-ului firmei este banner rosu, butonul Preia inactiv explica motivul (topic preluare-efactura, captura de refacut).

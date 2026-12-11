@@ -1,3 +1,7 @@
+## 0.6.56 | 10.12.2026
+### Functionalități noi
+- Lista RO-eFactura: X-ul roșu din coloana „Șablon” deschide fereastra de șablonare XML pe factura respectivă, fără preluarea facturii; după salvare rămâi în listă, iar iconița devine bifă verde.
+
 ## 0.6.55 | 10.12.2026
 ### Functionalități noi
 - Șablonarea facturilor se face doar pe PDF (OCR): XML-ul nu se mai încarcă manual în Setări → Facturi, ci se șablonează din Preluare RO-eFactura. Lista șabloanelor are insigna OCR sau RO-eFactura XML.

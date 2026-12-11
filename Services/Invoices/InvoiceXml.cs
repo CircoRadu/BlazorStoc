@@ -9,9 +9,15 @@ namespace BlazorStoc.Services;
 // a chain of element names separated by "/" (the prefix of a name, as in cbc:ID, is ignored), written from the root element (its own name may be left out);
 // "//Name" looks for Name at any depth, "*" stands for any element, "@attribute" at the end takes an attribute, and "a | b" takes the first of the paths
 // that has a value. The paths of the line values are relative to a line element.
+// A field of the user's own, linked to an element of the XML: it is read from the header (InLine false) or from each invoice line (InLine true) and offered
+// as a label for the description of the stock entry. Id is stable (x1, x2 ...), Label is the name the user gave.
+public sealed record InvoiceXmlCustomField(string Id, string Label, string Path, bool InLine);
+
 public sealed record InvoiceXmlMapping(string Number, string Date, string SupplierName, string SupplierCui, string Currency, string Total,
-    string Lines, string Code, string Name, string Quantity, string Unit, string UnitPrice, string Value)
+    string Lines, string Code, string Name, string Quantity, string Unit, string UnitPrice, string Value, IReadOnlyList<InvoiceXmlCustomField>? Custom = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore] public IReadOnlyList<InvoiceXmlCustomField> CustomFields => Custom ?? [];
+
     // The standard UBL 2.1 invoice (also the Romanian e-Factura): the template proposed when the user makes one and the reading used when none is saved.
     public static readonly InvoiceXmlMapping Ubl = new(
         Number: "ID",
@@ -41,6 +47,8 @@ public static class InvoiceXmlRules
     public const string NoInvoiceInZipMessage = "Arhiva ZIP nu conține o factură XML (e-Factura UBL): fișierul cu semnătura nu poate fi citit ca factură.";
     public const int MaxZipEntries = 50;
     public const string NoLinesMessage = "Șablonul XML nu a găsit nicio linie de factură în fișier. Verifică calea liniilor sau alege alt șablon.";
+    public const int MaxCustomFields = 30;
+    public const int MaxCustomLabelLength = 40;
     public const string MappingRequiredMessage = "Șablonul XML trebuie să aibă cel puțin calea numărului facturii, a datei, a liniilor, a denumirii sau codului produsului și a cantității.";
 
     // A path that cannot be followed is told at once, not when a file is read with it.
@@ -73,11 +81,31 @@ public static class InvoiceXmlRules
             return MappingRequiredMessage;
         foreach (var (label, path) in Paths(mapping))
             if (PathError(label, path) is { } error) return error;
+        return CustomError(mapping.CustomFields);
+    }
+
+    // The first thing wrong with the fields of the user's own: a name that is empty, too long, with marks, repeated or taken by an element of the template.
+    public static string? CustomError(IReadOnlyList<InvoiceXmlCustomField> fields)
+    {
+        if (fields.Count > MaxCustomFields) return $"Se pot adăuga cel mult {MaxCustomFields} de câmpuri proprii.";
+        var seen = new HashSet<string>();
+        foreach (var field in fields)
+        {
+            var label = (field.Label ?? "").Trim();
+            if (label.Length == 0) return "Fiecare câmp propriu are nevoie de o denumire.";
+            if (label.Length > MaxCustomLabelLength) return $"Denumirea câmpului „{label}” poate avea cel mult {MaxCustomLabelLength} de caractere.";
+            if (label.IndexOfAny(['<', '>', '{', '}']) >= 0) return $"Denumirea câmpului „{label}” nu poate conține caracterele < > {{ }}.";
+            var key = InvoiceValues.Normalize(label);
+            if (!seen.Add(key)) return $"Există deja un câmp propriu cu denumirea „{label}”.";
+            if (InvoiceXmlDescription.Reserved.Any(reserved => InvoiceValues.Normalize(reserved) == key)) return $"Denumirea „{label}” este folosită deja de un element al șablonului: alege alta.";
+            if (!Alternatives(field.Path).Any()) return $"Câmpul propriu „{label}” nu este legat de un element din XML.";
+        }
         return null;
     }
 
     public static IEnumerable<(string Label, string Path)> Paths(InvoiceXmlMapping mapping)
     {
+        foreach (var field in mapping.CustomFields) yield return (field.Label, field.Path);
         yield return ("numărul facturii", mapping.Number);
         yield return ("data", mapping.Date);
         yield return ("furnizorul", mapping.SupplierName);
@@ -97,7 +125,8 @@ public static class InvoiceXmlRules
     {
         static string One(string? path) => string.Join(" | ", Alternatives(path));
         return new InvoiceXmlMapping(One(mapping.Number), One(mapping.Date), One(mapping.SupplierName), One(mapping.SupplierCui), One(mapping.Currency), One(mapping.Total),
-            One(mapping.Lines), One(mapping.Code), One(mapping.Name), One(mapping.Quantity), One(mapping.Unit), One(mapping.UnitPrice), One(mapping.Value));
+            One(mapping.Lines), One(mapping.Code), One(mapping.Name), One(mapping.Quantity), One(mapping.Unit), One(mapping.UnitPrice), One(mapping.Value),
+            mapping.CustomFields.Count == 0 ? null : [.. mapping.CustomFields.Select(field => field with { Label = (field.Label ?? "").Trim(), Path = One(field.Path) })]);
     }
 }
 
@@ -189,9 +218,13 @@ public static class InvoiceXmlReader
         Field("supplierCui", InvoiceFieldMeanings.SupplierCui, "CUI furnizor", InvoiceValues.CleanCui(First(root, root, mapping.SupplierCui)), "text");
         Field("currency", InvoiceFieldMeanings.Currency, "Moneda", First(root, root, mapping.Currency), "text");
         Field("total", InvoiceFieldMeanings.Total, "Total factură", First(root, root, mapping.Total), "number");
+        foreach (var custom in mapping.CustomFields.Where(item => !item.InLine && InvoiceXmlRules.Alternatives(item.Path).Any()))
+            Field(custom.Id, InvoiceFieldMeanings.Custom, custom.Label, First(root, root, custom.Path), "text");
 
         var used = ColumnDefinitions.Where(column => Has(mapping, column.Id)).ToList();
         var columns = used.Select(column => new InvoiceColumn(column.Id, column.Label, column.Meaning, 0, 0)).ToList();
+        var lineCustoms = mapping.CustomFields.Where(item => item.InLine && InvoiceXmlRules.Alternatives(item.Path).Any()).ToList();
+        columns.AddRange(lineCustoms.Select(custom => new InvoiceColumn(custom.Id, custom.Label, InvoiceColumnMeanings.Other, 0, 0)));
         var rows = new List<InvoiceTableRow>();
         var warnings = new List<string>();
         var lines = Select(root, root, mapping.Lines).Take(InvoiceXmlRules.MaxLines + 1).ToList();
@@ -204,6 +237,7 @@ public static class InvoiceXmlReader
         {
             var cells = new Dictionary<string, string>();
             foreach (var column in used) cells[column.Id] = CleanValue(column.Id, First(line, root, PathOf(mapping, column.Id)));
+            foreach (var custom in lineCustoms) cells[custom.Id] = First(line, root, custom.Path);
             if (cells.Values.All(value => value.Length == 0)) continue;
             var flags = new List<string>();
             if (columns.Any(column => column.Meaning == InvoiceColumnMeanings.Quantity) && cells.GetValueOrDefault("quantity", "").Length == 0) flags.Add("fără cantitate");
