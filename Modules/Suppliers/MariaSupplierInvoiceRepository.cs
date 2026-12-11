@@ -19,7 +19,7 @@ public sealed class MariaSupplierInvoiceRepository(
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
             SELECT i.id,i.supplier_id,s.name,i.`number`,i.issue_date,i.created_by,i.created_utc,
-                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id
+                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id,i.pickup_type
             FROM supplier_invoices i INNER JOIN suppliers s ON s.id=i.supplier_id
             WHERE i.supplier_id=@id ORDER BY i.issue_date DESC, i.id DESC
             """, ("@id", supplierId));
@@ -28,7 +28,7 @@ public sealed class MariaSupplierInvoiceRepository(
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             result.Add(new(checked((int)reader.GetInt64(0)), checked((int)reader.GetInt64(1)), reader.GetString(2), reader.GetString(3),
                 StockMovementRules.ParseStorageDate(reader.GetString(4)), reader.GetString(5), MariaTimeText.Parse(reader.GetString(6)),
-                Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9)));
+                Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9), reader.GetString(10)));
         return result;
     }
 
@@ -38,7 +38,7 @@ public sealed class MariaSupplierInvoiceRepository(
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
             SELECT i.id,i.supplier_id,s.name,i.`number`,i.issue_date,i.created_by,i.created_utc,
-                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id
+                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id,i.pickup_type
             FROM supplier_invoices i INNER JOIN suppliers s ON s.id=i.supplier_id
             ORDER BY i.issue_date DESC, i.id DESC
             """);
@@ -47,7 +47,7 @@ public sealed class MariaSupplierInvoiceRepository(
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             result.Add(new(checked((int)reader.GetInt64(0)), checked((int)reader.GetInt64(1)), reader.GetString(2), reader.GetString(3),
                 StockMovementRules.ParseStorageDate(reader.GetString(4)), reader.GetString(5), MariaTimeText.Parse(reader.GetString(6)),
-                Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9)));
+                Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9), reader.GetString(10)));
         return result;
     }
 
@@ -57,14 +57,14 @@ public sealed class MariaSupplierInvoiceRepository(
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
             SELECT i.id,i.supplier_id,s.name,i.`number`,i.issue_date,i.created_by,i.created_utc,
-                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id
+                   (SELECT COUNT(*) FROM stock_movements m WHERE m.invoice_id=i.id),i.source,i.efactura_id,i.pickup_type
             FROM supplier_invoices i INNER JOIN suppliers s ON s.id=i.supplier_id
             WHERE i.supplier_id=@supplier AND i.normalized_number=@key
             """, ("@supplier", supplierId), ("@key", SupplierInvoiceRules.NumberKey(number)));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         return await reader.ReadAsync(cancellationToken).ConfigureAwait(false)
             ? new(checked((int)reader.GetInt64(0)), checked((int)reader.GetInt64(1)), reader.GetString(2), reader.GetString(3),
-                StockMovementRules.ParseStorageDate(reader.GetString(4)), reader.GetString(5), MariaTimeText.Parse(reader.GetString(6)), Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9))
+                StockMovementRules.ParseStorageDate(reader.GetString(4)), reader.GetString(5), MariaTimeText.Parse(reader.GetString(6)), Convert.ToInt32(reader.GetValue(7)), reader.GetString(8), reader.GetString(9), reader.GetString(10))
             : null;
     }
 
@@ -104,12 +104,12 @@ public sealed class MariaSupplierInvoiceRepository(
                 if (await duplicate.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string issued)
                     throw new SupplierInvoiceOperationException(SupplierInvoiceRules.DuplicateMessage(supplierName, value.Number, StockMovementRules.ParseStorageDate(issued)));
             await using var insert = Command(connection, transaction, """
-                INSERT INTO supplier_invoices (supplier_id, `number`, normalized_number, issue_date, created_by, created_utc, source, efactura_id)
-                VALUES (@supplier, @number, @key, @date, @by, @created, @source, @efactura)
+                INSERT INTO supplier_invoices (supplier_id, `number`, normalized_number, issue_date, created_by, created_utc, source, efactura_id, pickup_type)
+                VALUES (@supplier, @number, @key, @date, @by, @created, @source, @efactura, @pickup)
                 """, ("@supplier", value.SupplierId.Value), ("@number", value.Number), ("@key", SupplierInvoiceRules.NumberKey(value.Number)),
-                ("@date", SupplierInvoiceRules.StorageDate(value.Date!.Value)), ("@by", actor.Username), ("@created", MariaTimeText.Format(now)), ("@source", value.Source), ("@efactura", value.EFacturaId));
+                ("@date", SupplierInvoiceRules.StorageDate(value.Date!.Value)), ("@by", actor.Username), ("@created", MariaTimeText.Format(now)), ("@source", value.Source), ("@efactura", value.EFacturaId), ("@pickup", value.PickupType));
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-            return new SupplierInvoice(checked((int)insert.LastInsertedId), value.SupplierId.Value, supplierName, value.Number, value.Date.Value, actor.Username, now, 0, value.Source, value.EFacturaId);
+            return new SupplierInvoice(checked((int)insert.LastInsertedId), value.SupplierId.Value, supplierName, value.Number, value.Date.Value, actor.Username, now, 0, value.Source, value.EFacturaId, value.PickupType);
         }, cancellationToken).ConfigureAwait(false);
         await AuditRecorder.RecordActionAsync(auditTrail, accessControl, AuditEntities.SupplierInvoice, AuditActions.RecordSupplierInvoice,
             invoice.Id.ToString(), SupplierInvoiceRules.Target(invoice.SupplierName, invoice.Number), SupplierInvoiceRules.Identification(invoice), string.Empty,
@@ -156,6 +156,25 @@ public sealed class MariaSupplierInvoiceRepository(
                 await AuditRecorder.RecordEditAsync(auditTrail, accessControl, AuditEntities.SupplierInvoice, updated.Id.ToString(), target, changes, motif, cancellationToken, action).ConfigureAwait(false);
         }
         return updated;
+    }
+
+    public async Task SetPickupTypeAsync(SupplierInvoice invoice, string pickupType, CancellationToken cancellationToken = default)
+    {
+        if (accessControl is not null) await accessControl.EnsureAnyAsync(["facturi.add"], cancellationToken).ConfigureAwait(false);
+        var type = SupplierInvoicePickupTypes.Normalize(pickupType);
+        if (type.Length == 0) throw new SupplierInvoiceOperationException("Alege dacă factura s-a preluat total sau parțial.");
+        if (type == invoice.PickupType) return;
+        await WriteAsync(async (connection, transaction) =>
+        {
+            await using var update = Command(connection, transaction, "UPDATE supplier_invoices SET pickup_type=@type WHERE id=@id", ("@type", type), ("@id", invoice.Id));
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0 && !await ExistsAsync(connection, transaction, invoice.Id, cancellationToken).ConfigureAwait(false))
+                throw new SupplierInvoiceOperationException("Factura nu mai există.");
+            return 0;
+        }, cancellationToken).ConfigureAwait(false);
+        await AuditRecorder.RecordActionAsync(auditTrail, accessControl, AuditEntities.SupplierInvoice, AuditActions.SetSupplierInvoicePickupType,
+            invoice.Id.ToString(), SupplierInvoiceRules.Target(invoice.SupplierName, invoice.Number),
+            AuditDetails.Changes([new AuditChange("Tip preluare", SupplierInvoicePickupTypes.Name(invoice.PickupType), SupplierInvoicePickupTypes.Name(type))]), string.Empty,
+            cancellationToken).ConfigureAwait(false);
     }
 
     public async Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default)

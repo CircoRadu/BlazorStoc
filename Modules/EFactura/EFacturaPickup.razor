@@ -1,4 +1,4 @@
-﻿@page "/produse/preluare-efactura"
+﻿@page "/facturi/preluare-efactura"
 @namespace BlazorStoc.Components.Pages
 @attribute [Authorize(Policy = "perm:efactura.view")]
 @attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.EFactura.EFacturaModule.ModuleId)]
@@ -632,7 +632,7 @@
     {
         if (openedFile is not { } file) return;
         Handoff.Set(new InvoiceHandoffFile(file.Content, file.Name, openedMessageId, openedExistingId, openedForceNew));
-        Navigation.NavigateTo("/produse/preluare-factura");
+        Navigation.NavigateTo("/facturi/preluare-pdf");
     }
 
     private async Task TemplateSavedAsync(InvoiceTemplateRecord saved)

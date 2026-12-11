@@ -2,7 +2,7 @@
 Cautare: furnizor formular cui cod tva tara anf denumire alternativa alias duplicat
 Captura: formular | /furnizori | click Adaugă furnizor | Formularul de furnizor
 Captura: editare | /furnizori | click sel:.row-icon.edit; wait 1000; type #supplier-name=Alfa Securitate Distribuție Plus SRL; wait 600; height 1450 | Editarea unui furnizor existent
-Captura: din-factura | /produse/preluare-factura | sql UPDATE suppliers SET name='ELECTRIC STANDARD PREST SRL' WHERE id=550; upload factura-demo.pdf; wait 9000; click Pasul următor; wait 3000; type #pickup-supplier-cui=RO9178894; key Tab; wait 2500; click + Adaugă furnizorul; wait 1500; click Preia date din ANAF; wait 6000; full; then; sql UPDATE suppliers SET name='Nordic Electronic Trade SRL' WHERE id=550 | Furnizor adăugat din factură, cu numele citit din ANAF
+Captura: din-factura | /facturi/preluare-pdf | sql UPDATE suppliers SET name='ELECTRIC STANDARD PREST SRL' WHERE id=550; upload factura-demo.pdf; wait 9000; click Pasul următor; wait 3000; type #pickup-supplier-cui=RO9178894; key Tab; wait 2500; click + Adaugă furnizorul; wait 1500; click Preia date din ANAF; wait 6000; full; then; sql UPDATE suppliers SET name='Nordic Electronic Trade SRL' WHERE id=550 | Furnizor adăugat din factură, cu numele citit din ANAF
 
 Formularul pentru un furnizor nou sau pentru editarea unuia existent. Se deschide deasupra registrului sau fișei furnizorului și ca fereastră în fluxul de preluare a facturilor (CUI-ul și numele citite din factură vin completate).
 

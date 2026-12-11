@@ -22,6 +22,7 @@ public partial class InvoicePickup
             if (ResolvedSupplier is null) reasons.Add("Furnizorul nu este ales: scrie CUI-ul lui sau adaugă-l în registru."); else if (VerifyNeeded && !cuiVerified) reasons.Add("Confirmă CUI-ul furnizorului (comutatorul „Verificat”).");
             if (!DateValid) reasons.Add("Data facturii lipsește."); else if (VerifyNeeded && !dateVerified) reasons.Add("Confirmă data facturii (comutatorul „Verificat”).");
         }
+        else if (step == 3 && SupplierInvoicePickupTypes.Normalize(pickupType).Length == 0) reasons.Add("Alege dacă factura se preia total sau parțial.");
         return reasons;
     }
 

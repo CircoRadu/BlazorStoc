@@ -110,7 +110,6 @@ public partial class ProductMovements
         try
         {
             if (form.Kind == StockMovementKind.Entry && stock < 0 && !await ApplyRegularizationAsync("Intrare înregistrată din pagina produsului")) return;
-            if (form.Kind == StockMovementKind.Entry && originPicker is not null && await originPicker.PrepareAsync(lifetime.Token) is { } originError) { formError = originError; return; }
             // A return from a vehicle is the move of the product from the vehicle to the warehouse (the stock does not change), with the description of the operator.
             if (form.Kind == StockMovementKind.Entry && originPicker?.IsVehicleReturn == true && originPicker.ReturnVehicleId is { } returnVehicle)
             {

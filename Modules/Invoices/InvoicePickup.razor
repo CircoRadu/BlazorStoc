@@ -1,4 +1,4 @@
-﻿@page "/produse/preluare-factura"
+﻿@page "/facturi/preluare-pdf"
 @namespace BlazorStoc.Components.Pages
 @attribute [Authorize(Policy = "perm:preluare-factura.view")]
 @attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)]
@@ -404,11 +404,25 @@ else if (step == 2)
         </AppDialog>
     }
 }
-else
+else if (step == 3)
 {
     <section class="wizard-panel" aria-label="@StepTitles[2]">
         <h2>@StepTitles[2]</h2>
-        <p class="muted">Sumarul alegerilor din pasul 2. Abia la „Finalizează preluarea” se înregistrează factura, se adaugă produsele noi în catalog și se înregistrează intrările în stoc, legate de factură.</p>
+        <p class="muted">Spune explicit dacă factura se preia <strong>total</strong> sau <strong>parțial</strong>. Alegerea se păstrează pe factură și o vezi în lista facturilor înregistrate.</p>
+        <fieldset class="destination-group">
+            <legend>Factura se preia *</legend>
+            <div class="destination-options">
+                <label><input type="radio" name="pickup-type" id="pickup-type-total" checked="@(pickupType == SupplierInvoicePickupTypes.Total)" @onchange="() => { pickupType = SupplierInvoicePickupTypes.Total; showBlockers = false; }" /> Total</label>
+                <label><input type="radio" name="pickup-type" id="pickup-type-partial" checked="@(pickupType == SupplierInvoicePickupTypes.Partial)" @onchange="() => { pickupType = SupplierInvoicePickupTypes.Partial; showBlockers = false; }" /> Parțial</label>
+            </div>
+        </fieldset>
+    </section>
+}
+else
+{
+    <section class="wizard-panel" aria-label="@StepTitles[3]">
+        <h2>@StepTitles[3]</h2>
+        <p class="muted">Sumarul alegerilor din pașii 2 și 3. Abia la „Finalizează preluarea” se înregistrează factura, se adaugă produsele noi în catalog și se înregistrează intrările în stoc, legate de factură.</p>
         @if (finalizeError is not null) { <div class="error-banner" role="alert">@finalizeError</div> }
         @if (finalizeNotice is not null) { <div class="success-banner" role="status">@finalizeNotice</div> }
         @if (finished)

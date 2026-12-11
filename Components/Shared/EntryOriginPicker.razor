@@ -5,15 +5,13 @@
 @inject IServiceProvider PickupServices
 @inject BlazorStoc.Modules.ModuleRegistry Modules
 @inject IProjectEquipmentRepository ProjectEquipment
-@* Where an entry comes from: free (no invoice, with a reason), an invoice already recorded, or a new invoice typed by hand. The
-   automatic reading of a PDF invoice stays a separate flow (the "Preia din PDF" button), so a failed or unwanted reading never blocks the entry. *@
+@* Where an entry comes from: free (no invoice, with a reason), an invoice already recorded. The
+   new invoices are taken in the "Facturi" flows (PDF, manual, RO-eFactura), not here. *@
 <div class="entry-origin">
     <div class="settings-tabs origin-tabs" role="tablist" aria-label="Proveniența intrării">
         <button type="button" role="tab" class="settings-tab @(origin == Origin.Free ? "active" : "")" aria-selected="@(origin == Origin.Free)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.Free)">Intrare liberă</button>
         @if (SuppliersUp) { <button type="button" role="tab" class="settings-tab @(origin == Origin.Existing ? "active" : "")" aria-selected="@(origin == Origin.Existing)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.Existing)">Factură existentă</button> }
-        @if (SuppliersUp) { <button type="button" role="tab" class="settings-tab @(origin == Origin.New ? "active" : "")" aria-selected="@(origin == Origin.New)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.New)">Factură nouă (manual)</button> }
         @if (AllowReturn) { <button type="button" role="tab" id="@($"{Prefix}-tab-return")" class="settings-tab @(origin == Origin.Return ? "active" : "")" aria-selected="@(origin == Origin.Return)" disabled="@Disabled" @onclick="() => SetOrigin(Origin.Return)">Retur</button> }
-        @if (Modules.IsAvailable(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)) { <button type="button" class="refresh act-confirm origin-pdf" @onclick="OpenPdf">Preia din PDF</button> }
     </div>
     @if (origin == Origin.Free)
     {
@@ -102,27 +100,10 @@
                 <InputNumber id="@($"{Prefix}-invoice-quantity")" TValue="int?" @bind-Value="Model.InvoiceQuantity" min="1" max="@StockMovementRules.MaxQuantity" /></label>
         </div>
     }
-    else
-    {
-        <div class="editor-grid">
-            <div>
-                <span class="field-label">Furnizor *</span>
-                <SearchableSelect Id="@($"{Prefix}-new-supplier")" Label="Furnizor" Placeholder="Caută sau alege furnizorul…" EmptyText="Niciun furnizor găsit."
-                                  Options="SupplierOptions" SelectedId="invoiceSupplierId" SelectedIdChanged="NewSupplierChanged" Disabled="Disabled" />
-            </div>
-            <label for="@($"{Prefix}-new-number")">Număr factură *
-                <InputText id="@($"{Prefix}-new-number")" @bind-Value="newNumber" maxlength="@SupplierInvoiceRules.MaxNumberLength" /></label>
-            <label for="@($"{Prefix}-new-date")">Data emiterii *
-                <PickOnlyDate Id="@($"{Prefix}-new-date")" @bind-Value="newDate" Min="@StockMovementRules.StorageDate(StockMovementRules.EarliestDate)" Max="@StockMovementRules.StorageDate(StockMovementRules.Today)" /></label>
-            <label for="@($"{Prefix}-new-quantity")">Cantitate pe factură (opțional)
-                <InputNumber id="@($"{Prefix}-new-quantity")" TValue="int?" @bind-Value="Model.InvoiceQuantity" min="1" max="@StockMovementRules.MaxQuantity" /></label>
-        </div>
-        <small class="form-note">Dacă factura aceluiași furnizor cu același număr există deja, intrarea continuă pe ea; o factură se înregistrează o singură dată.</small>
-    }
 </div>
 
 @code {
-    private enum Origin { Free, Existing, New, Return }
+    private enum Origin { Free, Existing, Return }
     private enum ReturnFrom { Beneficiary, Vehicle }
 
     // The invoices and the suppliers belong to their own module: while it is out only the free entry without a supplier is offered.
@@ -156,8 +137,6 @@
     private IReadOnlyList<SelectOption> SupplierOptions = [];
     private int? invoiceSupplierId;
     private IReadOnlyList<SupplierInvoice> invoices = [];
-    private string newNumber = "";
-    private DateOnly? newDate = StockMovementRules.Today;
 
     protected override async Task OnInitializedAsync()
     {
@@ -174,7 +153,7 @@
         if (!ReferenceEquals(lastModel, Model)) { if (lastModel is not null) ResetOrigin(); lastModel = Model; }
     }
 
-    private void ResetOrigin() { origin = Origin.Free; returnFrom = ReturnFrom.Beneficiary; returnVehicleId = null; returnSuggestion = null; invoiceSupplierId = null; invoices = []; newNumber = ""; newDate = StockMovementRules.Today; }
+    private void ResetOrigin() { origin = Origin.Free; returnFrom = ReturnFrom.Beneficiary; returnVehicleId = null; returnSuggestion = null; invoiceSupplierId = null; invoices = []; }
 
     private void ClearOrigin()
     {
@@ -184,16 +163,10 @@
         returnVehicleId = null;
     }
 
-    private void OpenPdf()
-    {
-        if (PickupServices.PickupBlocks("Preluare factură din PDF")) return;
-        Navigation.NavigateTo("/produse/preluare-factura");
-    }
-
     private async Task SetOrigin(Origin value)
     {
         if (origin == value) return;
-        if (value is Origin.Existing or Origin.New && PickupServices.PickupBlocks(value == Origin.Existing ? "Intrare pe factură existentă" : "Intrare pe factură nouă (manuală)")) return;
+        if (value == Origin.Existing && PickupServices.PickupBlocks("Intrare pe factură existentă")) return;
         await TabChanging.InvokeAsync();
         origin = value; ClearOrigin(); invoiceSupplierId = null; invoices = [];
         if (value == Origin.Return) { returnFrom = ReturnFrom.Beneficiary; Model.FreeType = FreeEntryType.ReturnFromProject; await LoadProjectNetsAsync(); }
@@ -276,11 +249,11 @@
         await Changed.InvokeAsync();
     }
 
-    private async Task NewSupplierChanged(int? id) { invoiceSupplierId = id; await Changed.InvokeAsync(); }
 
     private async Task LoadInvoicesAsync(int supplierId)
     {
         try { invoices = await InvoiceRepository.GetForSupplierAsync(supplierId); }
+        catch (BlazorStoc.Modules.ModuleUnavailableException) { invoices = []; }   // the suppliers module is out: no invoice is offered
         catch (Exception) { invoices = []; }
     }
 
@@ -313,29 +286,7 @@
             return null;
         }
         if (origin == Origin.Existing) return Model.InvoiceId is null ? "Alege factura." : null;
-        try { SupplierInvoiceRules.Validated(new SupplierInvoiceInput { SupplierId = invoiceSupplierId, Number = newNumber, Date = newDate }); return null; }
-        catch (SupplierInvoiceOperationException exception) { return exception.Message; }
-    }
-
-    // A new invoice is recorded (or the existing one with that number is continued) right before the entry; afterwards the picker shows it as an existing one.
-    public async Task<string?> PrepareAsync(CancellationToken token)
-    {
-        if (origin != Origin.New) return null;
-        try
-        {
-            var input = SupplierInvoiceRules.Validated(new SupplierInvoiceInput { SupplierId = invoiceSupplierId, Number = newNumber, Date = newDate, Source = SupplierInvoiceSources.Manual });
-            // The same invoice may be taken already as e-Factura writes its number (EMPTM26 900 for the 900 typed here): the one with the same supplier and date is continued.
-            var invoice = await InvoiceRepository.FindAsync(input.SupplierId!.Value, input.Number, token)
-                          ?? (input.Date is { } issued ? (await InvoiceRepository.GetForSupplierAsync(input.SupplierId.Value, token)).FirstOrDefault(item => item.Date == issued && EFacturaNumberMatch.Matches(input.Number, item.Number)) : null)
-                          ?? await InvoiceRepository.CreateAsync(input, token);
-            Model.InvoiceId = invoice.Id;
-            origin = Origin.Existing; invoiceSupplierId = invoice.SupplierId;
-            await LoadInvoicesAsync(invoice.SupplierId);
-            newNumber = ""; StateHasChanged();
-            return null;
-        }
-        catch (Exception exception) when (exception is SupplierInvoiceOperationException or AccessDeniedException) { return exception.Message; }
-        catch (BlazorStoc.Modules.ModuleUnavailableException) { return "Facturile de furnizor sunt indisponibile momentan. Alege o intrare liberă sau reîncearcă peste câteva momente."; }
+        return null;
     }
 
     // After a saved entry: the invoice list is refreshed (entry counts) and the invoice stays chosen for the next entry.

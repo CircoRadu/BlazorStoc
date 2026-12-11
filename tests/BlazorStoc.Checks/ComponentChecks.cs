@@ -43,21 +43,16 @@ public static class ComponentChecks
         context.Services.AddSingleton<IProductImageStore>(new DemoProductImageStore());
         context.Services.AddScoped<UnsavedChanges>();
 
-        string[] Options(IRenderedComponent<ProductEditor> cut, string id) => id == "product-category" ? OpenTree(cut).FindAll("#product-group-tree .group-tree-category").Select(item => item.GetAttribute("data-value") ?? "").ToArray() : LeafNames(cut);
-        IRenderedComponent<ProductEditor> OpenTree(IRenderedComponent<ProductEditor> cut) { if (cut.FindAll("#product-group-tree").Count == 0) cut.Find("#product-group-trigger").Click(); return cut; }
-        void ExpandCategory(IRenderedComponent<ProductEditor> cut, string category)
-        {
-            OpenTree(cut);
-            var toggle = cut.FindAll("#product-group-tree .group-tree-category").First(item => item.GetAttribute("data-value") == category);
-            if (toggle.GetAttribute("aria-expanded") != "true") toggle.Click();
-        }
+        // The group field is a list filtered while typing: its options are the leaves with their path ("Category › Branch › Leaf").
+        string[] Paths(IRenderedComponent<ProductEditor> cut) { cut.Find("#product-group-input").Click(); return cut.FindAll("ul[aria-label='Categorie și subcategorie'] li[role=option]").Select(item => item.TextContent.Trim()).ToArray(); }
+        string[] Options(IRenderedComponent<ProductEditor> cut, string id) => id == "product-category" ? Paths(cut).Select(path => path.Split(" › ")[0]).Distinct().ToArray() : LeafNames(cut);
         string[] LeafNames(IRenderedComponent<ProductEditor> cut)
         {
-            ExpandCategory(cut, cut.Find("#product-group-trigger").GetAttribute("data-category") ?? "");
-            return cut.FindAll("#product-group-tree .group-tree-leaf").Select(item => item.GetAttribute("data-value") ?? "").ToArray();
+            var category = cut.Find("#product-group").GetAttribute("data-category") ?? "";
+            return Paths(cut).Where(path => path.StartsWith(category + " › ", StringComparison.Ordinal)).Select(path => path.Split(" › ")[^1]).ToArray();
         }
-        void PickFirstLeaf(IRenderedComponent<ProductEditor> cut, string category) { ExpandCategory(cut, category); cut.Find($"#product-group-tree .group-tree-leaf[data-category='{category}']").Click(); }
-        string Selected(IRenderedComponent<ProductEditor> cut, string id) => cut.Find("#product-group-trigger").GetAttribute(id == "product-category" ? "data-category" : "data-subcategory") ?? "";
+        void PickFirstLeaf(IRenderedComponent<ProductEditor> cut, string category) { Paths(cut); cut.FindAll("ul[aria-label='Categorie și subcategorie'] li[role=option]").First(item => item.TextContent.Trim().StartsWith(category + " › ", StringComparison.Ordinal)).MouseDown(); }
+        string Selected(IRenderedComponent<ProductEditor> cut, string id) => cut.Find("#product-group").GetAttribute(id == "product-category" ? "data-category" : "data-subcategory") ?? "";
 
         // A new product prepared after a category was created in the popup of the previous form.
         var created = context.Render<ProductEditor>(parameters => parameters
@@ -188,21 +183,20 @@ public static class ComponentChecks
         check(otherSubcategory.FindAll("#product-composed-code").Count == 0 && otherSubcategory.Find("label[for=product-code]").TextContent.Contains(ProductCode.Label),
             "Product form: a subcategory without parameters keeps the single code field");
 
-        // The tree picker: the whole structure can be walked (any depth), only leaves are chosen, the chosen leaf is shown as a path.
+        // The group field: a list of the leaves of the whole structure (any depth), filtered while typing; only leaves are choosable, the chosen leaf is shown as its path.
         {
             ProductGroup? pickedGroup = null;
             var nodes = new List<SubcategoryNode> { new(1, "Control Acces", "Bariere", null, 0, false, 0), new(2, "Control Acces", "Amortizor hidraulic", "Bariere", 1, true, 3), new(3, "Control Acces", "Cititoare", null, 0, true, 1), new(4, "Cabluri", "Mufe", null, 0, false, 0), new(5, "Cabluri", "RJ45", "Mufe", 1, false, 0), new(6, "Cabluri", "Cat6", "RJ45", 2, true, 0) };
-            var tree = context.Render<GroupTreePicker>(parameters => parameters.Add(p => p.Categories, new[] { "Cabluri", "Control Acces" }).Add(p => p.Nodes, nodes)
+            var tree = context.Render<GroupSelect>(parameters => parameters.Add(p => p.Categories, new[] { "Cabluri", "Control Acces" }).Add(p => p.Nodes, nodes)
                 .Add(p => p.Category, "Control Acces").Add(p => p.Subcategory, "Amortizor hidraulic").Add(p => p.Picked, (ProductGroup group) => { pickedGroup = group; }));
-            check(tree.Find("#product-group-trigger").TextContent.Contains("Control Acces › Bariere › Amortizor hidraulic"), "Group picker: the chosen leaf is shown as its path through the tree");
-            tree.Find("#product-group-trigger").Click();
-            check(tree.FindAll(".group-tree-leaf.selected").Count == 1 && tree.FindAll(".group-tree-leaf[data-value='Cat6']").Count == 0, "Group picker: opening shows the chosen leaf, other branches stay collapsed");
-            tree.FindAll(".group-tree-category").First(item => item.GetAttribute("data-value") == "Cabluri").Click();
-            tree.FindAll(".group-tree-toggle").First(item => item.GetAttribute("data-value") == "Mufe").Click();
-            tree.FindAll(".group-tree-toggle").First(item => item.GetAttribute("data-value") == "RJ45").Click();
-            check(tree.FindAll(".group-tree-leaf[data-value='Cat6']").Count == 1 && tree.FindAll(".group-tree-leaf[data-value='Mufe']").Count == 0, "Group picker: a branch of any depth can be walked and only leaves are choosable");
-            tree.Find(".group-tree-leaf[data-value='Cat6']").Click();
-            check(pickedGroup == new ProductGroup("Cabluri", "Cat6") && tree.FindAll("#product-group-tree").Count == 0, "Group picker: choosing a leaf returns its category and subcategory and closes the tree");
+            check(tree.Find("#product-group-input").GetAttribute("value") == "Control Acces › Bariere › Amortizor hidraulic", "Group field: the chosen leaf is shown as its path through the tree");
+            tree.Find("#product-group-input").Click();
+            var paths = tree.FindAll("li[role=option]").Select(item => item.TextContent.Trim()).ToArray();
+            check(paths.SequenceEqual(["Cabluri › Mufe › RJ45 › Cat6", "Control Acces › Bariere › Amortizor hidraulic", "Control Acces › Cititoare"]), "Group field: only the leaves are listed, each with its path, whatever the depth");
+            tree.Find("#product-group-input").Input("cat6");
+            check(tree.FindAll("li[role=option]").Count == 1 && tree.Find("li[role=option]").TextContent.Contains("Cat6"), "Group field: the list is filtered while the user types");
+            tree.Find("li[role=option]").MouseDown();
+            check(pickedGroup == new ProductGroup("Cabluri", "Cat6"), "Group field: choosing a leaf returns its category and subcategory");
         }
         // A family of parameters (Fixed or Varifocal lens): the form asks for one member of the family and its value, plus the parameters of their own.
         await repository.CreateSubcategoryAsync("Camere video", "Camere cu familie");
@@ -329,8 +323,8 @@ public static class ComponentChecks
         entryContext.Services.AddSingleton(entryModules);
         var entryInput = new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) };
         var origin = entryContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, entryInput));
-        check(origin.FindAll("[role=tab]").Count == 3 && origin.Markup.Contains("Preia din PDF"), "Entry origin: three tabs and the separate button for the PDF pickup");
-        // While the RO-eFactura pickup runs: the PDF pickup and the tabs "factura existenta" / "factura noua" are refused with a window (the prompt), before anything is typed.
+        check(origin.FindAll("[role=tab]").Count == 2 && !origin.Markup.Contains("Preia din PDF") && !origin.Markup.Contains("Factură nouă"), "Entry origin: two tabs (free entry, existing invoice); new invoices are taken in the Facturi flows, not here");
+        // While the RO-eFactura pickup runs: the tab "factura existenta" is refused with a window (the prompt), before anything is typed.
         {
             using var blockedContext = new BunitContext();
             blockedContext.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -343,16 +337,13 @@ public static class ComponentChecks
             var prompt = new PickupBlockPrompt(busy);
             blockedContext.Services.AddSingleton(prompt);
             var blocked = blockedContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) }));
-            blocked.Find("button.origin-pdf").Click();
-            check(prompt.Message is { } pdfMessage && pdfMessage.Contains("Ana P.") && pdfMessage.Contains("Preluare factură din PDF"), "Pickup RO-eFactura: \"Preia din PDF\" is refused with a window naming the initiator while the pickup runs");
-            prompt.Dismiss();
             blocked.FindAll("[role=tab]")[1].Click();
             check(prompt.Message is not null && !blocked.FindAll("[role=tab]")[1].ClassList.Contains("active"), "Pickup RO-eFactura: the tab \"factura existenta\" is refused with a window and does not open");
         }
         // The tab Retur (who may record entries): a fourth tab; the free reasons no longer offer "Primit de la beneficiar / vehicul" nor the return type.
         var returnInput = new StockMovementInput { Kind = StockMovementKind.Entry, Date = DateOnly.FromDateTime(DateTime.Today) };
         var withReturn = entryContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, returnInput).Add(p => p.AllowReturn, true).Add(p => p.ProductId, 1));
-        check(withReturn.FindAll("[role=tab]").Count == 4 && withReturn.Find("#add-tab-return").TextContent.Trim() == "Retur" && !withReturn.Markup.Contains("Primit de la beneficiar") && !withReturn.Markup.Contains("Retur din proiect"),
+        check(withReturn.FindAll("[role=tab]").Count == 3 && withReturn.Find("#add-tab-return").TextContent.Trim() == "Retur" && !withReturn.Markup.Contains("Primit de la beneficiar") && !withReturn.Markup.Contains("Retur din proiect"),
             "Entry origin: with the right to record entries the tab Retur is offered, and the free reasons do not include the returns");
         withReturn.Find("#add-tab-return").Click();
         check(returnInput.FreeType == FreeEntryType.ReturnFromProject && withReturn.Markup.Contains("Retur din *") && withReturn.Find("#add-return-beneficiary").HasAttribute("checked") && withReturn.Markup.Contains("nu există nimic de returnat"),
@@ -369,7 +360,7 @@ public static class ComponentChecks
         outModules.Add(new BlazorStoc.Modules.Suppliers.SuppliersModule(), new ServiceCollection(), new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         pickupOutContext.Services.AddSingleton(outModules);
         var originWithoutPickup = pickupOutContext.Render<Components.Shared.EntryOriginPicker>(parameters => parameters.Add(p => p.Model, entryInput));
-        check(originWithoutPickup.FindAll("[role=tab]").Count == 3 && !originWithoutPickup.Markup.Contains("Preia din PDF"), "Entry origin: with the invoice module out the three tabs stay and the PDF pickup button is not offered");
+        check(originWithoutPickup.FindAll("[role=tab]").Count == 2 && !originWithoutPickup.Markup.Contains("Preia din PDF"), "Entry origin: with the invoice module out the two tabs stay");
         using var suppliersOutContext = new BunitContext();
         suppliersOutContext.JSInterop.Mode = JSRuntimeMode.Loose;
         suppliersOutContext.Services.AddLogging();
@@ -390,7 +381,5 @@ public static class ComponentChecks
         check(origin.Instance.ValidationError() is null, "Entry origin: an awaited invoice with its supplier is complete");
         origin.FindAll("[role=tab]")[1].Click();
         check(entryInput.FreeType is null && entryInput.FreeSupplierId is null && origin.Instance.ValidationError() == "Alege factura.", "Entry origin: switching to an existing invoice clears the free reason and asks for the invoice");
-        origin.FindAll("[role=tab]")[2].Click();
-        check(origin.Instance.ValidationError() is { Length: > 0 }, "Entry origin: a new invoice typed by hand needs supplier, number and date");
     }
 }

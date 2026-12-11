@@ -51,12 +51,18 @@ public partial class InvoicePickup
         {
             // The invoice is recorded once, before the first entry (a retry after an error reuses it); an invoice already taken is refused here, so
             // nothing is added to the stock twice.
-            if (createdInvoice is null && existingInvoice is not null) createdInvoice = existingInvoice;   // a partly taken invoice is continued
+            if (createdInvoice is null && existingInvoice is not null)   // a partly taken invoice is continued, with the type of pickup declared now
+            {
+                try { await SupplierInvoices.SetPickupTypeAsync(existingInvoice, pickupType, lifetime.Token); }
+                catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
+                catch (Exception exception) when (exception is SupplierInvoiceOperationException or AccessDeniedException) { finalizeError = exception.Message; return; }
+                createdInvoice = existingInvoice with { PickupType = pickupType };
+            }
             if (createdInvoice is null)
             {
                 try
                 {
-                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate, Source = session?.IsXml == true ? SupplierInvoiceSources.EFactura : SupplierInvoiceSources.Ocr, EFacturaId = handoffMessageId }, lifetime.Token);
+                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { PickupType = pickupType, SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate, Source = session?.IsXml == true ? SupplierInvoiceSources.EFactura : SupplierInvoiceSources.Ocr, EFacturaId = handoffMessageId }, lifetime.Token);
                     await RecordRecognitionAsync(createdInvoice.Id);
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
@@ -128,7 +134,7 @@ public partial class InvoicePickup
     private async Task NewPickupAsync()
     {
         await DiscardAsync();
-        pick = []; finished = false; finalizeNotice = null; finalizeError = null; step = 1;
+        pick = []; finished = false; finalizeNotice = null; finalizeError = null; step = 1; pickupType = "";
         ResetInvoiceHeader();
         newDate = existingDate = StockMovementRules.Today;
     }

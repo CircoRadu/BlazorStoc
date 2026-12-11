@@ -10,7 +10,7 @@
 {
     <div class="error-banner update-notice" role="status" id="pickup-banner">
         <strong>Preluare RO-eFactura în curs: @status.Percent%</strong> <span>(@status.Done din @status.Total facturi, pornită de @status.InitiatorName). Cât durează nu se pot prelua manual facturi și nu se pot face intrări în stoc.</span>
-        <a class="refresh act-nav" href="/produse/preluare-efactura">Vezi progresul</a>
+        <a class="refresh act-nav" href="/facturi/preluare-efactura">Vezi progresul</a>
     </div>
 }
 @if (Prompt.Message is { } refusal)
@@ -26,7 +26,7 @@
         <p id="pickup-notice-text">@(ended.Message.Length > 0 ? ended.Message : "Preluarea facturilor din RO-eFactura s-a încheiat.")</p>
         <p id="pickup-notice-counts">Total: <strong>@ended.Total</strong> · descărcate: <strong>@ended.Fetched</strong> · deja pe server: <strong>@ended.Existing</strong> · cu erori: <strong>@ended.Failed</strong> · durată: <strong>@PickupStatus.Duration(ended.Duration)</strong></p>
         <div class="editor-actions">
-            @if (ended.Outcome is PickupOutcome.Paused or PickupOutcome.Restarted or PickupOutcome.Failed or PickupOutcome.LimitReached) { <a class="refresh act-confirm" href="/produse/preluare-efactura" id="pickup-notice-open" @onclick="Acknowledge">Deschide Preluare RO-eFactura</a> }
+            @if (ended.Outcome is PickupOutcome.Paused or PickupOutcome.Restarted or PickupOutcome.Failed or PickupOutcome.LimitReached) { <a class="refresh act-confirm" href="/facturi/preluare-efactura" id="pickup-notice-open" @onclick="Acknowledge">Deschide Preluare RO-eFactura</a> }
             <button type="button" class="refresh act-close" id="pickup-notice-close" @onclick="Acknowledge">Am luat la cunoștință</button>
         </div>
     </AppDialog>
@@ -37,7 +37,7 @@
     private string me = "";
     private bool disposed;
 
-    private bool OnPickupPage => new Uri(Navigation.Uri).AbsolutePath.StartsWith("/produse/preluare-efactura", StringComparison.OrdinalIgnoreCase);
+    private bool OnPickupPage => new Uri(Navigation.Uri).AbsolutePath.StartsWith("/facturi/preluare-efactura", StringComparison.OrdinalIgnoreCase);
 
     protected override async Task OnInitializedAsync()
     {

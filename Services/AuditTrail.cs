@@ -232,6 +232,7 @@ public static class AuditActions
     public const string RecheckSupplier = "Reverificare furnizor ANAF";
     public const string RecordSupplierInvoice = "Înregistrare factură furnizor";
     public const string LinkSupplierInvoiceEFactura = "Legare factură de e-Factura";
+    public const string SetSupplierInvoicePickupType = "Stabilire tip preluare factură";
     public const string AnafEFacturaError = "Eroare ANAF RO-eFactura";
     public const string StartEFacturaPickup = "Pornire preluare RO-eFactura";
     public const string EndEFacturaPickup = "Încheiere preluare RO-eFactura";
@@ -567,7 +568,7 @@ public static class AuditActions
             or RecordMaintenance or EditMaintenanceIntervention or RecordOnDemand or EditOnDemandIntervention or ChangeInterventionKind or AddInterventionPhoto
             or EditMapEngine or ResetMapEngine or EditMapGeocoding or CreateMapPinType or EditMapPinType
             or CreateInvoiceTemplate or EditInvoiceTemplate or EditInvoiceTemplateDetails or ActivateInvoiceTemplate or DeactivateInvoiceTemplate or RenameInvoiceTemplateSupplier or LinkInvoiceTemplateSupplier
-            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or LinkSupplierInvoiceEFactura or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
+            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or LinkSupplierInvoiceEFactura or SetSupplierInvoicePickupType or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
             or RecordFreeEntry or AttachEntryToInvoice or DetachEntryFromInvoice or DuplicateEntryOnInvoice or RegularizeNegativeStock or ExitOverStock
             or ExitToBeneficiary or ExitToVehicle or GenericSale or StockCorrection or ExitOtherReason or DuplicateExit or VoidExitOperation or ReturnFromBeneficiary or ReturnFromProject
             or ImportOffer or ReviseOffer or LinkOfferLine or AddBeneficiaryAlias

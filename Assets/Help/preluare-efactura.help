@@ -1,5 +1,5 @@
 # Preluare RO-eFactura
-Ruta: /produse/preluare-efactura
+Ruta: /facturi/preluare-efactura
 Cautare: efactura anaf factura primita lista spv descarcare vizualizare preluare stoc emitent cui
 
 Listezi facturile primite prin RO-eFactura (SPV) din ultimele zile, le vizualizezi și le preiei în stoc prin Preluare factură. Doar citire: nu se schimbă nimic la ANAF. Autentificarea în ANAF se face în Setări → ANAF → RO-eFactura.

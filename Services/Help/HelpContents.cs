@@ -13,7 +13,7 @@ public static class HelpContents
         ("Început și acces", ["acasa", "sectiune", "autentificare", "acces-refuzat", "schimbare-parola"]),
         ("Produse și stoc", ["produse", "iesire-multipla", "export-consum", "bon-consum"]),
         ("Inventar", ["inventar"]),
-        ("Furnizori și facturi", ["furnizori", "facturi", "preluare-factura", "preluare-efactura"]),
+        ("Furnizori și facturi", ["furnizori", "facturi", "preluare-factura", "preluare-manuala", "preluare-efactura"]),
         ("Oferte", ["oferte"]),
         ("Proiecte, beneficiari și puncte de lucru", ["proiecte", "beneficiari", "puncte-de-lucru", "bonuri-consum"]),
         ("Mentenanță", ["mentenanta"]),

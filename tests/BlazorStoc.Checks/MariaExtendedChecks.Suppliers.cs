@@ -77,6 +77,16 @@ public static partial class MariaExtendedChecks
     }
 
     // ---- Suppliers and their invoices ----------------------------------------------------------------------------------------------
+    // Migration 121 makes the column again with the default total (the migrator cannot UPDATE), so the invoices that exist when it is applied are total. The harness applies a migration
+    // only when a column is missing, so the file itself is checked here (the real ledger applies it by version).
+    private static bool PickupTypeMigrationDefaultsToTotal()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Migrations", "121.sql");
+        if (!File.Exists(path)) path = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "Migrations", "121.sql");
+        var text = File.ReadAllText(path);
+        return !text.Contains("DROP ", StringComparison.OrdinalIgnoreCase) && text.Contains("MODIFY COLUMN `pickup_type` VARCHAR(8) NOT NULL DEFAULT 'total'", StringComparison.Ordinal);
+    }
+
     private static async Task SupplierRecognitionAsync(IConfiguration configuration, IAccessControl admin, IAuditTrail audit, MySqlConnection probe)
     {
         var suffix = Suffix();
@@ -274,6 +284,19 @@ public static partial class MariaExtendedChecks
             var invoiceEvent = (await audit.GetEventsAsync()).FirstOrDefault(item => item.TimestampUtc >= started && item.EntityType == AuditEntities.SupplierInvoice && item.Action == AuditActions.RecordSupplierInvoice && item.EntityId == invoice.Id.ToString());
             Check(invoiceEvent is not null && invoiceEvent.Details.Contains($"Număr factură: FT {suffix}", StringComparison.Ordinal) && invoiceEvent.Details.Contains("Data emiterii: " + StockMovementRules.DisplayDate(today.AddDays(-1)), StringComparison.Ordinal),
                 "The journal records \"Înregistrare factură furnizor\" with the supplier, the number and the date");
+
+            // Type of pickup (total / partial): declared when the invoice is taken, kept in the database, changed with its own journal entry when the invoice is continued.
+            var typed = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = a.Id, Number = $"TP {suffix}", Date = today, PickupType = SupplierInvoicePickupTypes.Partial });
+            var typedBack = await invoices.FindAsync(a.Id, $"TP {suffix}");
+            Check(typed.PickupType == SupplierInvoicePickupTypes.Partial && typedBack?.PickupType == SupplierInvoicePickupTypes.Partial && (await invoices.GetAllAsync()).First(item => item.Id == typed.Id).PickupType == SupplierInvoicePickupTypes.Partial && invoice.PickupType == "" && PickupTypeMigrationDefaultsToTotal(),
+                "The type of pickup (partial) is kept on the invoice; an invoice taken without it stays empty, and the invoices that existed when version 121 was applied are total");
+            await invoices.SetPickupTypeAsync(typedBack!, SupplierInvoicePickupTypes.Total);
+            var typedChanged = await invoices.FindAsync(a.Id, $"TP {suffix}");
+            var typeEvent = (await audit.GetEventsAsync()).FirstOrDefault(item => item.TimestampUtc >= started && item.Action == AuditActions.SetSupplierInvoicePickupType && item.EntityId == typed.Id.ToString());
+            Check(typedChanged?.PickupType == SupplierInvoicePickupTypes.Total && typeEvent is not null && typeEvent.Details.Contains("Parțială", StringComparison.Ordinal) && typeEvent.Details.Contains("Totală", StringComparison.Ordinal),
+                "Continuing an invoice changes its type of pickup and the journal records \"Stabilire tip preluare factură\" with the old and the new value");
+            await Rejects<SupplierInvoiceOperationException>(() => invoices.SetPickupTypeAsync(typedChanged!, "altceva"), "A type of pickup that is neither total nor partial is refused");
+            await invoices.DeleteAsync(typedChanged!, "Factura de verificare a tipului de preluare, stearsa ca sa nu schimbe numaratorile de mai jos");
 
             // Entries: tied to an invoice, or free.
             var linked = await movements.CreateAsync(product.Id, new StockMovementInput { Kind = StockMovementKind.Entry, Date = today, Quantity = 3, Description = "Ext intrare cu factura", InvoiceId = invoice.Id });

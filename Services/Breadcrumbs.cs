@@ -50,9 +50,6 @@ public static partial class Breadcrumbs
                 return category.Length == 0 ? Chain(new("Produse"), new("Stoc"))
                     : subcategory.Length == 0 ? Chain(new("Produse"), new("Stoc", "/produse"), new(category))
                     : Chain(new("Produse"), new("Stoc", "/produse"), new(category, CatalogUrl(category)), new(subcategory));
-            case "produse" when parts.Length >= 2 && parts[1] == "preluare-efactura": return Chain(new("Produse"), new("Preluare RO-eFactura"));
-            case "produse" when parts.Length >= 2 && parts[1] == "preluare-factura":
-                return parts.Length > 2 ? Chain(new("Produse"), new("Preluare factură", "/produse/preluare-factura"), new("Factură")) : Chain(new("Produse"), new("Preluare factură"));
             case "sectiune": return SectionPages.Find(id) is { } sectionPage ? Chain(new(sectionPage.Title)) : Chain(new("Secțiune"));
             case "iesiri": return Chain(new("Produse"), new("Ieșire multiplă"));
             case "consum": return parts.Length > 1 && parts[1] == "bon" ? Chain(new("Produse"), new("Generează bon de consum")) : Chain(new("Produse"), new("Export consum"));
@@ -77,7 +74,11 @@ public static partial class Breadcrumbs
                 return Chain(new("Administrare"), new("Beneficiari", "/beneficiari"), project, new(parts[2] switch { "observatii" => "Observație", "echipamente" => "Echipamente", "situatie" => "Situație", _ => "Detalii" }));
             case "observatii": return Chain(new("Administrare"), new("Beneficiari", "/beneficiari"), new("Observație"));
             case "furnizori": return parts.Length == 1 ? Chain(new("Administrare"), new("Furnizori")) : Chain(new("Administrare"), new("Furnizori", "/furnizori"), new("Fișa furnizorului"));
-            case "facturi": return Chain(new("Administrare"), new("Facturi"));
+            case "facturi" when parts.Length >= 2 && parts[1] == "preluare-efactura": return Chain(new("Facturi"), new("Preluare din RO-eFactura"));
+            case "facturi" when parts.Length >= 2 && parts[1] == "preluare-manuala": return Chain(new("Facturi"), new("Preluare manuală factură nouă"));
+            case "facturi" when parts.Length >= 2 && parts[1] == "preluare-pdf":
+                return parts.Length > 2 ? Chain(new("Facturi"), new("Preluare din PDF", "/facturi/preluare-pdf"), new("Factură")) : Chain(new("Facturi"), new("Preluare din PDF"));
+            case "facturi": return Chain(new("Facturi"), new("Facturi înregistrate"));
             case "vehicule":
                 return parts.Length == 1 ? Chain(new("Administrare"), new("Vehicule"))
                     : parts.Length == 2 ? Chain(new("Administrare"), new("Vehicule", "/vehicule"), new("Vehicul"))

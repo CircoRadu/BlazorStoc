@@ -3,14 +3,11 @@
 .santa-wrap > .sidebar-bottom { margin-top: 0; }
 @media (max-width: 900px) { .santa-wrap { display: none; } }
 
-/* Zapada: fulgii sunt in spatele paginii, troienele si ghirlandele peste ea (sub ferestrele de dialog); bara laterala ramane deasupra troienelor */
+/* Zapada: fulgii, troienele si ghirlandele sunt in prim plan, peste continut si peste bara laterala, sub ferestrele de dialog (acelea au z-index de la 1000); nu blocheaza clicurile (pointer-events: none) */
 .craciun-flakes, .craciun-drift, .craciun-garland { position: fixed; left: 0; top: 0; pointer-events: none; }
-.craciun-flakes { z-index: -1; }
-/* Dashboard personalizat: zonele sunt casete albe pe toata latimea si ar acoperi fulgii din spatele paginii; aici fulgii trec peste continut (sub troiene), fara sa blocheze clicurile */
-html:has([data-custom-dashboard]) .craciun-flakes { z-index: 2; }
-.craciun-drift { z-index: 3; }
-.craciun-garland { z-index: 4; }
-html[data-decor="craciun"] .sidebar { z-index: 5; }
+.craciun-flakes { z-index: 6; }
+.craciun-drift { z-index: 7; }
+.craciun-garland { z-index: 8; }
 
 /* Mosul, bradul si cadoul urca din spatele marginii de sus a blocului "Gestiune produse" (decupate de .decor-props, ca din spatele unui perete) */
 .decor-props { display: none; position: absolute; left: -18px; right: -18px; bottom: 100%; height: 260px; overflow: hidden; pointer-events: none; }

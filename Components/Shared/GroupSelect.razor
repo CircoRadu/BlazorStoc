@@ -1,0 +1,81 @@
+@using BlazorStoc.Services
+
+@* Picks the group (category + leaf subcategory) of a product from a list that is filtered while the user types ("Camere › Analogice › Bullet"). Only leaves are listed: categories and
+   subcategories with children only lead to them. The structure is created in the "Categorii si subcategorii" page; a leaf made there while this field is open can be chosen at once
+   (the editor does it after the window of the categories closes). *@
+<div class="group-select" id="@Id" data-category="@Category" data-subcategory="@Subcategory">
+    <span id="@($"{Id}-label")" class="field-label">Categorie și subcategorie *</span>
+    <SearchableSelect Id="@($"{Id}-input")" Label="Categorie și subcategorie" Placeholder="Caută sau alege categoria și subcategoria…" EmptyText="Nicio subcategorie găsită."
+                      Options="Options" SelectedId="SelectedIndex" SelectedIdChanged="PickAsync" Disabled="Disabled" />
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "product-group";
+    [Parameter] public IReadOnlyList<string> Categories { get; set; } = [];
+    // Every subcategory of every category (category, name, parent); a category with no node here has its subcategories listed flat, from Flat.
+    [Parameter] public IReadOnlyList<SubcategoryNode> Nodes { get; set; } = [];
+    [Parameter] public IReadOnlyList<ProductGroup> Flat { get; set; } = [];
+    [Parameter] public string Category { get; set; } = "";
+    [Parameter] public string Subcategory { get; set; } = "";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public EventCallback<ProductGroup> Picked { get; set; }
+
+    /// <summary>A leaf of the structure: the group a product can be put in and the text shown for it (the path from the category down).</summary>
+    public sealed record Leaf(ProductGroup Group, string Text);
+
+    private IReadOnlyList<Leaf> leaves = [];
+    private IReadOnlyList<SelectOption> options = [];
+    private IReadOnlyList<SelectOption> Options => options;
+    private int? SelectedIndex
+    {
+        get
+        {
+            for (var index = 0; index < leaves.Count; index++)
+                if (Same(leaves[index].Group.Category, Category) && Same(leaves[index].Group.Subcategory, Subcategory)) return index;
+            return null;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        leaves = Leaves(Categories, Nodes, Flat);
+        options = [.. leaves.Select((leaf, index) => new SelectOption(index, leaf.Text))];
+    }
+
+    private async Task PickAsync(int? index)
+    {
+        // The field is never left without a group: clearing the text keeps the chosen leaf.
+        if (index is not { } position || position < 0 || position >= leaves.Count) return;
+        await Picked.InvokeAsync(leaves[position].Group);
+    }
+
+    private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Every leaf of the structure in the order of the tree (the categories as given, the branches in their order), each with its path ("Category › Branch › Leaf").</summary>
+    public static IReadOnlyList<Leaf> Leaves(IReadOnlyList<string> categories, IReadOnlyList<SubcategoryNode> nodes, IReadOnlyList<ProductGroup> flat)
+    {
+        var result = new List<Leaf>();
+        foreach (var category in categories)
+        {
+            var tree = nodes.Where(node => Same(node.Category, category)).ToList();
+            if (tree.Count == 0)
+            {
+                foreach (var name in flat.Where(group => Same(group.Category, category) && group.Subcategory.Length > 0).Select(group => group.Subcategory)
+                             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+                    result.Add(new Leaf(new ProductGroup(category, name), $"{category} › {name}"));
+                continue;
+            }
+            void Walk(string? parent, string path)
+            {
+                foreach (var node in tree.Where(item => parent is null ? string.IsNullOrEmpty(item.Parent) : Same(item.Parent, parent)))
+                {
+                    var text = path + " › " + node.Name;
+                    if (node.IsLeaf) result.Add(new Leaf(new ProductGroup(category, node.Name), text));
+                    else Walk(node.Name, text);
+                }
+            }
+            Walk(null, category);
+        }
+        return result;
+    }
+}

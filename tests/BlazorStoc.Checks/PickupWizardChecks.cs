@@ -99,15 +99,15 @@ public static class PickupWizardChecks
         check(Cell(1, priceTitle).ClassList.Contains("invalid"), "Pickup wizard: a missing price is red too");
         Cell(1, priceTitle).Change("12,5");
 
-        var link = cut.Find("a[href*='/produse/preluare-factura/factura/']");
+        var link = cut.Find("a[href*='/facturi/preluare-pdf/factura/']");
         var viewerHref = link.GetAttribute("href")!;
         check(link.GetAttribute("target") == "invoice-viewer" && (link.GetAttribute("onclick") ?? "").Contains("window.open") && link.TextContent.Contains("fereastră nouă"),
             "Pickup wizard: step 2 offers the invoice in a window of its own (detachable)");
 
         // A product prepared for row 0, then back to step 1 and forward again: the corrections and the prepared product are still there.
         cut.FindAll("button").First(button => button.TextContent.Contains("Pregătește un produs nou")).Click();
-        cut.WaitForAssertion(() => cut.Find("#product-group-trigger"), TimeSpan.FromSeconds(10));
-        cut.WaitForAssertion(() => { if (cut.Find("#product-group-trigger").GetAttribute("data-subcategory") is null or "") throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => cut.Find("#product-group"), TimeSpan.FromSeconds(10));
+        cut.WaitForAssertion(() => { if (cut.Find("#product-group").GetAttribute("data-subcategory") is null or "") throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         cut.Find("form").Submit();
         cut.WaitForAssertion(() => { if (!cut.Markup.Contains("Produs nou pregătit")) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         check(cut.Markup.Contains("Produs nou pregătit"), "Pickup wizard: a product can be prepared for a row of step 2");
@@ -123,15 +123,22 @@ public static class PickupWizardChecks
         // Step 3 needs the number, the CUI and the date confirmed in step 2; an edited description, then back to step 2 and forward again: nothing is lost.
         SupplierTestServices.ConfirmHeader(cut);
         Click("Pasul următor");
+        // Step 3 (type of pickup): the next step is refused until the user says total or partial.
+        cut.WaitForAssertion(() => cut.Find("#pickup-type-total"), TimeSpan.FromSeconds(10));
+        Click("Pasul următor");
+        check(cut.Find("#pickup-type-total") is not null && cut.FindAll(".invoice-warning").Any(item => item.TextContent.Contains("total sau parțial")), "Pickup wizard: step 3 asks explicitly for total or partial and does not let the user pass without it");
+        SupplierTestServices.PassPickupType(cut);
         cut.WaitForAssertion(() => cut.Find("textarea"), TimeSpan.FromSeconds(10));
         var proposedDescription = cut.Find("textarea").GetAttribute("value") ?? cut.Find("textarea").TextContent;
         check(proposedDescription.Trim().Length > 0 && proposedDescription.StartsWith("Factura ") && proposedDescription.Contains("(preluată din PDF)") || proposedDescription.Trim().Length > 0 && !proposedDescription.Contains("Descriere scrisa"),
             "Pickup wizard: step 3 proposes a description for the entry (the template's, or \"Factura <număr> · <furnizor> (preluată din PDF)\" when it has none), so the entry is not refused for an empty description (\"" + proposedDescription + "\")");
         cut.Find("textarea").Input("Descriere scrisa de utilizator");
         Click("Pasul precedent");
+        Click("Pasul precedent");
         WaitStep2();
         check(cut.Markup.Contains("Produs nou pregătit") && Cell(0, quantityTitle).GetAttribute("value") == "2", "Pickup wizard: going from step 3 back to step 2 keeps the work");
         Click("Pasul următor");
+        SupplierTestServices.PassPickupType(cut);
         cut.WaitForAssertion(() => cut.Find("textarea"), TimeSpan.FromSeconds(10));
         check(cut.FindAll("textarea").Any(area => area.GetAttribute("value") == "Descriere scrisa de utilizator") && cut.Markup.Contains(preparedName),
             "Pickup wizard: the edited description of step 3 survives going back to step 2 and forward again");

@@ -26,6 +26,7 @@ public static class SectionPages
     public static readonly IReadOnlyList<SectionPage> All =
     [
         new("produse", "Produse", FromCatalog("Produse")),
+        new("facturi", "Facturi", FromCatalog("Facturi")),
         new("inventar", "Inventar", FromCatalog("Inventar")),
         new("pontaj", "Pontaj",
         [

@@ -98,3 +98,20 @@ Pasi:
 | 2 | Scrie ceva si apasa "Inchide" | Intrebarea "Parasesti editarea?" | |
 | 3 | Salveaza | furnizor apare in lista | |
 | 4 | Creion pe un rand existent | Editarea se deschide in pagina (nu in popup) | |
+
+## Modificari de testat - flux nou de preluare factura (12.12.2026)
+
+**Ce s-a adaugat:** meniul Facturi (sub Produse) cu Preluare din PDF, Preluare manuala factura noua, Preluare din RO-eFactura (in test) si Facturi inregistrate (mutat din Administrare); pagina de preluare manuala; alegerea Total/Partial la preluare; campul Categorie si subcategorie ca lista cu filtrare la tastare.
+**Ce face acum:** pe un produs raman doar originile Intrare libera, Factura existenta, Retur; o factura noua se preia din meniul Facturi.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Deschide un produs, Intrare noua | Doar 3 taburi de origine; fara "Factura noua" si fara "Preia din PDF" | |
+| 2 | Meniu Facturi | 4 intrari; Facturi inregistrate nu mai e in Administrare | |
+| 3 | Preluare manuala: alege furnizor, numar, data, moneda; adauga un rand cu produs, cantitate, pret | Descrierea intrarii se completeaza singura (pret, moneda, descriere comuna) | |
+| 4 | Sterge un rand completat | Popup de avertizare; Continua il elimina, Anuleaza il pastreaza | |
+| 5 | Preia factura | Popup Total/Partial obligatoriu; apoi intrarile apar in stoc, pagina se goleste | |
+| 6 | Facturi inregistrate | Coloana "Tip preluare" (facturile vechi: Totala) | |
+| 7 | Preluare din PDF | 4 pasi; pasul 3 cere Total/Partial | |
+| 8 | Produs nou: scrie in campul Categorie si subcategorie | Lista se filtreaza la tastare | |
+| 9 | Produs nou: Adauga categorie / subcategorie, creeaza o frunza, inchide fereastra | Frunza noua este selectata pentru produs | |

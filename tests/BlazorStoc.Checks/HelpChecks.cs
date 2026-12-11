@@ -219,6 +219,8 @@ public static class HelpChecks
         "categorii-parametri", "schimbare-parola",
         // Wizard "Generează bon de consum" (20.11.2026, PROP-0045): the pictures are made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "bon-consum",
+        // Page "Preluare manuala factura noua" (12.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
+        "preluare-manuala",
         // Page "Preluare facturi din e-Factura" (10.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "preluare-efactura",
         // Window "Ore lucrate" of the monthly timesheet (04.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.

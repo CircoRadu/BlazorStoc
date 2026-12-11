@@ -1,0 +1,29 @@
+# Preluarea manuală a unei facturi noi
+Ruta: /facturi/preluare-manuala
+Cautare: preluare manuala factura noua furnizor numar data moneda produse total partial intrari stoc
+
+Pagina în care o factură nouă se introduce de mână și se preia într-o singură operație: factura se înregistrează o singură dată, iar fiecare rând devine o intrare în stoc legată de ea.
+
+## Elemente
+### Factura
+- Furnizor * | listă | Furnizorul facturii; îl cauți după nume sau CUI. „Adaugă furnizor” deschide o fereastră pentru un furnizor care nu există încă.
+- Număr factură * | câmp | Numărul de pe factură.
+- Data emiterii * | câmp | Data de pe factură, aleasă din calendar; nu poate fi în viitor.
+- Moneda * | listă | Lei (implicit), EURO sau USD; intră doar în textul descrierii intrărilor, nu se păstrează separat.
+- Descriere comună | câmp | Precompletată cu „Factura nr. …, emisă în …, furnizor”; o poți edita.
+### Produsele facturii
+- Cod produs * | listă | Produsul căutat după cod sau denumire; iconița „+” adaugă un produs nou într-o fereastră și îl alege pe rând.
+- Cantitate * | câmp | Numărul de bucăți de pe factură.
+- Preț * | câmp | Prețul; intră doar în descrierea intrării.
+- Descriere intrare | câmp | Precompletată cu „preț monedă, descrierea comună”; o poți schimba.
+- Iconița coș | buton | Șterge rândul. Dacă rândul are date, o fereastră te avertizează: „Continuă ștergerea” elimină rândul, „Anulează” îl păstrează.
+### Butoane
+- Adaugă rând nou | buton | Adaugă un rând gol în tabel.
+- Preia factura | buton | Deschide fereastra în care alegi dacă factura s-a preluat total sau parțial și o preia.
+
+## Flux: Cum preiau o factură de mână
+1. Alege furnizorul (sau adaugă-l), scrie numărul și alege data emiterii.
+2. Completează câte un rând pentru fiecare produs: cod, cantitate, preț.
+3. Apasă „Preia factura”.
+4. Alege „Total” sau „Parțial” și confirmă cu „Preia factura”; „Anulează” te întoarce în pagină.
+Nota: tipul preluării se păstrează pe factură. Pagina se golește numai după o preluare terminată sau când o părăsești.

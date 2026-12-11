@@ -450,6 +450,7 @@ public static class SupplierChecks
         SupplierTestServices.ConfirmHeader(cut);
         cut.WaitForAssertion(() => { if (cut.FindAll("button").Any(button => button.TextContent.Contains("Pasul următor") && button.HasAttribute("aria-disabled"))) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         cut.FindAll("button").First(button => button.TextContent.Contains("Pasul următor")).Click();
+        SupplierTestServices.PassPickupType(cut);
         cut.WaitForAssertion(() => cut.Find(".pickup-entry"), TimeSpan.FromSeconds(10));
         await Task.CompletedTask;
         return cut;
@@ -477,8 +478,8 @@ public static class SupplierChecks
         if (cut.FindAll("button").FirstOrDefault(button => button.TextContent.Contains("Pregătește un produs nou")) is { } prepare)
         {
             prepare.Click();
-            cut.WaitForAssertion(() => cut.Find("#product-group-trigger"), TimeSpan.FromSeconds(10));
-            cut.WaitForAssertion(() => { if (cut.Find("#product-group-trigger").GetAttribute("data-subcategory") is null or "") throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+            cut.WaitForAssertion(() => cut.Find("#product-group"), TimeSpan.FromSeconds(10));
+            cut.WaitForAssertion(() => { if (cut.Find("#product-group").GetAttribute("data-subcategory") is null or "") throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
             cut.Find("form").Submit();
             cut.WaitForAssertion(() => { if (!cut.Markup.Contains("Produs nou pregătit")) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         }
@@ -510,8 +511,80 @@ public static class SupplierChecks
         return context;
     }
 
+    // Preluare manuala factura noua (Facturi): header, rows with the description built from price and currency, the removal of a row, the choice total/partial and the entries.
+    public static async Task ManualPickupAsync(Action<bool, string> check)
+    {
+        var access = new TestAccessControl(true, "manual.admin");
+        var products = new DemoProductRepository(access);
+        var movements = new FakeInventoryPickupMovementRepository(new Dictionary<int, int>());
+        var suppliers = new MemorySupplierRepository();
+        suppliers.Items.Add(Existing(1, "Furnizor Test SRL", "12345678", SupplierSources.Anaf));
+        var invoices = new MemorySupplierInvoiceRepository(suppliers);
+        var catalog = await products.GetProductsAsync();
+        using var context = PickupContext(access, new InvoiceAnalysisStore(TimeProvider.System), products, movements, suppliers, invoices);
+        var modules = new BlazorStoc.Modules.ModuleRegistry();
+        modules.Add(new BlazorStoc.Modules.Suppliers.SuppliersModule(), new ServiceCollection(), new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        context.Services.AddSingleton(modules);
+        var cut = context.Render<InvoiceManualPickup>();
+        cut.WaitForAssertion(() => cut.Find("#manual-number"), TimeSpan.FromSeconds(10));
+        AngleSharp.Dom.IElement Option(string label) => cut.Find($"ul[aria-label='{label}'] li[role=option]");
+        check(cut.Find("#manual-currency").GetAttribute("value") == "Lei" && cut.FindAll("#manual-currency option").Select(option => option.TextContent).SequenceEqual(["Lei", "EURO", "USD"]) && cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1,
+            "Manual pickup: the currency is Lei by default (Lei, EURO, USD) and the table starts with one row");
+
+        cut.Find("#manual-supplier").Click();
+        Option("Furnizor").MouseDown();
+        cut.Find("#manual-number").Input("FT 77");
+        cut.Find("input.pick-date-native").Change("2026-10-05");
+        check((cut.Find("#manual-common-description").GetAttribute("value") ?? cut.Find("#manual-common-description").TextContent).Trim() == "Factura nr. FT 77, emisă în 05.10.2026, Furnizor Test SRL",
+            "Manual pickup: the common description is built from the number, the date and the supplier ");
+
+        cut.Find("#manual-price-1").Input("12,5");
+        check(cut.Find("#manual-description-1").GetAttribute("value") == "12,5 Lei, Factura nr. FT 77, emisă în 05.10.2026, Furnizor Test SRL", "Manual pickup: the description of a row is \"price currency, common description\"");
+        cut.Find("#manual-currency").Change("EURO");
+        check(cut.Find("#manual-description-1").GetAttribute("value")!.StartsWith("12,5 EURO, "), "Manual pickup: changing the currency changes the description that was not edited");
+
+        // A row with nothing typed is removed without any window; a row with data first shows a warning: "Continuă ștergerea" removes it, "Anulează" keeps it.
+        cut.Find("#manual-add-row").Click();
+        cut.FindAll("button.row-icon.delete")[1].Click();
+        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: an empty row is removed without a window");
+        cut.Find("#manual-add-row").Click();
+        cut.Find("#manual-quantity-3").Change("4");
+        cut.FindAll("button.row-icon.delete")[1].Click();
+        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 2 && cut.FindAll("#manual-removed-title").Count == 1, "Manual pickup: a row that holds data is not removed before the warning window is answered");
+        cut.Find("#manual-removed-cancel").Click();
+        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 2 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Anulează keeps the row and returns to the page");
+        cut.FindAll("button.row-icon.delete")[1].Click();
+        cut.Find("#manual-removed-continue").Click();
+        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Continuă ștergerea removes the row, without typing any word");
+
+        // Incomplete rows are refused before any window; a complete one opens the choice total/partial, which is required.
+        cut.Find("#manual-pickup").Click();
+        check(cut.FindAll("#manual-pickup-title").Count == 0 && cut.Markup.Contains("Alege produsul."), "Manual pickup: a row without a product is refused before the window opens");
+        cut.Find("#manual-product-1").Click();
+        cut.Find("ul[aria-label='Cod produs, rândul 1'] li[role=option]").MouseDown();
+        cut.Find("#manual-quantity-1").Change("3");
+        cut.Find("#manual-pickup").Click();
+        check(cut.FindAll("#manual-pickup-title").Count == 1, "Manual pickup: a complete invoice opens the window with the choice total/partial");
+        cut.Find("#manual-pickup-confirm").Click();
+        check(cut.Markup.Contains("Alege dacă factura s-a preluat total sau parțial.") && invoices.Items.Count == 0 && movements.Created.Count == 0, "Manual pickup: without the choice nothing is recorded");
+        cut.Find("#manual-pickup-cancel").Click();
+        check(cut.FindAll("#manual-pickup-title").Count == 0 && cut.Find("#manual-number").GetAttribute("value") == "FT 77", "Manual pickup: Anulează returns to the page with the data kept");
+
+        cut.Find("#manual-pickup").Click();
+        cut.Find("#manual-type-partial").Change(true);
+        cut.Find("#manual-pickup-confirm").Click();
+        cut.WaitForAssertion(() => { if (!cut.Markup.Contains("a fost preluată parțial")) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        var recorded = invoices.Items.Single();
+        check(recorded.Number == "FT 77" && recorded.Source == SupplierInvoiceSources.Manual && recorded.PickupType == SupplierInvoicePickupTypes.Partial
+              && movements.Created.Count == 1 && movements.Created[0].Input.InvoiceId == recorded.Id && movements.Created[0].Input.Quantity == 3 && movements.Created[0].Input.Description.StartsWith("12,5 EURO, Factura nr. FT 77"),
+            "Manual pickup: the invoice is recorded once with the declared type (partial), and the row becomes an entry tied to it with the generated description");
+        check(cut.Find("#manual-number").GetAttribute("value") == "" && cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.Find("#manual-currency").GetAttribute("value") == "Lei",
+            "Manual pickup: the page starts again after a finished pickup");
+    }
+
     public static async Task PickupAsync(Action<bool, string> check)
     {
+        await ManualPickupAsync(check);
         var access = new TestAccessControl(true, "pickup.admin");
         var store = new InvoiceAnalysisStore(TimeProvider.System);
         var products = new DemoProductRepository(access);
@@ -569,6 +642,7 @@ public static class SupplierChecks
             Switches()[2].Change(true);
 
             cut.FindAll("button").First(button => button.TextContent.Contains("Pasul următor")).Click();
+            SupplierTestServices.PassPickupType(cut);
             cut.WaitForAssertion(() => cut.Find(".pickup-entry"), TimeSpan.FromSeconds(10));
             check(cut.Markup.Contains("verificate la pasul 2") && cut.Markup.Contains("Furnizor Test SRL") && cut.Markup.Contains("FT 1") && cut.FindAll("#pickup-invoice-number").Count == 0,
                 "Pickup (step 3): shows the invoice and the supplier checked in step 2 (they are not edited here)");
@@ -599,6 +673,7 @@ public static class SupplierChecks
             check(cut.Markup.Contains("Produs preluat · ") && cut.FindAll(".pickup-invoice-head input[role=switch][aria-checked=true]").Count == 1, "Pickup: an invoice taken before is recognized in step 2 and what was taken is listed; the number put in place is to be confirmed again");
             SupplierTestServices.ConfirmHeader(cut);
             cut.FindAll("button").First(button => button.TextContent.Contains("Pasul următor")).Click();
+            SupplierTestServices.PassPickupType(cut);
             cut.WaitForAssertion(() => cut.Find(".pickup-entry"), TimeSpan.FromSeconds(10));
             check(cut.Markup.Contains("s-au preluat deja") && cut.FindAll("button").First(button => button.TextContent.Contains("Finalizează preluarea")).HasAttribute("aria-disabled"),
                 "Pickup: the products already taken from the invoice are marked and, all skipped, there is nothing to finalize");
@@ -650,6 +725,14 @@ public static class SupplierChecks
 
 internal static class SupplierTestServices
 {
+    // Step 3 of the pickup: chooses "Total" and goes on to the confirmation (step 4).
+    public static void PassPickupType(IRenderedComponent<InvoicePickup> cut)
+    {
+        cut.WaitForAssertion(() => cut.Find("#pickup-type-total"), TimeSpan.FromSeconds(10));
+        cut.Find("#pickup-type-total").Change(true);
+        cut.FindAll("button").First(button => button.TextContent.Contains("Pasul următor")).Click();
+    }
+
     // Confirms, one by one, the number, the CUI and the date of the invoice in step 2 of the pickup.
     public static void ConfirmHeader(IRenderedComponent<InvoicePickup> cut)
     {
@@ -744,6 +827,13 @@ internal sealed class MemorySupplierInvoiceRepository(MemorySupplierRepository s
         return Task.FromResult(updated);
     }
 
+    public Task SetPickupTypeAsync(SupplierInvoice invoice, string pickupType, CancellationToken cancellationToken = default)
+    {
+        var index = Items.FindIndex(item => item.Id == invoice.Id);
+        if (index >= 0) Items[index] = Items[index] with { PickupType = pickupType };
+        return Task.CompletedTask;
+    }
+
     public Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default)
     {
         var index = Items.FindIndex(item => item.Id == invoice.Id);
@@ -770,7 +860,7 @@ internal sealed class MemorySupplierInvoiceRepository(MemorySupplierRepository s
         var supplier = suppliers.Items.FirstOrDefault(item => item.Id == value.SupplierId) ?? throw new SupplierInvoiceOperationException(SupplierInvoiceRules.SupplierMissingMessage);
         if (Items.FirstOrDefault(item => item.SupplierId == supplier.Id && SupplierInvoiceRules.NumberKey(item.Number) == SupplierInvoiceRules.NumberKey(value.Number)) is { } existing)
             throw new SupplierInvoiceOperationException(SupplierInvoiceRules.DuplicateMessage(supplier.Name, value.Number, existing.Date));
-        var created = new SupplierInvoice(Items.Count + 1, supplier.Id, supplier.Name, value.Number, value.Date!.Value, "test", DateTime.UtcNow);
+        var created = new SupplierInvoice(Items.Count + 1, supplier.Id, supplier.Name, value.Number, value.Date!.Value, "test", DateTime.UtcNow, 0, value.Source, value.EFacturaId, value.PickupType);
         Items.Add(created);
         return Task.FromResult(created);
     }

@@ -173,7 +173,7 @@ public static class InvoiceModuleChecks
         var dashboard = File.ReadAllText(Path.Combine(root, "Components", "Pages", "Dashboard.razor"));
         check(dashboard.Contains("<ModuleTile ModuleId=\"preluare-factura\" Policy=\"perm:preluare-factura.view\""), "Invoices: the tile of the main page belongs to the module (grey while it is out)");
         var picker = File.ReadAllText(Path.Combine(root, "Components", "Shared", "EntryOriginPicker.razor"));
-        check(Regex.IsMatch(picker, @"@if \(Modules\.IsAvailable\(BlazorStoc\.Modules\.Invoices\.InvoicesModule\.ModuleId\)\) \{ <button type=""button"" class=""refresh act-confirm origin-pdf"""), "Invoices: the \"Preia din PDF\" link of the entry form is shown only while the module works");
+        check(!picker.Contains("origin-pdf") && !picker.Contains("Origin.New"), "Invoices: the entry form of a product has no PDF button and no new-invoice tab (new invoices are taken in the Facturi flows)");
         var suppliers = File.ReadAllText(Path.Combine(root, "Modules", "Suppliers", "MariaSupplierRepository.cs"));
         check(suppliers.Contains("BlazorStoc.Modules.ModuleUnavailableException"), "Invoices: renaming a supplier does not fail because the invoice module is out (the register ignores a module that is out)");
     }

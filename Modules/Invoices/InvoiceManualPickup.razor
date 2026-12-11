@@ -1,0 +1,148 @@
+@page "/facturi/preluare-manuala"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:preluare-factura.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Invoices.InvoicesModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using System.Globalization
+@using BlazorStoc.Services
+@inject IAccessControl Access
+@inject ISupplierRepository Suppliers
+@inject IProductRepository ProductsRepository
+@inject IStockMovementRepository Movements
+@inject ISupplierInvoiceRepository SupplierInvoices
+@inject ILogger<InvoiceManualPickup> Logger
+@implements IDisposable
+<PageBoundary>
+
+<PageTitle>Preluare manuală factură nouă · BlazorStoc</PageTitle>
+<UnsavedChangesHost />
+<UnsavedChangesTracker @ref="tracker" Adding="true" Subject="factură nouă (preluare manuală)" Snapshot="CurrentSnapshot" Discard="ResetAsync" />
+<div class="page-heading">
+    <div><p class="eyebrow">FACTURI</p><h1>Preluare manuală factură nouă</h1>
+        <p class="muted">Introdu factura furnizorului și produsele ei, apoi apasă „Preia factura”: factura se înregistrează o singură dată și fiecare rând devine o intrare în stoc legată de ea.</p></div>
+    <span class="heading-actions"><HelpButton Topic="preluare-manuala" About="Preluarea manuală a unei facturi" /></span>
+</div>
+
+@if (!SuppliersUp) { <div class="error-banner" role="alert">Registrul de furnizori și facturile de furnizor sunt indisponibile momentan, deci o factură nu poate fi preluată acum. Reîncearcă peste câteva momente.</div> }
+@if (loadError is not null) { <div class="error-banner" role="alert">@loadError</div> }
+@if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+@if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
+
+@if (loading)
+{
+    <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă furnizorii și produsele</h3></div>
+}
+else if (loadError is null)
+{
+    <section class="catalog manual-pickup" aria-label="Factura">
+        <div class="catalog-heading"><h2>Factura</h2></div>
+        <div class="catalog-body">
+            <fieldset disabled="@busy">
+                <div class="editor-grid manual-header">
+                    <div>
+                        <span class="field-label">Furnizor *</span>
+                        <div class="manual-supplier-row">
+                            <SearchableSelect Id="manual-supplier" Label="Furnizor" Placeholder="Caută sau alege furnizorul…" EmptyText="Niciun furnizor găsit."
+                                              Options="supplierOptions" SelectedId="supplierId" SelectedIdChanged="SupplierChanged" Disabled="busy" />
+                            <button type="button" class="refresh act-confirm" id="manual-add-supplier" @onclick="OpenAddSupplier">Adaugă furnizor</button>
+                        </div>
+                    </div>
+                    <label for="manual-number">Număr factură *
+                        <input id="manual-number" maxlength="@SupplierInvoiceRules.MaxNumberLength" autocomplete="off" @bind="invoiceNumber" @bind:event="oninput" /></label>
+                    <label for="manual-currency">Moneda *
+                        <select id="manual-currency" @bind="currency">
+                            @foreach (var option in Currencies) { <option value="@option">@option</option> }
+                        </select></label>
+                    <label>Data emiterii *
+                        <PickOnlyDate Id="manual-date" @bind-Value="invoiceDate" Min="@StockMovementRules.StorageDate(StockMovementRules.EarliestDate)" Max="@StockMovementRules.StorageDate(StockMovementRules.Today)" /></label>
+                    <label class="full-width" for="manual-common-description">Descriere comună
+                        <InputTextArea id="manual-common-description" rows="2" maxlength="@StockMovementRules.MaxDescriptionLength" Value="@CommonText" ValueChanged="CommonEdited" ValueExpression="() => commonText" /></label>
+                </div>
+            </fieldset>
+        </div>
+    </section>
+
+    <section class="catalog manual-pickup" aria-label="Produsele facturii">
+        <div class="catalog-heading"><h2>Produsele facturii <span class="count-badge">@rows.Count</span></h2></div>
+        <div class="table-scroll">
+            <table class="manual-rows">
+                <thead><tr><th class="manual-del-col"><span class="sr-only">Operații</span></th><th class="manual-nr-col">NR. CRT.</th><th>COD PRODUS *</th><th class="number">CANTITATE *</th><th class="number">PREȚ *</th><th>DESCRIERE INTRARE</th></tr></thead>
+                <tbody>
+                    @for (var index = 0; index < rows.Count; index++)
+                    {
+                        var row = rows[index];
+                        var number = index + 1;
+                        <tr @key="row.Id" class="@(row.Error is not null ? "row-error" : row.Done ? "row-done" : null)">
+                            <td class="manual-del-col"><div class="manual-cell-h"><button type="button" class="row-icon delete" aria-label="@($"Șterge rândul {number}")" title="Șterge rândul" disabled="@(busy || row.Done)" @onclick="() => RemoveRow(row)"></button></div></td>
+                            <td class="manual-nr-col"><div class="manual-cell-h">@number</div></td>
+                            <td>
+                                <div class="manual-product-cell">
+                                    <SearchableSelect Id="@($"manual-product-{row.Id}")" Label="@($"Cod produs, rândul {number}")" Placeholder="Caută după cod sau denumire…" EmptyText="Niciun produs găsit."
+                                                      Options="productOptions" SelectedId="row.ProductId" SelectedIdChanged="@((int? id) => row.ProductId = id)" Disabled="@(busy || row.Done)" />
+                                    <button type="button" class="row-icon add" aria-label="@($"Adaugă produs nou pentru rândul {number}")" title="Adaugă produs nou" disabled="@(busy || row.Done)" @onclick="() => OpenAddProduct(row)"></button>
+                                </div>
+                                @if (row.Error is not null) { <small class="validation-message" role="alert">@row.Error</small> }
+                                else if (row.Done) { <small class="muted">Intrare înregistrată.</small> }
+                            </td>
+                            <td class="number"><InputNumber TValue="int?" id="@($"manual-quantity-{row.Id}")" aria-label="@($"Cantitate, rândul {number}")" min="1" max="@StockMovementRules.MaxQuantity" @bind-Value="row.Quantity" disabled="@(busy || row.Done)" /></td>
+                            <td class="number"><input id="@($"manual-price-{row.Id}")" aria-label="@($"Preț, rândul {number}")" inputmode="decimal" maxlength="14" autocomplete="off" value="@row.Price" @oninput="e => row.Price = e.Value?.ToString() ?? string.Empty" disabled="@(busy || row.Done)" /></td>
+                            <td><input id="@($"manual-description-{row.Id}")" aria-label="@($"Descriere intrare, rândul {number}")" maxlength="@StockMovementRules.MaxDescriptionLength" autocomplete="off" value="@DescriptionOf(row)" @oninput="e => EditDescription(row, e.Value?.ToString() ?? string.Empty)" disabled="@(busy || row.Done)" /></td>
+                        </tr>
+                    }
+                    <tr class="manual-add-row"><td colspan="6"><button type="button" class="row-icon add" id="manual-add-row" aria-label="Adaugă rând nou" title="Adaugă rând nou" disabled="@busy" @onclick="AddRow"></button></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="catalog-body">
+            <div class="editor-actions">
+                <button type="button" class="primary" id="manual-pickup" disabled="@(busy || !SuppliersUp)" @onclick="OpenPickupDialogAsync">Preia factura</button>
+            </div>
+        </div>
+    </section>
+}
+
+@if (choosing)
+{
+    <AppDialog PanelClass="template-popup" Title="Preia factura" TitleId="manual-pickup-title" HelpTopic="preluare-manuala" HelpAbout="Alegerea tipului de preluare" OnClose="CancelPickup">
+        <p>Factura <strong>@invoiceNumber</strong> din <strong>@(invoiceDate is { } issued ? StockMovementRules.DisplayDate(issued) : "—")</strong>, furnizor <strong>@SupplierName</strong>: @ValidRows.Count @(ValidRows.Count == 1 ? "rând devine intrare în stoc" : "rânduri devin intrări în stoc").</p>
+        @if (existingInvoice is not null) { <p class="invoice-warning" role="status">⚠ Factura există deja (@existingInvoice.MovementCount @(existingInvoice.MovementCount == 1 ? "intrare preluată" : "intrări preluate")): preluarea continuă pe ea. Un produs deja preluat de pe factură cere confirmare.</p> }
+        <fieldset class="destination-group" disabled="@busy">
+            <legend>Factura s-a preluat *</legend>
+            <div class="destination-options">
+                <label><input type="radio" name="manual-pickup-type" id="manual-type-total" checked="@(pickupType == SupplierInvoicePickupTypes.Total)" @onchange="() => pickupType = SupplierInvoicePickupTypes.Total" /> Total</label>
+                <label><input type="radio" name="manual-pickup-type" id="manual-type-partial" checked="@(pickupType == SupplierInvoicePickupTypes.Partial)" @onchange="() => pickupType = SupplierInvoicePickupTypes.Partial" /> Parțial</label>
+            </div>
+        </fieldset>
+        @if (pickupTypeError is not null) { <div class="validation-message" role="alert">@pickupTypeError</div> }
+        <div class="editor-actions">
+            <button type="button" class="primary" id="manual-pickup-confirm" disabled="@busy" @onclick="ConfirmPickupAsync">@(busy ? "Se preia…" : "Preia factura")</button>
+            <button type="button" class="refresh act-close" id="manual-pickup-cancel" disabled="@busy" @onclick="CancelPickup">Anulează</button>
+        </div>
+    </AppDialog>
+}
+
+@if (removingRow is not null)
+{
+    <AppDialog PanelClass="template-popup" Title="Ștergerea rândului" TitleId="manual-removed-title" OnClose="CancelRemove">
+        <p>Rândul @(rows.IndexOf(removingRow) + 1) are date introduse (@RemovedSummary). Dacă alegi să continui, rândul se elimină.</p>
+        <div class="editor-actions">
+            <button type="button" class="danger" id="manual-removed-continue" @onclick="ConfirmRemove">Continuă ștergerea</button>
+            <button type="button" class="refresh act-close" id="manual-removed-cancel" @onclick="CancelRemove">Anulează</button>
+        </div>
+    </AppDialog>
+}
+
+@if (addingSupplier)
+{
+    <AppDialog PanelClass="invoice-modal wide" Label="Adaugă furnizor">
+        <SupplierEditor @key="addSupplierKey" Saved="SupplierAddedAsync" Closed="CloseAddSupplier" />
+    </AppDialog>
+}
+
+@if (addingProductFor is not null)
+{
+    <AppDialog PanelClass="invoice-modal wide" Label="Adaugă produs">
+        <ProductEditor @key="addProductKey" Groups="groups" Saved="ProductAddedAsync" Closed="CloseAddProduct" />
+    </AppDialog>
+}
+</PageBoundary>

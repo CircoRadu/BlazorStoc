@@ -1,8 +1,8 @@
 # Factura preluată (fereastră separată)
-Ruta: /produse/preluare-factura/factura/{sessionId:guid}
+Ruta: /facturi/preluare-pdf/factura/{sessionId:guid}
 Cautare: factura fereastra noua comparare valori zoom marime pagini
-Captura: pagina | /produse/preluare-factura | upload factura-demo.pdf; wait 9000; click Pasul următor; wait 3000; popup Afișează factura într-o fereastră nouă; wait 3000 | Factura în fereastra separată
-Captura: expirata | /produse/preluare-factura/factura/6f1c2b44-9a7e-4d1b-8c53-2e0a5b7d9f11 | wait 2500 | Fereastra când factura a expirat
+Captura: pagina | /facturi/preluare-pdf | upload factura-demo.pdf; wait 9000; click Pasul următor; wait 3000; popup Afișează factura într-o fereastră nouă; wait 3000 | Factura în fereastra separată
+Captura: expirata | /facturi/preluare-pdf/factura/6f1c2b44-9a7e-4d1b-8c53-2e0a5b7d9f11 | wait 2500 | Fereastra când factura a expirat
 
 Fereastra arată factura pe care o preiei, într-o fereastră separată de browser, ca s-o poți așeza lângă tabelul de la pasul 2 din „Preluare factură” și să compari valorile cu imaginea ei.
 

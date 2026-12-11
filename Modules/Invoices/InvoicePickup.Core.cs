@@ -18,7 +18,7 @@ public partial class InvoicePickup
         showBlockers = false;
         step++;
         if (step == 2) { await BuildPickAsync(); await LoadSuppliersAsync(); }
-        else if (step == 3) PrepareSummary();
+        else if (step == 4) PrepareSummary();
     }
 
     private void PreviousStep() { if (step > 1) { step--; showBlockers = false; } }

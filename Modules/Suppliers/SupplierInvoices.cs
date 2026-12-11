@@ -6,7 +6,7 @@ namespace BlazorStoc.Services;
 // the supplier, the number and the date of issue. The same number of the same supplier is recorded once. An entry in stock is tied to an
 // invoice or is free (no invoice): StockMovement.InvoiceId is null for free entries.
 public sealed record SupplierInvoice(int Id, int SupplierId, string SupplierName, string Number, DateOnly Date, string CreatedBy, DateTime CreatedUtc,
-    int MovementCount = 0, string Source = "", string EFacturaId = "")
+    int MovementCount = 0, string Source = "", string EFacturaId = "", string PickupType = "")
 {
     public string Label => $"{Number} din {StockMovementRules.DisplayDate(Date)}";
 }
@@ -19,8 +19,18 @@ public static class SupplierInvoiceSources
     public static string Name(string? source) => source switch { Manual => "Preluată manual", Ocr => "Preluată prin OCR (PDF)", EFactura => "Preluată din e-Factura (XML)", _ => "Preluată anterior modificării bazei de date (sursa nu a fost păstrată)" };
 }
 
+/// <summary>How much of the invoice the user declared taken when the pickup was finished: total or partial (empty for the invoices taken before this was kept).</summary>
+public static class SupplierInvoicePickupTypes
+{
+    public const string Total = "total", Partial = "partial";
+    public static string Normalize(string? type) => type is Total or Partial ? type : "";
+    public static string Name(string? type) => type switch { Partial => "Parțială", _ => "Totală" };
+}
+
 public sealed class SupplierInvoiceInput
 {
+    /// <summary>total or partial (see SupplierInvoicePickupTypes); empty when the flow does not say.</summary>
+    public string PickupType { get; set; } = "";
     public string Source { get; set; } = "";
     /// <summary>The e-Factura message the invoice is taken from (digits), empty otherwise.</summary>
     public string EFacturaId { get; set; } = "";
@@ -48,6 +58,8 @@ public interface ISupplierInvoiceRepository
     // Administrator only. Changes the number, the date and/or the supplier of the invoice (each kind is its own event in the journal);
     // throws when the invoice was changed or deleted meanwhile, or when the supplier already has that number.
     Task<SupplierInvoice> UpdateAsync(SupplierInvoice original, SupplierInvoiceInput input, string reason, CancellationToken cancellationToken = default);
+    // Records how much of the invoice was taken (total or partial) when a pickup continues an invoice that already exists; journaled as its own action. Nothing happens when the type is the same.
+    Task SetPickupTypeAsync(SupplierInvoice invoice, string pickupType, CancellationToken cancellationToken = default) => Task.CompletedTask;
     // Ties the invoice to an e-Factura message (the user confirmed it is the same invoice, or a part of it is taken from it); journaled as its own action.
     Task LinkEFacturaAsync(SupplierInvoice invoice, string messageId, string how, CancellationToken cancellationToken = default);
     // Administrator only. An invoice with entries in stock cannot be deleted.
@@ -155,7 +167,7 @@ public static class SupplierInvoiceRules
         if (input.Date is not { } date || date < StockMovementRules.EarliestDate) errors.Add(DateRequiredMessage);
         else if (date > (today ?? StockMovementRules.Today)) errors.Add("Data emiterii facturii nu poate fi în viitor.");
         if (errors.Count > 0) throw new SupplierInvoiceOperationException(string.Join(" ", errors));
-        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date, Source = SupplierInvoiceSources.Normalize(input.Source), EFacturaId = input.EFacturaId.All(char.IsAsciiDigit) && input.EFacturaId.Length <= 24 ? input.EFacturaId : "" };
+        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date, Source = SupplierInvoiceSources.Normalize(input.Source), EFacturaId = input.EFacturaId.All(char.IsAsciiDigit) && input.EFacturaId.Length <= 24 ? input.EFacturaId : "", PickupType = SupplierInvoicePickupTypes.Normalize(input.PickupType) };
     }
 
     public const string StaleMessage = "Factura a fost modificată sau ștearsă între timp. Actualizează lista și reia operația.";
@@ -175,7 +187,7 @@ public static class SupplierInvoiceRules
     public static string Target(string supplierName, string number) => $"Factura {number} · {supplierName}";
 
     public static string Identification(SupplierInvoice invoice) => AuditDetails.Identification(
-        ("Furnizor", invoice.SupplierName), ("Număr factură", invoice.Number), ("Data emiterii", StockMovementRules.DisplayDate(invoice.Date)));
+        ("Furnizor", invoice.SupplierName), ("Număr factură", invoice.Number), ("Data emiterii", StockMovementRules.DisplayDate(invoice.Date)), ("Tip preluare", SupplierInvoicePickupTypes.Name(invoice.PickupType)));
 
     public static string StorageDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
