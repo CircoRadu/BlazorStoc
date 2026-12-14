@@ -73,6 +73,7 @@ public static class ModuleChecks
         await InventoryModuleChecks.RunAsync(check);
         await AnafModuleChecks.RunAsync(check);
         DiskUsageChecks.Run(check);
+        EFacturaRetentionChecks.Run(check);
         await InvoiceModuleChecks.RunAsync(check);
         await NotificationModuleChecks.RunAsync(check);
         await SupplierModuleChecks.RunAsync(check);

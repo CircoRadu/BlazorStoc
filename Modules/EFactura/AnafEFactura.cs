@@ -193,6 +193,12 @@ public interface IAnafEFacturaService
     Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default);
     /// <summary>The list again, with the names and totals read from the ZIPs on the disk (after a pickup).</summary>
     Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default);
+    /// <summary>The retention of the downloaded invoices in days (90-365); 0 while an administrator has not set it, when nothing is removed.</summary>
+    Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default);
+    /// <summary>How many downloaded invoices (and bytes) a retention of <paramref name="days"/> would remove now. Administrators only.</summary>
+    Task<EFacturaRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default);
+    /// <summary>Saves the retention and removes the invoices downloaded earlier than that many days ago (irreversible: ANAF does not list them any more). Administrators only.</summary>
+    Task<EFacturaRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default);
 }
 
 public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings company, IConfiguration configuration, IHttpClientFactory httpClientFactory, IAccessControl access, ILogger<AnafEFacturaService> logger, IAuditTrail? auditTrail = null) : IAnafEFacturaService
@@ -207,7 +213,20 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     public async Task<EFacturaSavedList?> GetLastListAsync(CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync(Key, cancellationToken);
-        return await ReadLastAsync(cancellationToken) is { } saved ? saved with { List = saved.List with { Messages = WithSummaries(saved.List.Messages) } } : null;
+        if (await ReadLastAsync(cancellationToken) is not { } saved) return null;
+        // Besides the messages of the last listing, every invoice already downloaded to this server (in the archive, with its ZIP on the disk) is shown, however old.
+        var messages = saved.List.Messages.ToList();
+        var present = messages.Select(item => item.Id).ToHashSet();
+        await ArchiveGate.WaitAsync(cancellationToken);
+        try
+        {
+            var archive = ReadArchive();
+            if (archive.Cif == saved.List.Cif)
+                messages.AddRange(archive.Messages.Where(item => !present.Contains(item.Id) && EFacturaRules.IsMessageId(item.Id) && File.Exists(ZipPath(item.Id))));
+        }
+        finally { ArchiveGate.Release(); }
+        messages = [.. messages.OrderByDescending(item => item.CreatedAt ?? DateTime.MinValue)];
+        return saved with { List = saved.List with { Messages = WithSummaries(messages) } };
     }
 
     private async Task<EFacturaSavedList?> ReadLastAsync(CancellationToken cancellationToken)
@@ -427,12 +446,37 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
                 archive.CoveredSince = archive.CoveredSince is { } existing && covered ? existing : from;
                 WriteArchive(archive);
             }
-            var shown = archive.Messages.Where(item => (item.CreatedAt ?? DateTime.MinValue) >= Today.AddDays(-days)).ToList();
+            // The list shows the interval asked for and, besides, every invoice already downloaded to this server (its ZIP is on the disk), however old: the interval only decides what is asked from ANAF.
+            var shown = archive.Messages.Where(item => (item.CreatedAt ?? DateTime.MinValue) >= Today.AddDays(-days) || (EFacturaRules.IsMessageId(item.Id) && File.Exists(ZipPath(item.Id)))).ToList();
             var result = new EFacturaList(WithSummaries(shown), normalized, days, filter ?? "", null, notice);
             if (notice is null) await SaveLastListAsync(result, cancellationToken);
             return result;
         }
         finally { ArchiveGate.Release(); }
+    }
+
+    public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAdministratorAsync(cancellationToken);
+        return EFacturaRetention.ReadDays(configuration);
+    }
+
+    public async Task<EFacturaRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAdministratorAsync(cancellationToken);
+        if (EFacturaRetention.Validate(days) is { } problem) throw new AnafException(problem);
+        return EFacturaRetention.Preview(configuration, days, DateTime.UtcNow);
+    }
+
+    public async Task<EFacturaRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAdministratorAsync(cancellationToken);
+        if (EFacturaRetention.Validate(days) is { } problem) throw new AnafException(problem);
+        var old = EFacturaRetention.ReadDays(configuration);
+        EFacturaRetention.WriteDays(configuration, days);
+        await AuditRecorder.RecordActionAsync(auditTrail, access, "IntegrareANAF", AuditActions.EFacturaRetentionSet, "efactura-retentie", "Retenție facturi RO-eFactura descărcate",
+            AuditDetails.Identification(("Perioadă veche", old == 0 ? "nesetată (nu se șterge nimic)" : $"{old} zile"), ("Perioadă nouă", $"{days} zile")), "", cancellationToken);
+        return await EFacturaRetention.RemoveAsync(configuration, days, DateTime.UtcNow, auditTrail, access, $"perioada de retenție a fost setată la {days} zile", logger, cancellationToken);
     }
 
     public async Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default)
@@ -611,6 +655,9 @@ internal sealed class GuardedAnafEFacturaService(IAnafEFacturaService inner, Bla
     public Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetMissingAsync(list, cancellationToken));
     public Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.FetchToDiskAsync(message, cancellationToken));
     public Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.RefreshAsync(list, cancellationToken));
+    public Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetRetentionDaysAsync(cancellationToken));
+    public Task<EFacturaRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.PreviewRetentionAsync(days, cancellationToken));
+    public Task<EFacturaRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.ApplyRetentionAsync(days, cancellationToken));
 }
 
 internal sealed class UnavailableAnafEFacturaService : IAnafEFacturaService
@@ -624,4 +671,7 @@ internal sealed class UnavailableAnafEFacturaService : IAnafEFacturaService
     public Task<IReadOnlyList<EFacturaMessage>> GetMissingAsync(EFacturaList list, CancellationToken cancellationToken = default) => Out<IReadOnlyList<EFacturaMessage>>();
     public Task<EFacturaFetchResult> FetchToDiskAsync(EFacturaMessage message, CancellationToken cancellationToken = default) => Out<EFacturaFetchResult>();
     public Task<EFacturaList> RefreshAsync(EFacturaList list, CancellationToken cancellationToken = default) => Out<EFacturaList>();
+    public Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) => Out<int>();
+    public Task<EFacturaRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default) => Out<EFacturaRetentionPreview>();
+    public Task<EFacturaRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default) => Out<EFacturaRetentionResult>();
 }

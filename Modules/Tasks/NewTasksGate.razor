@@ -18,6 +18,7 @@
             @if (error is not null) { <div class="error-banner new-tasks-gate-error" role="alert">@error</div> }
             @if (pending.Count > 0)
             {
+                <IconLegend />
                 <div class="table-scroll"><table id="new-tasks-gate-table"><thead><tr><th>BENEFICIAR</th><th>TITLU</th><th>PRIORITATE</th><th>TERMEN</th><th>DE LA</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
                 @foreach (var task in pending)
                 {

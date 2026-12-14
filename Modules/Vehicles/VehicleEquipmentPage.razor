@@ -56,6 +56,7 @@ else if (vehicle is not null)
         }
         else
         {
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr>
                 <th>COD PRODUS</th><th class="number">CANTITATE</th><th><span class="sr-only">Acțiuni</span></th>
             </tr></thead><tbody>
@@ -83,6 +84,7 @@ else if (vehicle is not null)
             @if (targetError is not null) { <div class="error-banner" role="alert">@targetError</div> }
             @if (targets.Count > 0)
             {
+                <IconLegend />
                 <div class="table-scroll"><table><thead><tr><th>PRODUS</th><th class="number">NIVEL ȚINTĂ</th><th class="number">ÎN MAȘINĂ</th><th class="number">LIPSEȘTE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
                 @foreach (var target in targets)
                 {

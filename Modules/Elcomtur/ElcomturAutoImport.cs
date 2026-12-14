@@ -133,6 +133,12 @@ public interface IElcomturAutoService
     Task<ElcomturAutoResult> CheckNowAsync(bool force, CancellationToken cancellationToken = default);
     /// <summary>The scheduled run for the system: null when it is not due (off, before the chosen hour, or already tried today).</summary>
     Task<ElcomturAutoResult?> RunScheduledAsync(DateTime localNow, CancellationToken cancellationToken = default);
+    /// <summary>The retention of the backup files kept on the server after an import, in days (90-365); 0 while an administrator has not set it. Administrators only.</summary>
+    Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default);
+    /// <summary>How many kept files (and bytes) a period of <paramref name="days"/> would remove now.</summary>
+    Task<ElcomturRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default);
+    /// <summary>Saves the period and removes the files taken over earlier than that (irreversible). Journaled.</summary>
+    Task<ElcomturRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default);
 }
 
 /// <summary>The settings row (one row, id 1). Without an access control (the system) nothing is checked.</summary>
@@ -251,6 +257,30 @@ public sealed class ElcomturAutoService(IConfiguration configuration, IDataProte
     public Task<ElcomturAutoSettings> GetAsync(CancellationToken cancellationToken = default) => store.GetAsync(cancellationToken);
 
     public Task SaveAsync(ElcomturAutoInput input, CancellationToken cancellationToken = default) => store.SaveAsync(input, cancellationToken);
+
+    public async Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default)
+    {
+        if (access is not null) await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
+        return ElcomturRetention.ReadDays(configuration);
+    }
+
+    public async Task<ElcomturRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default)
+    {
+        if (access is not null) await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
+        if (ElcomturRetention.Validate(days) is { } problem) throw new ElcomturAutoException(problem);
+        return ElcomturRetention.Preview(configuration, days, DateTime.UtcNow);
+    }
+
+    public async Task<ElcomturRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default)
+    {
+        if (access is not null) await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
+        if (ElcomturRetention.Validate(days) is { } problem) throw new ElcomturAutoException(problem);
+        var old = ElcomturRetention.ReadDays(configuration);
+        ElcomturRetention.WriteDays(configuration, days);
+        await AuditRecorder.RecordActionAsync(audit, access, AuditEntities.Elcomtur, AuditActions.ElcomturRetentionSet, "elcomtur-retentie", "Retenție fișiere Elcomtur preluate",
+            AuditDetails.Identification(("Perioadă veche", old == 0 ? "nesetată (nu se șterge nimic)" : $"{old} zile"), ("Perioadă nouă", $"{days} zile")), "", cancellationToken).ConfigureAwait(false);
+        return await ElcomturRetention.RemoveAsync(configuration, days, DateTime.UtcNow, audit, access, $"perioada de retenție a fost setată la {days} zile", logger, cancellationToken).ConfigureAwait(false);
+    }
 
     // ---- the directory -------------------------------------------------------------------------------------------------------------------------------------------------
 

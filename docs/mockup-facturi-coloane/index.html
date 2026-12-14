@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: coloane compacte in Facturi inregistrate</title>
+<style>
+:root{--green:#1a6b57;--line:#e4eae8;--muted:#60766c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+h2{font-size:13px;margin:24px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);text-align:left;padding:18px 16px;background:#f5f7f6;white-space:nowrap}
+td{padding:18px 16px;border-top:1px solid var(--line);white-space:nowrap}
+.number{text-align:right}
+.c{text-align:center}
+.bd{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700}.bd.red{background:#1a8a4a;color:#fff}.bd.pink{background:#f8d3da;color:#9b2c46}
+.compact{width:auto}
+.compact th:last-child,.compact td:last-child{width:100%}   /* ultima coloana (Actiuni) preia spatiul ramas; celelalte raman cat le trebuie continutul */
+.actions{display:flex;gap:10px;justify-content:flex-end}
+.ic{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--green)}
+.ic.del{color:#d9a5a0}
+small{color:var(--muted)}
+</style></head><body>
+<h2>Acum (coloane întinse pe toată lățimea)</h2>
+<div class="card"><table>
+<thead><tr><th>DATA EMITERII ↕</th><th>TIP PRELUARE ↕</th><th class="number">INTRĂRI ÎN STOC ↕</th><th>PRELUATĂ DE ↕</th><th>LA DATA ↕</th><th><span style="visibility:hidden">Acțiuni</span></th></tr></thead>
+<tbody><tr><td class="c">11.12.2026</td><td class="c">Totală</td><td class="c">2</td><td class="c">elena</td><td>14.12.2026 12:12:19</td><td><div class="actions"><span class="ic">✎</span><span class="ic del">🗑</span></div></td></tr></tbody></table></div>
+<h2>Propunere (coloane cât conținutul, antet „Acțiuni”)</h2>
+<div class="card"><table class="compact">
+<thead><tr><th class="c">DATA EMITERII ↕</th><th class="c">TIP PRELUARE ↕</th><th class="c">INTRĂRI ÎN STOC ↕</th><th class="c">PRELUATĂ DE ↕</th><th>LA DATA ↕</th><th style="text-align:right">ACȚIUNI</th></tr></thead>
+<tbody><tr><td class="c">11.12.2026</td><td class="c"><span class="bd red">Totală</span></td><td class="c">2</td><td class="c">elena</td><td>14.12.2026 12:12:19</td><td><div class="actions"><span class="ic">✎</span><span class="ic del">🗑</span></div></td></tr>
+<tr><td class="c">11.12.2026</td><td class="c"><span class="bd pink">Parțială</span></td><td class="c">3</td><td class="c">elena</td><td>14.12.2026 11:50:11</td><td><div class="actions"><span class="ic">✎</span><span class="ic del">🗑</span></div></td></tr></tbody></table></div>
+<p><small>Coloanele de date stau una lângă alta, cu aceeași spațiere; spațiul în plus merge în coloana „Acțiuni”, ale cărei iconițe rămân lipite de marginea dreaptă. Aceeași regulă se aplică tabelului întreg (Nr. factură, Sursă, Furnizor la fel).</small></p>
+</body></html>

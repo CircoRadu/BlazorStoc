@@ -40,6 +40,7 @@
                         if (entries.Count == 0) continue;
                         <details class="dashboard-subsection" data-subsection="@kind">
                             <summary><span class="dashboard-section-title">@(kind == MenuEntryKind.Menu ? "Intrări meniu principal" : "Acțiuni")</span>@Badges(entries)</summary>
+                            <IconLegend />
                             <div class="table-scroll" data-display-own><table>
                                 <thead><tr><th>Pe dashboard</th><th>Iconiță</th><th>Opțiune</th><th>@(kind == MenuEntryKind.Menu ? "Rută" : "Se deschide")</th></tr></thead>
                                 <tbody>

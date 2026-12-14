@@ -14,6 +14,7 @@
     var current = Math.Clamp(page, 1, pages);
     var visible = size == 0 ? all : all.Skip((current - 1) * size).Take(size).ToList();
 }
+<IconLegend Labels="@LegendLabels" Note="@LegendNote" />
 <CascadingValue Value="(IPagedSort)this" IsFixed="false">@ChildContent(visible)</CascadingValue>
 @if (all.Count > Sizes.Where(item => item > 0).DefaultIfEmpty(10).Min())
 {
@@ -33,6 +34,9 @@
     /// <summary>The order the table starts with (a key of Sorts and the direction), used until a header is clicked and again when the order is cleared.</summary>
     [Parameter] public string? DefaultSortKey { get; set; }
     [Parameter] public bool DefaultDescending { get; set; }
+    /// <summary>Texts of the table icon legend that differ from the generic ones (name=text|name=text) and a closing remark; see IconLegend.</summary>
+    [Parameter] public string? LegendLabels { get; set; }
+    [Parameter] public string? LegendNote { get; set; }
 
     private int size, page = 1;
     private string? sortKey;

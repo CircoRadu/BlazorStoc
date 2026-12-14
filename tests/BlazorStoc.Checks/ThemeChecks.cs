@@ -10,12 +10,12 @@ public static class ThemeChecks
     {
         var fresh = new AppTheme();
         check(ThemeRules.Resolve(fresh, null, false) == new EffectiveTheme("light", "", "none"), "Without any choice the default theme is light, original palette, no decor");
-        var global = new AppTheme(ThemeRules.DarkMode, "salvie", ThemeRules.NoDecor);
+        var global = new AppTheme(ThemeRules.DarkMode, "n-albastru", ThemeRules.NoDecor);
         var inherited = ThemeRules.Resolve(global, new DisplaySettings(), false);
-        check(inherited == new EffectiveTheme("dark", "salvie", "none"), "A user without a choice of their own gets the global theme");
-        check(ThemeRules.Resolve(global, new DisplaySettings(Mode: "light"), false) is { Mode: "light", Palette: "salvie" }, "The mode of the user overrides the global one and leaves the palette alone");
+        check(inherited == new EffectiveTheme("dark", "n-albastru", "none"), "A user without a choice of their own gets the global theme");
+        check(ThemeRules.Resolve(global, new DisplaySettings(Mode: "light"), false) is { Mode: "light", Palette: "" }, "The mode of the user overrides the global one; a palette of the other mode is not drawn");
         check(ThemeRules.Resolve(global, new DisplaySettings(Palette: ThemeRules.OriginalPalette), false) is { Palette: "", Mode: "dark" }, "The original palette chosen by the user overrides a global palette (it is not 'no choice')");
-        check(ThemeRules.Resolve(global, new DisplaySettings(Palette: "lavanda"), false).Palette == "lavanda", "The palette of the user overrides the global one");
+        check(ThemeRules.Resolve(global, new DisplaySettings(Palette: "n-indigo"), false).Palette == "n-indigo", "The palette of the user overrides the global one");
         check(ThemeRules.Resolve(new AppTheme(Palette: "lavanda"), null, false).Palette == "lavanda" && ThemeRules.Resolve(new AppTheme(Palette: ThemeRules.OriginalPalette), null, false).Palette == "", "The global palette reaches the page; original becomes the empty attribute");
 
         var christmas = new AppTheme(Decor: ThemeRules.ChristmasDecor);
@@ -27,6 +27,10 @@ public static class ThemeChecks
         check(ThemeRules.Normalize(new AppTheme("blue", "nope", "x")) == new AppTheme(), "A global theme with unknown values falls back to the defaults");
         check(ThemeRules.Resolve(new AppTheme("blue", "nope", "x"), new DisplaySettings(Mode: "x", Decor: "y", Palette: "z"), true) == EffectiveTheme.Default, "Unknown values never reach the page");
         check(ThemeRules.PaletteOptions[0].Id == ThemeRules.OriginalPalette && ThemeRules.PaletteOptions.Count == DisplayRules.Palettes.Count && ThemeRules.PaletteOptions.Select(option => option.Id).Distinct().Count() == ThemeRules.PaletteOptions.Count, "The palette choices are the known palettes, the original one with its own id");
+        // PROP-0070: the palettes are split by mode; the original look belongs to both, a palette of the other mode is dropped when the page is resolved.
+        var lightChoices = ThemeRules.PaletteOptionsFor(ThemeRules.LightMode); var darkChoices = ThemeRules.PaletteOptionsFor(ThemeRules.DarkMode);
+        check(lightChoices[0].Id == ThemeRules.OriginalPalette && darkChoices[0].Id == ThemeRules.OriginalPalette && darkChoices.Count > 3 && darkChoices.Skip(1).All(option => option.Id.StartsWith("n-")) && lightChoices.All(option => !option.Id.StartsWith("n-")), "The palette choices are split into light and dark ones, each starting with the original look");
+        check(ThemeRules.Resolve(new AppTheme(ThemeRules.DarkMode, "salvie", ThemeRules.NoDecor), null, false).Palette.Length == 0 && ThemeRules.Resolve(new AppTheme(ThemeRules.DarkMode, "n-albastru", ThemeRules.NoDecor), null, false).Palette == "n-albastru" && ThemeRules.Resolve(new AppTheme(ThemeRules.LightMode, "n-albastru", ThemeRules.NoDecor), null, false).Palette.Length == 0 && ThemeRules.Resolve(new AppTheme(ThemeRules.LightMode, "salvie", ThemeRules.NoDecor), new DisplaySettings(Mode: ThemeRules.DarkMode), false).Palette.Length == 0, "A palette is drawn only on the theme of its own mode");
         check(ThemeRules.Decors.All(decor => !decor.DevelopersOnly) && !ThemeRules.DecorsInTesting(ThemeRules.ChristmasDecor), "No decor is reserved to developers any more (the mechanism stays for future decors)");
 
         // The choices of the user live in the display settings: normalised, merged, kept as JSON, and 'empty' when nothing is chosen.

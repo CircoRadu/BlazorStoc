@@ -502,6 +502,10 @@ public static class AuditActions
     public const string AddSystemTypeAlias = "Adăugare denumire alternativă tip de sistem";
     public const string RemoveSystemTypeAlias = "Ștergere denumire alternativă tip de sistem";
     public const string EditAnafAuthSettings = "Modificare setări autentificare ANAF";
+    public const string EFacturaRetentionSet = "Modificare perioadă de retenție facturi RO-eFactura";
+    public const string EFacturaRetentionDelete = "Ștergere facturi RO-eFactura descărcate (retenție)";
+    public const string ElcomturRetentionSet = "Modificare perioadă de retenție fișiere Elcomtur preluate";
+    public const string ElcomturRetentionDelete = "Ștergere fișiere Elcomtur preluate (retenție)";
     public const string ConnectAnafAuth = "Autentificare în ANAF";
     public const string RefreshAnafAuth = "Reînnoire token ANAF";
     public const string DisconnectAnafAuth = "Deconectare autentificare ANAF";

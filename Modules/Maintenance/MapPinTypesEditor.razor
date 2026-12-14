@@ -56,6 +56,7 @@ else
     @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă tipurile</h3></div> }
     else if (state is not null)
     {
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>PIN</th><th>DENUMIRE</th><th>TIP · CÂND APARE</th><th class="number">ORDINE</th><th>STARE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var type in state.PinTypes)
         {

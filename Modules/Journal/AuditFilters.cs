@@ -178,6 +178,8 @@ public static class AuditFilterOptions
         (AuditActions.RemoveSystemTypeAlias, AuditActions.RemoveSystemTypeAlias),
         (AuditActions.DeleteAnafVersion, AuditActions.DeleteAnafVersion), (AuditActions.ActivateAnafVersion, AuditActions.ActivateAnafVersion),
         (AuditActions.EditAnafAuthSettings, AuditActions.EditAnafAuthSettings), (AuditActions.ConnectAnafAuth, AuditActions.ConnectAnafAuth),
+        (AuditActions.EFacturaRetentionSet, AuditActions.EFacturaRetentionSet), (AuditActions.EFacturaRetentionDelete, AuditActions.EFacturaRetentionDelete),
+        (AuditActions.ElcomturRetentionSet, AuditActions.ElcomturRetentionSet), (AuditActions.ElcomturRetentionDelete, AuditActions.ElcomturRetentionDelete),
         (AuditActions.RefreshAnafAuth, AuditActions.RefreshAnafAuth), (AuditActions.DisconnectAnafAuth, AuditActions.DisconnectAnafAuth)
     ];
 }

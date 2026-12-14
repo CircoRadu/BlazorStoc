@@ -2,6 +2,7 @@
 @namespace BlazorStoc.Components.Shared
 @using System.Globalization
 @inject IAnafAuthService Auth
+@inject IAnafEFacturaService EFacturaFiles
 @inject NavigationManager Navigation
 @implements IDisposable
 
@@ -21,7 +22,7 @@ else
         @if (view.Connected) { <span>Obținut: <strong>@view.ObtainedAt?.ToString("dd.MM.yyyy HH:mm")</strong> · de @view.Admin · valabil până la <strong>@view.AccessExpiresAt?.ToString("dd.MM.yyyy HH:mm")</strong></span> }
     </div>
 
-    <details class="anaf-section anaf-collapse" open="@(!view.HasSecret)"><summary class="ui-scale-title">1. Setări înregistrate aplicație în sistem ANAF</summary>
+    <details class="anaf-section anaf-collapse"><summary class="ui-scale-title">1. Setări înregistrate aplicație în sistem ANAF</summary>
         <div class="anaf-grid">
             <label class="anaf-long">Client id<input id="anaf-client-id" @bind="clientId" maxlength="200" autocomplete="off" /></label>
             <label class="anaf-long">Secret client<input id="anaf-client-secret" type="password" @bind="secret" autocomplete="new-password" placeholder="@(view.HasSecret ? "Salvat (lasă gol)" : "")" /></label>
@@ -34,7 +35,7 @@ else
     </details>
 
     <p class="muted"><small>Lista facturilor primite din RO-eFactura se află în <a href="/facturi/preluare-efactura">Facturi → Preluare din RO-eFactura</a>; aici rămân doar setările necesare accesului.</small></p>
-    <details class="anaf-section anaf-collapse" open><summary class="ui-scale-title">2. Autentificare</summary>
+    <details class="anaf-section anaf-collapse"><summary class="ui-scale-title">2. Autentificare</summary>
         <p class="muted"><small>Butonul te duce pe pagina de autentificare ANAF (certificat calificat); după autentificare ANAF te aduce înapoi aici. Autentificarea expiră: tokenul de acces se reînnoiește cu butonul „Reînnoiește tokenul”, iar când și reînnoirea expiră te autentifici din nou.</small></p>
         <div class="editor-actions">
             <button type="button" class="primary" id="anaf-auth-begin" disabled="@(busy || !view.HasSecret)" title="@(view.HasSecret ? "Deschide pagina de autentificare ANAF" : "Salvează mai întâi setările aplicației")" @onclick="BeginAsync">@(view.Connected ? "Autentifică din nou în ANAF" : "Autentifică-te în ANAF")</button>
@@ -43,7 +44,7 @@ else
         </div>
     </details>
 
-    <details class="anaf-section anaf-collapse" open><summary class="ui-scale-title">3. Limită zilnică descărcare factură din RO-eFactura</summary>
+    <details class="anaf-section anaf-collapse"><summary class="ui-scale-title">3. Limită zilnică descărcare factură din RO-eFactura</summary>
         <p class="muted"><small>De câte ori pe zi poate aplicația să ceară de la ANAF aceeași factură. ANAF permite 10 pe zi pentru aceeași factură, împreună cu celelalte programe ale firmei (de exemplu contabilitatea).</small></p>
         <div class="anaf-grid anaf-limit">
             <label>Descărcări pe zi pentru o factură (@AnafAuthRules.MinDownloadLimit–@AnafAuthRules.MaxDownloadLimit)<input id="anaf-download-limit" type="number" min="@AnafAuthRules.MinDownloadLimit" max="@AnafAuthRules.MaxDownloadLimit" @bind="downloadLimit" /></label>
@@ -52,6 +53,18 @@ else
             <button type="button" class="refresh act-confirm" id="anaf-limit-save" disabled="@(busy || !view.HasSecret)" title="@(view.HasSecret ? "Salvează limita" : "Salvează mai întâi setările aplicației înregistrate la ANAF")" @onclick="SaveAsync">Salvează limita</button>
         </div>
     </details>
+    <details class="anaf-section anaf-collapse" id="anaf-retention-section"><summary class="ui-scale-title">4. Retenție facturi descărcate din RO-eFactura</summary>
+        <p class="muted"><small>Facturile descărcate de la ANAF (fișierele ZIP) se păstrează pe server atâtea zile de la descărcare, apoi se șterg automat, o dată pe zi, odată cu curățarea backup-urilor vechi. ANAF listează mesajele doar 60 de zile, deci o factură ștearsă nu mai poate fi descărcată din nou. Până când salvezi o perioadă, nu se șterge nimic.</small></p>
+        @if (retentionError is not null) { <div class="error-banner" role="alert">@retentionError</div> }
+        @if (retentionInfo is not null) { <p class="muted" id="anaf-retention-info"><small>@retentionInfo</small></p> }
+        <div class="anaf-grid anaf-limit">
+            <label>Perioadă de păstrare, în zile (@EFacturaRetention.MinDays–@EFacturaRetention.MaxDays)<input id="anaf-retention-days" type="number" min="@EFacturaRetention.MinDays" max="@EFacturaRetention.MaxDays" @bind="retentionDays" /></label>
+        </div>
+        <div class="editor-actions">
+            <button type="button" class="refresh act-confirm" id="anaf-retention-save" disabled="@busy" @onclick="SaveRetentionAsync">Salvează perioada</button>
+        </div>
+    </details>
+
 
 }
 
@@ -60,6 +73,22 @@ else
     <DeleteConfirmationDialog Title="Deconectezi autentificarea ANAF?" Subject="Tokenul" ObjectLabel="@($"obținut {view?.ObtainedAt:dd.MM.yyyy HH:mm} de {view?.Admin}")"
                               Description="Tokenul se șterge de pe server; pentru a folosi din nou ANAF te autentifici din nou. Setările aplicației rămân."
                               ConfirmationNote="Deconectarea va fi înregistrată în jurnal." Error="@disconnectError" Confirmed="DisconnectAsync" Cancelled="() => disconnecting = false" />
+}
+
+@if (retentionPending is { } pending)
+{
+    <AppDialog TitleId="anaf-retention-title" PanelClass="template-popup" Size="AppDialogSize.S" Alert="true" Tone="danger" OnClose="() => retentionPending = null">
+        <TitleContent><span id="anaf-retention-title">Modifici perioada de retenție?</span></TitleContent>
+        <ChildContent>
+            <p id="anaf-retention-warning">Cu perioada de <strong>@pending.Days zile</strong> se vor șterge <strong>@pending.Preview.Count</strong> facturi descărcate de pe server (@DatabaseStatusText.Size(pending.Preview.Bytes)).</p>
+            <p><strong>Ștergerea este ireversibilă.</strong> Facturile șterse nu mai pot fi redescărcate de pe site-ul ANAF, care listează mesajele doar 60 de zile.</p>
+            <p class="muted"><small>Operația va fi înregistrată în jurnal.</small></p>
+        </ChildContent>
+        <Footer><div class="editor-actions">
+            <button type="button" class="danger" id="anaf-retention-confirm" disabled="@busy" @onclick="ConfirmRetentionAsync">Modifică limita de retenție</button>
+            <button type="button" class="refresh act-close" id="anaf-retention-cancel" @onclick="() => retentionPending = null">Anulează</button>
+        </div></Footer>
+    </AppDialog>
 }
 
 @code {
@@ -72,6 +101,9 @@ else
     private int downloadLimit = AnafAuthRules.DefaultDownloadLimit;
     private string? loadError, message, disconnectError;
     private bool busy, messageIsError, disconnecting;
+    private int retentionDays = EFacturaRetention.DefaultDays;
+    private string? retentionError, retentionInfo;
+    private (int Days, EFacturaRetentionPreview Preview)? retentionPending;
 
 
     private string SuggestedRedirect => new Uri(new Uri(Navigation.BaseUri), AnafAuthRules.CallbackPath.TrimStart('/')).ToString();
@@ -79,7 +111,9 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAsync();        if (Result == "ok") Say("Autentificarea în ANAF a reușit.");
+        await LoadAsync();
+        await LoadRetentionAsync();
+        if (Result == "ok") Say("Autentificarea în ANAF a reușit.");
         else if (Result == "refuzat") Say("ANAF a refuzat sau ai întrerupt autentificarea.", true);
         else if (Result == "eroare") Say("Autentificarea nu a putut fi încheiată (a expirat, nu a pornit de aici sau ANAF a refuzat codul). Încearcă din nou.", true);
     }
@@ -99,6 +133,60 @@ else
         catch (Exception) { loadError = "Setările de autentificare ANAF nu au putut fi încărcate."; }
     }
 
+
+    // The retention of the downloaded invoices (section 4): the saved period (0 = never set) and how many invoices are on the server now.
+    private async Task LoadRetentionAsync()
+    {
+        retentionError = null;
+        try
+        {
+            var saved = await EFacturaFiles.GetRetentionDaysAsync(lifetime.Token);
+            if (saved > 0) retentionDays = saved;
+            var expired = saved > 0 ? await EFacturaFiles.PreviewRetentionAsync(saved, lifetime.Token) : new EFacturaRetentionPreview(0, 0);
+            retentionInfo = saved > 0 ? $"Perioada salvată: {saved} zile. Facturi aflate acum în afara ei (de șters la următoarea curățare): {expired.Count}." : "Nicio perioadă salvată: nu se șterge nimic.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is AnafException or AccessDeniedException or BlazorStoc.Modules.ModuleUnavailableException) { retentionError = ex is BlazorStoc.Modules.ModuleUnavailableException ? "Modulul RO-eFactura este oprit: retenția nu poate fi citită sau modificată." : ex.Message; }
+        catch (Exception) { retentionError = "Perioada de retenție nu a putut fi citită."; }
+    }
+
+    private async Task SaveRetentionAsync()
+    {
+        if (busy) return;
+        busy = true;
+        retentionError = null;
+        try
+        {
+            if (EFacturaRetention.Validate(retentionDays) is { } problem) { retentionError = problem; return; }
+            var preview = await EFacturaFiles.PreviewRetentionAsync(retentionDays, lifetime.Token);
+            if (preview.Count > 0) { retentionPending = (retentionDays, preview); return; }
+            await EFacturaFiles.ApplyRetentionAsync(retentionDays, lifetime.Token);
+            await LoadRetentionAsync();
+            Say("Perioada de retenție a fost salvată; nu s-a șters nicio factură.");
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is AnafException or AccessDeniedException) { retentionError = ex.Message; }
+        catch (Exception) { retentionError = "Perioada de retenție nu a putut fi salvată."; }
+        finally { busy = false; }
+    }
+
+    private async Task ConfirmRetentionAsync()
+    {
+        if (busy || retentionPending is not { } pending) return;
+        busy = true;
+        retentionError = null;
+        try
+        {
+            var result = await EFacturaFiles.ApplyRetentionAsync(pending.Days, lifetime.Token);
+            retentionPending = null;
+            await LoadRetentionAsync();
+            Say(result.Failed > 0 ? $"Perioada a fost salvată; {result.Removed} facturi au fost șterse, {result.Failed} nu au putut fi șterse." : $"Perioada a fost salvată; {result.Removed} facturi au fost șterse.", result.Failed > 0);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is AnafException or AccessDeniedException) { retentionPending = null; retentionError = ex.Message; }
+        catch (Exception) { retentionPending = null; retentionError = "Perioada de retenție nu a putut fi salvată."; }
+        finally { busy = false; }
+    }
     private void Say(string text, bool error = false) { message = text; messageIsError = error; }
 
     private async Task Run(Func<Task> action)

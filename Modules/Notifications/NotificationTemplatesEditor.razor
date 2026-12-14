@@ -76,6 +76,7 @@ else
     else if (Shown.Count == 0) { <div class="empty-state"><span class="empty-icon">✉</span><h3>Nu există șabloane în categoria „@activeCategory”</h3><p>Adaugă un șablon pentru a începe să primești notificările acestei categorii.</p></div> }
     else
     {
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>EVENIMENT</th><th>SUBIECT</th><th class="number">ZILE ÎNAINTE</th><th>STARE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var template in Shown)
         {

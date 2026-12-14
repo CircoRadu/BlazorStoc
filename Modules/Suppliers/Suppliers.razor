@@ -39,6 +39,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
         <div class="catalog-body">
         <p><a href="/api/furnizori/recunoastere.csv" download>Exportă jurnalul (CSV)</a></p>
         @if (summary.ByMethod.Any(Suspect)) { <p class="invoice-warning" role="status">⚠ O metodă cu încredere „mare” depășește 5% corecții: pragurile recunoașterii merită revăzute.</p> }
+        <IconLegend />
         <div class="table-wrap"><table>
             <thead><tr><th>Metodă</th><th>Încredere</th><th>Facturi</th><th>Corectate</th><th>Rata</th><th>Șablon schimbat</th></tr></thead>
             <tbody>
@@ -67,6 +68,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
     else if (Filtered.Count == 0) { <div class="empty-state"><span class="empty-icon">⌂</span><h3>Nu există furnizori pentru căutarea curentă</h3><p>Adaugă primul furnizor sau schimbă căutarea și filtrul.</p></div> }
     else
     {
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>FURNIZOR</th><th>CUI / COD TVA</th><th>SURSA DATELOR</th><th>ADRESĂ</th><th>TELEFON</th><th>FACTURI</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var supplier in Filtered)
         {

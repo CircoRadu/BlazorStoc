@@ -20,13 +20,13 @@
                 @foreach (var option in ThemeRules.Modes)
                 {
                     var selected = draft.Mode == option.Id;
-                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Mode = option.Id }">@option.Name</button>
+                    <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="theme-choice @(selected ? "selected" : "")" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Mode = option.Id, Palette = ThemeRules.PaletteFits(draft.Palette, option.Id) ? draft.Palette : ThemeRules.OriginalPalette }">@option.Name</button>
                 }
             </div>
 
-            <h3 class="theme-block-title">Paletă (tema luminoasă)</h3>
+            <h3 class="theme-block-title">Paletă (tema @ThemeRules.ModeName(draft.Mode).ToLowerInvariant())</h3>
             <div class="palette-options" role="radiogroup" aria-label="Paleta globală" id="theme-global-palette">
-                @foreach (var option in ThemeRules.PaletteOptions)
+                @foreach (var option in ThemeRules.PaletteOptionsFor(draft.Mode))
                 {
                     var selected = draft.Palette == option.Id;
                     <button type="button" role="radio" aria-checked="@(selected ? "true" : "false")" class="palette-option @(selected ? "selected" : "")" data-palette="@(option.Id == ThemeRules.OriginalPalette ? "implicit" : option.Id)" data-value="@option.Id" disabled="@(busy || !isAdmin)" @onclick="() => draft = draft with { Palette = option.Id }">

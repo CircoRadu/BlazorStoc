@@ -39,7 +39,7 @@
                                     Expanded="@isSelected"
                                     OpenHref="@ProductUrl(category)"
                                     CloseHref="/produse">
-                    <Header><span>▪</span> @category</Header>
+                    <Header><span>▪</span> <span class="menu-name">@category</span>@CategoryBadge(category)</Header>
                     <ChildContent>
                         @Nodes((category, (string?)null))
                     </ChildContent>
@@ -193,11 +193,12 @@
 
     // The display scale chosen by the signed-in user (Setari afisare), put on the shell as CSS custom properties.
     private string displayStyle = "", palette = "";
+    private bool showStockBadge = true;
     private EffectiveTheme theme = EffectiveTheme.Default;
 
     protected override async Task OnInitializedAsync()
     {
-        displayStyle = await Display.StyleAsync(); theme = await Themes.GetEffectiveAsync(); palette = theme.Palette;
+        displayStyle = await Display.StyleAsync(); showStockBadge = DisplayRules.ShowStockBadge((await Display.GetAsync()).Global); theme = await Themes.GetEffectiveAsync(); palette = theme.Palette;
         await LoadBrandAsync();
         Navigation.LocationChanged += LocationChanged;
         // A module stopped or started again (Setări -> Module) changes the menu at once, not at the next navigation.
@@ -307,10 +308,12 @@
             uri.AbsolutePath.StartsWith("/beneficiari", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/furnizori", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/vehicule", StringComparison.OrdinalIgnoreCase) ||
+            uri.AbsolutePath.StartsWith("/taskuri", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/preluare-elcomtur", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/nomenclator", StringComparison.OrdinalIgnoreCase) ||
             uri.AbsolutePath.StartsWith("/proiecte", StringComparison.OrdinalIgnoreCase) ||
-            uri.AbsolutePath.StartsWith("/observatii", StringComparison.OrdinalIgnoreCase);
+            uri.AbsolutePath.StartsWith("/observatii", StringComparison.OrdinalIgnoreCase) ||
+            uri.AbsolutePath.StartsWith("/bonuri-consum", StringComparison.OrdinalIgnoreCase);
         // The page of a section (/sectiune/{slug}) keeps the section of the menu open and highlighted, like any of its children.
         var sectionSlug = SectionPages.SlugOf(uri.AbsolutePath);
         administrationSection |= sectionSlug == "administrare";
@@ -369,13 +372,26 @@
         else { openNodes.Remove(NodeKey(node)); closedNodes.Add(NodeKey(node)); }
     }
 
+    // The badge of the menu of Produse: the pieces in stock in the subcategory (for a parent, in everything under it); red when the stock is 0 or negative. Shown unless turned off in Setari afisare.
+    private RenderFragment StockBadge(SubcategoryNode node) => StockBadge(node.StockTotal, node.Name);
+
+    // The same badge on a category: the pieces in stock in all its subcategories.
+    private RenderFragment CategoryBadge(string category) => StockBadge(tree.Where(node => node.Parent is null && string.Equals(node.Category, category, StringComparison.OrdinalIgnoreCase)).Sum(node => node.StockTotal), category);
+
+    private RenderFragment StockBadge(long total, string name) => @<text>
+        @if (showStockBadge)
+        {
+            <span class="@(total <= 0 ? "menu-stock-badge empty" : "menu-stock-badge")" title="@($"Bucăți pe stoc în {name}: {total.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ro-RO"))}")">@total.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ro-RO"))</span>
+        }
+    </text>;
+
     private RenderFragment<(string Category, string? Parent)> Nodes => scope => @<text>
         @foreach (var node in Children(scope.Category, scope.Parent))
         {
             var current = node;
             if (current.IsLeaf)
             {
-                <a class="@(string.Equals(current.Name, selectedSubcategory, StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="@ProductUrl(current.Category, current.Name)">@current.Name</a>
+                <a class="@(string.Equals(current.Name, selectedSubcategory, StringComparison.OrdinalIgnoreCase) ? "active" : "")" href="@ProductUrl(current.Category, current.Name)"><span class="menu-name">@current.Name</span>@StockBadge(current)</a>
             }
             else
             {
@@ -386,7 +402,7 @@
                                     ContentClass="menu-tree-children"
                                     Expanded="@IsNodeOpen(current)"
                                     ExpandedChanged="@(open => SetNodeOpen(current, open))">
-                    <Header><a class="menu-tree-link" href="@ProductUrl(current.Category, current.Name)" title="Produsele de sub @current.Name">@current.Name</a></Header>
+                    <Header><a class="menu-tree-link" href="@ProductUrl(current.Category, current.Name)" title="Produsele de sub @current.Name"><span class="menu-name">@current.Name</span>@StockBadge(current)</a></Header>
                     <ChildContent>@Nodes((current.Category, current.Name))</ChildContent>
                 </CollapsibleSection>
             }
@@ -402,7 +418,7 @@
         {
             foreach (var node in Children(category, parent))
             {
-                widest = Math.Max(widest, depth * 19 + (int)(node.Name.Length * 7.4) + (node.IsLeaf ? 20 : 46));
+                widest = Math.Max(widest, depth * 19 + (int)(node.Name.Length * 7.4) + (node.IsLeaf ? 20 : 46) + (showStockBadge ? 14 + node.StockTotal.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("ro-RO")).Length * 7 : 0));
                 if (!node.IsLeaf && IsNodeOpen(node)) Visit(category, node.Name, depth + 1);
             }
         }

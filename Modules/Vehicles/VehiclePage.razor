@@ -46,6 +46,7 @@ else if (vehicle is not null)
     <section class="catalog settings-panel">
         <VehicleTabs VehicleId="Id" Active="@VehicleTabs.InfoTab" />
         <div role="tabpanel" aria-labelledby="vehicle-tab-info" class="vehicle-info">
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr><th>INFORMAȚIE</th><th>VALOARE</th><th>STARE</th></tr></thead><tbody>
                 <tr><td>Număr de înmatriculare</td><td><span class="role-badge limited">@vehicle.PlateNumber</span></td><td></td></tr>
                 <tr><td>Descriere</td><td><strong>@vehicle.Description</strong></td><td></td></tr>

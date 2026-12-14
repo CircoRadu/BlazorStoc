@@ -4,6 +4,19 @@ Fluxul: Administrare -> Furnizori (registru dupa CUI) -> facturile se inregistre
 
 ## Modificari de testat
 
+### 14.12.2026 - Facturi inregistrate si lista RO-eFactura
+
+**Ce s-a adaugat:** coloane compacte si centrate in Facturi inregistrate (antet "Actiuni", badge verde Totala / roz Partiala, numar, furnizor si data pe un singur rand); in Preluare din RO-eFactura tabelul arata toate facturile descarcate pe server, cu numarul facturii in locul CUI-ului emitent (link spre ce s-a preluat); PDF-ul salvat porneste cu furnizorul.
+**Ce face acum:** tabelul RO-eFactura nu mai depinde de intervalul ales (acesta decide doar ce se descarca); numarul unei facturi preluate deschide fereastra cu produsele preluate.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Facturi inregistrate | Coloanele sunt cat continutul, patru centrate, ultima "Actiuni" cu iconitele la dreapta | |
+| 2 | Tip preluare | Badge verde "Totala", roz "Partiala" | |
+| 3 | Preluare din RO-eFactura, interval "azi" | Raman si facturile descarcate mai demult | |
+| 4 | Numarul unei facturi preluate | Link; se deschide lista produselor preluate | |
+| 5 | Vizualizeaza factura, Salveaza PDF | Numele fisierului: factura-<furnizor fara SRL/SA>-<numar>.pdf | |
+
 ### 16.10.2026 - Furnizorii si facturile de furnizor ca modul
 
 **Verificat de agent 19.10.2026** (pe instanta de test, baza de test; vezi `docs/TESTE_RAMASE.md`, „Verificare completa a modulelor”).

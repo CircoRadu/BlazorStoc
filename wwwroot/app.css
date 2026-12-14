@@ -129,6 +129,7 @@
 .category-label { margin-top:24px; margin-bottom:12px; }
 .category-item { padding-top:11px; padding-bottom:11px; }
 .product-category-menu .category-item { width:100%; border:0; background:transparent; color:inherit; text-align:left; }
+.product-category-menu .category-item .menu-name { flex:1; }   /* the badge of the category stays next to the arrow, on the right */
 .category-submenu { display:grid; gap:3px; margin:0 8px 8px 28px; padding-left:12px; border-left:1px solid var(--c-d6e4df); }
 .category-submenu a { padding:8px 10px; border-radius:6px; color:var(--c-62766f); font-size:12px; line-height:1.25; }
 .category-submenu a:hover, .category-submenu a.active { background:var(--c-edf5f1); color:var(--green); font-weight:650; }
@@ -368,6 +369,9 @@ table th.pontaj-emp-nr, table td.pontaj-emp-nr { box-sizing:content-box; width:4
 .anaf-grid > label.anaf-long { grid-column:1 / -1; max-width:64ch; }
 .anaf-grid label, .anaf-block { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; }
 .anaf-grid .anaf-wide { grid-column:1 / -1; }
+#elcomtur-auto .anaf-grid { align-items:start; }   /* the fields of the automatic pickup start on the same line, whatever the hints under them take */
+#elcomtur-auto .anaf-grid > .elcomtur-firm { grid-column:span 2; }   /* the firm list is wide enough for the whole name of the firm */
+#elcomtur-auto .elcomtur-firm select { width:auto; min-width:100%; max-width:100%; }
 .password-cell { display:flex; flex-direction:column; gap:10px; min-width:0; }   /* the password field and its "Arata parola" switch in one cell: the switch sits right under the field */
 .password-cell .row-toggle { white-space:nowrap; }
 .anaf-grid label.anaf-check, label.anaf-check { flex-direction:row; align-items:center; gap:8px; }
@@ -1316,6 +1320,16 @@ tr[data-subcategory-index].drop-after>td{box-shadow:inset 0 -3px 0 var(--green)}
 .database-facts th { width: 220px; text-align: left; font-size: 12px; letter-spacing: 0; font-weight: 650; color: var(--c-60766c); white-space: nowrap; background: transparent; vertical-align: top; }
 .database-facts td { overflow-wrap: anywhere; }
 .database-facts td .row-icon { margin-left: 10px; vertical-align: middle; }
+/* Spatiu: the TIP column is 40% narrower than the generic 220px, DIMENSIUNE and FISIERE are narrow, the rest of the width goes to UNDE */
+.disk-usage .database-facts { table-layout:fixed; width:100%; }
+.disk-usage .database-facts th, .disk-usage .database-facts td { white-space:normal; }
+.disk-usage .database-facts th:nth-child(1) { width:260px; }
+.disk-usage .database-facts th:nth-child(2) { width:100px; }
+.disk-usage .database-facts th:nth-child(3) { width:76px; }
+.disk-usage .database-facts th:nth-child(4) { width:auto; }
+.disk-usage .disk-path { display:block; }
+.disk-usage .database-facts td:nth-child(2) { width:100px; }
+.disk-usage .database-facts td:nth-child(3) { width:76px; }
 .database-accounts h3 { margin: 26px 0 12px; }
 .database-accounts .table-scroll + h3, .database-accounts .database-test-steps + h3 { margin-top: 26px; }
 .database-accounts-table { width: 100%; border-collapse: collapse; }
@@ -1464,6 +1478,11 @@ body.dragging-node .category-drop-strip.drop-blocked{background:var(--c-fff0eb);
 .menu-tree-toggle:hover,.menu-tree-toggle.active{background:var(--c-edf5f1);color:var(--green);font-weight:650;box-shadow:inset 4px 0 0 var(--green)}
 .menu-tree-children{display:grid;gap:2px;margin:2px 0 4px 10px;padding-left:9px;border-left:1px solid var(--c-d6e4df)}
 .category-submenu a,.menu-tree-children a{white-space:nowrap}
+/* Badge with the pieces in stock on the subcategories of the Produse menu (Setari afisare -> Arata numar total de produse pe stoc); red when the stock is 0 or negative */
+.category-submenu a:has(> .menu-stock-badge), .menu-tree-children a:has(> .menu-stock-badge), .menu-tree-link:has(> .menu-stock-badge) { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.menu-name { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.menu-stock-badge { flex:none; min-width:28px; padding:1px 8px; border-radius:999px; background:var(--c-eaf4f0); color:var(--green); font-size:11px; font-weight:700; line-height:1.5; text-align:center; font-variant-numeric:tabular-nums; }
+.menu-stock-badge.empty { background:var(--c-a63a32); color:var(--c-ffffff); }
 
 /* Responsive reflow: blocks wrap and share the available width instead of overlapping or forcing a horizontal scroll. */
 .page-heading { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-start; justify-content: space-between; }
@@ -1643,7 +1662,9 @@ tr[data-depth="0"] > td { border-top: 4px solid var(--c-d6e4df); }
 .bug-facts dd { margin:0; overflow-wrap:anywhere; }
 .bug-description { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 14px; }
 .bug-detail:not(.app-dialog-panel) { margin-top:20px; }
-.bug-filters { margin-bottom:12px; padding:18px 16px 0; }
+.bug-filters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px 16px; align-items:end; margin-bottom:12px; padding:18px 24px 6px; }   /* BUG-0061: label above its control, every filter the same width, the dates in the grid like the rest */
+.bug-filters > label { display:flex; flex-direction:column; align-items:stretch; gap:6px; margin:0; min-width:0; }
+.bug-filters > label > select, .bug-filters > label > input, .bug-filters > label > .date-field { width:100%; max-width:100%; box-sizing:border-box; margin:0; }
 
 /* Codurile de recuperare ale unui autentificator: fereastra suficient de larga, codurile se rup la margine in loc sa iasa din pagina */
 .delete-dialog.recovery-dialog { width:min(640px, 94vw); max-width:94vw; box-sizing:border-box; }
@@ -2222,6 +2243,9 @@ tr.inactive-row td { color:var(--muted); }
 .dash-zone .main-menu-grid > a:hover { transform:translateY(-2px); box-shadow:0 2px 3px rgba(0,0,0,.14), 0 8px 16px -2px rgba(0,0,0,.22), 0 14px 24px -8px rgba(0,0,0,.16); }
 .dash-zone .main-menu-grid > a > div { min-width:0; }
 .dash-zone .main-menu-grid h2, .dash-zone .main-menu-grid p { overflow:hidden; text-overflow:ellipsis; }
+.dash-zone .main-menu-grid .dash-tile-body h2 { display:flex; align-items:center; min-width:0; }   /* the TEST badge stays visible when a long title is cut with an ellipsis */
+.dash-zone .main-menu-grid .dash-tile-body h2 > .tile-title-text { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dash-zone .main-menu-grid .dash-tile-body h2 > .test-badge { flex:none; }
 .dash-zone .main-menu-grid h2 { white-space:nowrap; }
 .dash-zone .main-menu-grid p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .dashboard-sizes { display:flex; flex-wrap:wrap; align-items:center; gap:10px 24px; margin:10px 0 14px; }
@@ -2489,7 +2513,13 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .pontaj-legend-all .row-toggle.labelled .row-toggle-text { min-width:0; }
 .pontaj-legend-row { display:flex; align-items:flex-start; gap:10px; min-width:0; }
 .pontaj-legend-icon { display:inline-block; pointer-events:none; }
+/* BUG-0059: in the description dialog the trash-can and pencil icons have the same height as the chips of the other icons */
+.pontaj-legend-table td > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }
+.pontaj-legend-table td > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
+.pontaj-legend-table td > .pontaj-legend-icon.row-icon { width:26px; height:26px; box-sizing:border-box; min-height:0; vertical-align:middle; }
 .pontaj-legend-row > .pontaj-chip-eraser { flex:none; margin:4px 5px 4px 0; }   /* no left margin: the switch above starts at the eraser's left edge */   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
+.pontaj-legend-row > .pontaj-chip, .pontaj-legend-chips > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }   /* BUG-0059: the eraser (trash can) has the same height as every other icon of the legend */
+.pontaj-legend-row > .pontaj-chip .eraser-glyph, .pontaj-legend-chips > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
 /* Pontaj lunar: hours over / under the norm of the position are written in another colour (PROP-0067). */
 .pontaj-grid .pontaj-cell.pontaj-hours-over { color:var(--c-1c64b8) !important; font-weight:800; }
 .pontaj-grid .pontaj-cell.pontaj-hours-under { color:var(--c-b3261e) !important; font-weight:800; }
@@ -2562,15 +2592,18 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .efv-note { margin:6px 0; font-size:13px; }
 @media (max-width:900px) { .efv-top { grid-template-columns:minmax(0,1fr); } }
 .anaf-grid.anaf-limit { grid-template-columns:minmax(220px,320px); }
-/* Legend of the icons of the RO-eFactura table: the group sits on the right when it fits one row; when it wraps, its content is aligned to the left. */
+/* Global legend of the icons of a table (IconLegend, wwwroot/icon-legend.js): the group sits on the right when it fits one row; when it wraps, its content is aligned to the left. */
 .taken-icon.no { background:var(--muted); --taken-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9' stroke-dasharray='3 3'/%3E%3Cpath d='M8.5 12h7'/%3E%3C/svg%3E"); }
-.efl-row { display:flex; justify-content:flex-end; margin:10px 0 12px; }
-.efl-wrap { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; }
-.efl-title { margin:0 0 5px; font-size:12px; font-weight:650; }
-.efl-box { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px 18px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
-.efl-item { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); white-space:nowrap; }
+.taken-icon.partial { background:var(--c-e8590c); --taken-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 3a9 9 0 0 0 0 18z' fill='black'/%3E%3C/svg%3E"); }   /* picked up partially: half-filled circle */
+.icon-legend-host { display:flex; justify-content:flex-end; margin:10px 0 12px; }
+.icon-legend-host[hidden] { display:none; }
+td > .taken-icon.partial { margin-right:8px; }
+.icon-legend { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; }
+.icon-legend-title { margin:0 0 5px; font-size:12px; font-weight:650; }
+.icon-legend-box { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px 18px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+.icon-legend-item { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); white-space:nowrap; }
 .legend-icon { width:24px; height:24px; cursor:default; }
-.efl-item .taken-icon { cursor:default; }
+.icon-legend-item .taken-icon { cursor:default; }
 
 .source-badge { display:inline-block; padding:2px 8px; border-radius:5px; font-size:11px; font-weight:700; letter-spacing:.4px; white-space:nowrap; }
 .source-badge.ocr { background:var(--c-fff4ec); color:var(--c-e8590c); }
@@ -2607,3 +2640,14 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .manual-header > .full-width{grid-column:1 / -1}
 .manual-rows tr.manual-add-row td{padding:8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .manual-header .pick-date{width:40%;min-width:150px}
+
+/* Registered invoices: columns as wide as their content, the first columns of data centered, the last (Actiuni) takes the rest of the width with its icons on the right. */
+table.invoices-compact { width:auto; min-width:100%; }
+table.invoices-compact th.center, table.invoices-compact td.center { text-align:center; }
+table.invoices-compact th.actions-col, table.invoices-compact td.actions-col { width:100%; text-align:right; }
+table.invoices-compact td.actions-col .row-buttons { justify-content:flex-end; }
+.pickup-badge { display:inline-block; padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+.pickup-badge.total { background:var(--c-13796a); color:var(--c-ffffff); }
+.pickup-badge.partial { background:var(--c-fbe3df); color:var(--c-a63a32); }
+table.invoices-compact td, table.invoices-compact th { white-space:nowrap; }   /* number, supplier name and date each on a single line, shown in full */
+table.invoices-compact td > button.link-like, table.invoices-compact td > a { max-width:none; overflow:visible; text-overflow:clip; white-space:nowrap; }

@@ -1,0 +1,11 @@
+@* Legend of the icons of the table that follows it (rule: every table with icons shows the same legend, built by wwwroot/icon-legend.js from the icons the table really has).
+   Labels overrides the generic text of an icon (name=text;name=text), Note adds a closing remark. Paged puts this host above its table by itself; a table outside Paged gets an <IconLegend /> right before it. *@
+<div class="icon-legend-host" hidden data-labels="@Labels" data-note="@Note" data-scope="@Scope" id="@Id"></div>
+
+@code {
+    [Parameter] public string? Labels { get; set; }
+    [Parameter] public string? Note { get; set; }
+    /// <summary>"list": the legend covers the whole element that follows (a list of cards with row icons) and not only the next table.</summary>
+    [Parameter] public string? Scope { get; set; }
+    [Parameter] public string? Id { get; set; }
+}

@@ -36,6 +36,9 @@ public static class ThemeRules
 
     // The palettes as the choices of a theme: the original one has the explicit id "original" (null in a user's settings means "as in the application").
     public static IReadOnlyList<(string Id, string Name)> PaletteOptions { get; } = [.. DisplayRules.Palettes.Select(palette => (palette.Id.Length == 0 ? OriginalPalette : palette.Id, palette.Name))];
+    // The palettes of one mode (light or dark), the original one first: a palette belongs to a mode, the original look to both.
+    public static IReadOnlyList<(string Id, string Name)> PaletteOptionsFor(string? mode) => [.. DisplayRules.Palettes.Where(palette => palette.Id.Length == 0 || palette.Mode == (mode == DarkMode ? DarkMode : LightMode)).Select(palette => (palette.Id.Length == 0 ? OriginalPalette : palette.Id, palette.Name))];
+    public static bool PaletteFits(string? id, string? mode) => string.IsNullOrEmpty(id) || id == OriginalPalette || DisplayRules.Palettes.Any(palette => palette.Id == id && palette.Mode == (mode == DarkMode ? DarkMode : LightMode));
     public static string PaletteName(string? id) => PaletteOptions.FirstOrDefault(option => option.Id == id).Name ?? PaletteOptions[0].Name;
     public static string ModeName(string? id) => Modes.FirstOrDefault(option => option.Id == id)?.Name ?? Modes[0].Name;
     public static string DecorName(string? id) => Decors.FirstOrDefault(option => option.Id == id)?.Name ?? Decors[0].Name;
@@ -49,6 +52,7 @@ public static class ThemeRules
         var baseTheme = Normalize(global);
         var mode = KnownMode(user?.Mode) ?? baseTheme.Mode;
         var palette = DisplayRules.KnownPalette(user?.Palette) ?? baseTheme.Palette;
+        if (!PaletteFits(palette, mode)) palette = OriginalPalette;   // a light palette is not drawn on the dark theme and the other way round
         var decor = KnownDecor(user?.Decor) ?? baseTheme.Decor;
         if (DecorsInTesting(decor) && !isDeveloper) decor = NoDecor;
         return new(mode, palette == OriginalPalette ? "" : palette, decor);

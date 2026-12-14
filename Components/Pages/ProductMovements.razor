@@ -274,6 +274,7 @@ else
         else
         {
             <div class="table-scroll">
+                <IconLegend />
                 <table class="movement-table">
                     <thead><tr>
                         <th aria-sort="@(descending ? "descending" : "ascending")"><button class="sort-header" @onclick="ToggleSortAsync" aria-label="Sortează după dată @(descending ? "crescător" : "descrescător")">DATA <span aria-hidden="true">@(descending ? "▼" : "▲")</span></button></th>

@@ -52,4 +52,7 @@ internal sealed class UnavailableElcomturAutoService : IElcomturAutoService
     public Task<ElcomturAutoFirms> ReadFirmsAsync(ElcomturAutoInput input, CancellationToken cancellationToken = default) => Out<ElcomturAutoFirms>();
     public Task<ElcomturAutoResult> CheckNowAsync(bool force, CancellationToken cancellationToken = default) => Out<ElcomturAutoResult>();
     public Task<ElcomturAutoResult?> RunScheduledAsync(DateTime localNow, CancellationToken cancellationToken = default) => Out<ElcomturAutoResult?>();
+    public Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) => Out<int>();
+    public Task<ElcomturRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default) => Out<ElcomturRetentionPreview>();
+    public Task<ElcomturRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default) => Out<ElcomturRetentionResult>();
 }

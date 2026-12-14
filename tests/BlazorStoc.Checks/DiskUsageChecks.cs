@@ -19,6 +19,8 @@ public static class DiskUsageChecks
             var without = DiskUsageMeasure.Folder(root, [Path.Combine(root, "inner")]);
             check(without is { Bytes: 100, Files: 1 }, "Disk usage: a nested category folder is left out of the wider one, so nothing is counted twice");
             check(DiskUsageMeasure.Folder(Path.Combine(root, "missing"), []) is null, "Disk usage: a missing folder is reported as not existing");
+            check(DiskUsageMeasure.Folder(Path.Combine(root, "a.bin"), []) is { Bytes: 100, Files: 1 }, "Disk usage: a single file of a module (RO-eFactura JSON) is measured as a path");
+            check(DiskUsageMeasure.Folder(root, [Path.Combine(root, "a.bin")]) is { Bytes: 40, Files: 1 }, "Disk usage: a file counted by its own category is left out of the folder around it");
         }
         finally { try { Directory.Delete(root, recursive: true); } catch (IOException) { } }
 
@@ -59,7 +61,7 @@ public static class DiskUsageChecks
         }
         var dialogCss = File.ReadAllText(Path.Combine(Root(), "wwwroot", "app.css"));
         check(dialogCss.Contains(".app-dialog-frame:has(> .app-dialog-panel.app-dialog-l) { width:min(960px, 100%); }") && dialogCss.Contains(".app-dialog-panel > .app-dialog-head, .app-dialog-panel > .app-dialog-grip { flex:none; display:flex") && dialogCss.Contains(".bug-detail:not(.app-dialog-panel)"), "BUG-0014: the frame has the width of the window so the bar sits on the panel edge, the head is a visible title bar, the detail panel has no stray margin");
-        check(dialogCss.Contains(".bug-filters { margin-bottom:12px; padding:18px 16px 0; }"), "The filters of the lists of reports and proposals have room under the tabs and from the edge of the section");
+        check(dialogCss.Contains("margin-bottom:12px; padding:18px 24px 6px; }") && dialogCss.Contains(".bug-filters > label { display:flex; flex-direction:column;"), "The filters of the lists of reports and proposals have room under the tabs and from the edge of the section");
         foreach (var panel2 in new[] { Path.Combine("Modules", "Proposals", "ProposalsPanel.razor"), Path.Combine("Components", "Shared", "BugReportsPanel.razor") })
         {
             var text2 = File.ReadAllText(Path.Combine(Root(), panel2));

@@ -78,36 +78,21 @@
     }
     @if (efList is not null)
     {
-        <h3>Facturi primite · @shownFrom.ToString("dd.MM.yyyy") – @shownTo.ToString("dd.MM.yyyy") · CUI @efList.Cif <span class="count-badge" id="anaf-ef-count">@Visible.Count</span>@if (excludedHidden > 0) { <small class="muted"> · @excludedHidden excluse din listă</small> }</h3>
+        <h3>Facturi descărcate pe server · CUI @efList.Cif <span class="count-badge" id="anaf-ef-count">@Visible.Count</span>@if (excludedHidden > 0) { <small class="muted"> · @excludedHidden excluse din listă</small> }</h3>
         @if (efList?.Notice is { Length: > 0 } listNotice) { <p class="muted" id="anaf-ef-notice"><small>@listNotice</small></p> }
-        @if (efFetchedAt is { } fetched) { <p class="muted" id="anaf-ef-fetched"><small>Lista a fost citită din RO-eFactura la @fetched.ToString("dd.MM.yyyy HH:mm"). Apasă „Preia din RO-eFactura” pentru date noi.</small></p> }
+        @if (efFetchedAt is { } fetched) { <p class="muted" id="anaf-ef-fetched"><small>Lista a fost citită din RO-eFactura la @fetched.ToString("dd.MM.yyyy HH:mm"). Ultima preluare: @shownFrom.ToString("dd.MM.yyyy") – @shownTo.ToString("dd.MM.yyyy"). Apasă „Preia din RO-eFactura” pentru date noi.</small></p> }
         @if (excludedHidden > 0 || showExcluded)
         {
             <p id="anaf-ef-show-excluded-row"><ToggleSwitch Id="anaf-ef-show-excluded" @bind-Value="showExcluded" OnText="Arată și emitenții excluși" OffText="Arată și emitenții excluși" AriaLabel="Arată și facturile emitenților excluși" /></p>
         }
-        @if (efList.Messages.Count > 0)
-        {
-            <div class="efl-row" id="anaf-ef-legend"><div class="efl-wrap" role="group" aria-labelledby="anaf-ef-legend-title">
-                <p class="efl-title" id="anaf-ef-legend-title">Legenda iconițe</p>
-                <div class="efl-box">
-                    <span class="efl-item"><span class="row-icon view legend-icon" aria-hidden="true"></span>Vizualizează</span>
-                    <span class="efl-item"><span class="row-icon link legend-icon" aria-hidden="true"></span>Preia în stoc</span>
-                    <span class="efl-item"><span class="row-icon load legend-icon" aria-hidden="true"></span>Descarcă ZIP</span>
-                    <span class="efl-item"><span class="taken-icon yes" aria-hidden="true"></span>Preluată</span>
-                    <span class="efl-item"><span class="taken-icon maybe" aria-hidden="true"></span>Posibil preluată</span>
-                    <span class="efl-item"><span class="taken-icon no" aria-hidden="true"></span>Nepreluată</span>
-                    <span class="efl-item"><small>Coloana „Facturile emitentului”: Afișate / Excluse din listă</small></span>
-                </div>
-            </div></div>
-        }
-        @if (Visible.Count == 0) { <p class="muted" id="anaf-ef-empty">@(efList.Messages.Count == 0 ? "Nu există mesaje în această perioadă." : "Toate facturile din această perioadă aparțin emitenților excluși.")</p> }
+        @if (Visible.Count == 0) { <p class="muted" id="anaf-ef-empty">@(efList.Messages.Count == 0 ? "Nu există facturi descărcate pe server." : "Toate facturile descărcate aparțin emitenților excluși.")</p> }
         else
         {
-            <Paged Items="Visible" Id="anaf-efactura-page-size" Context="pageRows" Sorts="EFacturaSorts" DefaultSortKey="date" DefaultDescending="true">
-                <div class="table-scroll"><table id="anaf-ef-table"><thead><tr><SortTh Key="date">DATA</SortTh><SortTh Key="taken">PRELUATĂ</SortTh><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="issuer">CUI EMITENT</SortTh><SortTh Key="template">ȘABLON</SortTh><SortTh Key="total">VALOARE TOTALĂ</SortTh><SortTh Key="upload">ID ÎNCĂRCARE</SortTh><SortTh Key="downloads">DESCĂRCĂRI AZI</SortTh><SortTh Key="excluded">FACTURILE EMITENTULUI</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+            <Paged Items="Visible" Id="anaf-efactura-page-size" Context="pageRows" LegendLabels="link=Preia în stoc|load=Descarcă ZIP" LegendNote="Coloana „Facturile emitentului”: Afișate / Excluse din listă" Sorts="EFacturaSorts" DefaultSortKey="date" DefaultDescending="true">
+                <div class="table-scroll"><table id="anaf-ef-table"><thead><tr><SortTh Key="date">DATA</SortTh><SortTh Key="taken">PRELUATĂ</SortTh><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="template">ȘABLON</SortTh><SortTh Key="total">VALOARE TOTALĂ</SortTh><SortTh Key="upload">ID ÎNCĂRCARE</SortTh><SortTh Key="downloads">DESCĂRCĂRI AZI</SortTh><SortTh Key="excluded">FACTURILE EMITENTULUI</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
                 <tbody>@foreach (var message in pageRows)
                 {
-                    <tr @key="(message.Id, toggleEpoch)" class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenIcon(message)</td><td>@message.IssuerName</td><td>@message.IssuerCif</td><td @onclick:stopPropagation="true">@TemplateIcon(message)</td><td>@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
+                    <tr @key="(message.Id, toggleEpoch)" class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenIcon(message)</td><td title="@($"CUI emitent: {message.IssuerCif}")">@message.IssuerName</td><td>@NumberCell(message)</td><td @onclick:stopPropagation="true">@TemplateIcon(message)</td><td>@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
                         <td>@if (EFacturaRules.IsMessageId(message.Id)) { <button type="button" class="row-icon view" disabled="@busy" aria-label="@($"Vizualizează factura {message.UploadId}")" title="@($"Vizualizează factura {message.UploadId}")" @onclick="() => ViewInvoiceAsync(message)" @onclick:stopPropagation="true"></button> <button type="button" class="row-icon link" disabled="@busy" aria-label="@($"Preia factura {message.UploadId} în Preluare factură")" title="@($"Preia factura {message.UploadId} în Preluare factură")" @onclick="() => RowClickAsync(message)" @onclick:stopPropagation="true"></button> <a class="row-icon load" @onclick:stopPropagation="true" href="@($"/api/anaf/efactura/{message.Id}")" download aria-label="@($"Descarcă factura {message.UploadId} (ZIP)")" title="@($"Descarcă factura {message.UploadId} (ZIP)")"></a> }</td></tr>
                 }</tbody></table></div>
             </Paged>
@@ -206,6 +191,11 @@
     </AppDialog>
 }
 </PageBoundary>
+@if (takenShown is { } shownInvoice)
+{
+    <TakenInvoiceDialog @key="shownInvoice.Id" Invoice="shownInvoice" Closed="() => takenShown = null" />
+}
+
 
 @code {
     private readonly CancellationTokenSource lifetime = new();
@@ -286,7 +276,7 @@
 
     private IReadOnlyDictionary<string, Func<EFacturaMessage, IComparable?>> EFacturaSorts => new Dictionary<string, Func<EFacturaMessage, IComparable?>>
     {
-        ["date"] = item => item.CreatedAt, ["taken"] = item => (int)MatchOf(item).State, ["name"] = item => item.IssuerName, ["issuer"] = item => item.IssuerCif, ["template"] = item => HasXmlTemplate(item) ? 0 : 1, ["total"] = item => item.Total, ["upload"] = item => item.UploadId, ["downloads"] = item => stats.CountOf(item.Id), ["excluded"] = item => IsExcluded(item) ? 1 : 0
+        ["date"] = item => item.CreatedAt, ["taken"] = item => (int)MatchOf(item).State, ["name"] = item => item.IssuerName, ["number"] = item => item.Number, ["template"] = item => HasXmlTemplate(item) ? 0 : 1, ["total"] = item => item.Total, ["upload"] = item => item.UploadId, ["downloads"] = item => stats.CountOf(item.Id), ["excluded"] = item => IsExcluded(item) ? 1 : 0
     };
     private string CsvUrl => efList is null ? "#" : $"/api/anaf/efactura/lista.csv?zile={efList.Days}&filtru={Uri.EscapeDataString(efList.Filter)}";
 
@@ -437,7 +427,7 @@
         if (from < MinDate) { Say($"ANAF păstrează mesajele {EFacturaRules.MaxDays} de zile: prima zi poate fi cel mai devreme {MinDate:dd.MM.yyyy}.", true); return; }
         efList = await EFactura.ListAsync(null, efDays, efFilter, lifetime.Token);
         // The list comes by number of days up to today; only the chosen period is kept (shown, and downloaded by the pickup).
-        efList = efList with { Messages = efList.Messages.Where(item => item.CreatedAt is not { } created || (DateOnly.FromDateTime(created) >= from && DateOnly.FromDateTime(created) <= to)).ToList() };
+        // The table keeps every invoice downloaded to the server; the pickup below downloads only the chosen period.
         (shownFrom, shownTo) = (from, to);
         var kept = await EFactura.GetLastListAsync(lifetime.Token);
         var fromSaved = kept is not null && DateTime.Now - kept.FetchedAt > TimeSpan.FromSeconds(30);
@@ -446,7 +436,7 @@
         if (efList.Errors is { Count: > 0 } listErrors) anafErrors = [.. listErrors];
         // A list made from the archive (no sign-in to ANAF): nothing can be downloaded, so no pickup is started; the notice above the list says why.
         if (efList.Notice is { Length: > 0 }) return;
-        var missing = await EFactura.GetMissingAsync(efList, lifetime.Token);
+        var missing = (await EFactura.GetMissingAsync(efList, lifetime.Token)).Where(item => item.CreatedAt is not { } created || (DateOnly.FromDateTime(created) >= from && DateOnly.FromDateTime(created) <= to)).ToList();
         if (missing.Count > 0 && running is null)
         {
             if (missing.Count > EFacturaPickupJob.BatchSize) pendingStart = missing;
@@ -551,7 +541,18 @@
         templateSample = xml; templateSampleName = name; templateKey++;
     });
 
+    private SupplierInvoice? takenShown;
     private EFacturaMatch MatchOf(EFacturaMessage message) => efMatches.GetValueOrDefault(message.Id) ?? new(EFacturaTaken.No, []);
+
+    // The number of the invoice (read from the downloaded ZIP): when the invoice was taken (all or part of it) it is a link that shows what was taken, like the number in Facturi inregistrate.
+    private RenderFragment NumberCell(EFacturaMessage message) => @<text>
+        @if (message.Number.Length > 0 && MatchOf(message) is { State: EFacturaTaken.Yes, Invoices.Count: > 0 } taken)
+        {
+            var invoice = taken.Invoices[0];
+            <button type="button" class="category-table-link link-like" title="@($"Arată ce s-a preluat din factura {message.Number}")" @onclick="() => takenShown = invoice" @onclick:stopPropagation="true"><strong>@message.Number</strong></button>
+        }
+        else { @message.Number }
+    </text>;
 
     private string RowTitle(EFacturaMessage message) => MatchOf(message).State switch
     {
@@ -564,11 +565,12 @@
     {
         var match = MatchOf(message);
         var first = match.Invoices.FirstOrDefault();
+        var partial = match.State == EFacturaTaken.Yes && match.Invoices.Any(invoice => invoice.PickupType == SupplierInvoicePickupTypes.Partial);
         var text = match.State == EFacturaTaken.No ? "Nepreluată" : match.State == EFacturaTaken.Yes
-            ? $"Preluată: factura {first?.Number} din {(first is null ? "" : StockMovementRules.DisplayDate(first.Date))} ({(first is null ? "" : SupplierInvoiceSources.Name(first.Source))})"
+            ? $"{(partial ? "Preluată parțial" : "Preluată")}: factura {first?.Number} din {(first is null ? "" : StockMovementRules.DisplayDate(first.Date))} ({(first is null ? "" : SupplierInvoiceSources.Name(first.Source))})"
             : $"Posibil preluată (data diferă de factura {first?.Number} din {(first is null ? "" : StockMovementRules.DisplayDate(first.Date))}): necesită verificare";
         builder.OpenElement(0, "span");
-        builder.AddAttribute(1, "class", "taken-icon " + (match.State == EFacturaTaken.Yes ? "yes" : match.State == EFacturaTaken.Maybe ? "maybe" : "no"));
+        builder.AddAttribute(1, "class", "taken-icon " + (partial ? "partial" : match.State == EFacturaTaken.Yes ? "yes" : match.State == EFacturaTaken.Maybe ? "maybe" : "no"));
         builder.AddAttribute(2, "role", "img");
         builder.AddAttribute(3, "aria-label", text);
         builder.AddAttribute(4, "title", text);

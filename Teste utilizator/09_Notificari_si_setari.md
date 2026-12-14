@@ -3,6 +3,19 @@
 Fluxul: Setari (administrator: ANAF, notificari, harta, Facturi) -> sabloane de notificari -> /notificari arata alertele active, rezolvate si ordonate dupa urgenta; meniul are un contor.
 
 ## Modificari de testat
+### 14.12.2026 - Retentie, spatiu pe disc, legenda iconitelor, insigna de stoc, teme
+
+**Ce s-a adaugat:** retentia facturilor RO-eFactura si a fisierelor Elcomtur (90-365 zile, Setari), defalcarea spatiului include RO-eFactura/Elcomtur/ActivityApp, legenda iconitelor deasupra tabelelor, insigna cu stocul total in meniul Produse (toggle in Setari afisare), paletele intunecate se vad distinct in Setari -> Teme.
+**Ce face acum:** o modificare a retentiei care sterge fisiere cere confirmare (numarul fisierelor, ireversibil); stergerea ruleaza si zilnic.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Setari -> ANAF -> RO-eFactura, sectiunea 4 | Sectiunile pornesc inchise; valoarea 90-365; popup cu numarul de facturi la stergere | |
+| 2 | Setari -> Preluare Elcomtur, retentie | Acelasi comportament; campurile aliniate | |
+| 3 | Setari -> Baza de date -> Spatiu | Randuri pentru RO-eFactura, Elcomtur, ActivityApp; caile pe randuri separate | |
+| 4 | Meniul Produse | Insigna cu bucati pe categorii si subcategorii; rosie la 0; dispare cu toggle-ul oprit | |
+| 5 | Setari -> Teme, mod Intunecat | Cele 8 palete se vad cu culori diferite | |
+
 
 ### 09.12.2026 - Buget de apeluri catre ANAF (e-Factura)
 

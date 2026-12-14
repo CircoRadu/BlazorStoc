@@ -146,7 +146,7 @@ public static class EFacturaChecks
             check(shown.Find("#efv-seller").TextContent.Contains("Magazin Mixt la Colt SRL") && shown.Find("#efv-header").TextContent.Contains("xyz 98") && shown.Find("#efv-totals").TextContent.Contains("221.49") && shown.FindAll("#efv-lines tbody tr").Count == 1 && shown.FindAll("#efv-taxes tbody tr").Count == 1, "e-Factura viewer: the window shows seller, header, totals, VAT breakdown and lines");
             // Print and save as PDF from the viewer.
             var pdf = EFacturaPdfWriter.Write(read);
-            check(pdf.Length > 1000 && Encoding.ASCII.GetString(pdf, 0, 4) == "%PDF" && EFacturaPdfWriter.FileName(read) == "factura-xyz_98.pdf", "e-Factura PDF: the invoice is written as a PDF with a file name from its number");
+            check(pdf.Length > 1000 && Encoding.ASCII.GetString(pdf, 0, 4) == "%PDF" && EFacturaPdfWriter.FileName(read) == "factura-Magazin_Mixt_la_Colt-xyz_98.pdf", "e-Factura PDF: the invoice is written as a PDF with a file name from the seller and its number");
             var withActions = context.Render<EFacturaViewDialog>(parameters => parameters.Add(p => p.Content, Encoding.UTF8.GetBytes(ubl)).Add(p => p.MessageId, "3001"));
             check(withActions.FindAll("#efv-print").Count == 1 && withActions.Find("#efv-pdf").GetAttribute("href") == "/api/anaf/efactura/3001/factura.pdf" && shown.FindAll("#efv-print").Count == 0, "e-Factura viewer: print and save as PDF are offered when the invoice comes from a message");
             var view = context.Render<EFacturaCheckDialog>(parameters => parameters.Add(p => p.Message, message).Add(p => p.Match, new EFacturaMatch(EFacturaTaken.Yes, [stored])).Add(p => p.Xml, invoiceXml).Add(p => p.ViewOnly, true));

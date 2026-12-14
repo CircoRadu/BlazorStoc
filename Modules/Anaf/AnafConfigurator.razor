@@ -62,6 +62,7 @@ else
             <label>Lista negăsiților<input @bind="config.NotFound" @bind:after="Edited" /></label>
             <label>Identificarea CUI în fiecare element<input @bind="config.Identity" @bind:after="Edited" /></label>
         </div>
+        <IconLegend />
         <div class="table-scroll"><table class="anaf-mappings"><thead><tr><th>DENUMIRE</th><th>FOLOSIT ÎN</th><th>CALE</th><th>TIP</th><th>OBLIGATORIU</th><th>CÂND ANAF NU TRIMITE CÂMPUL</th><th>CÂND ANAF DĂ ALTĂ VALOARE</th><th></th></tr></thead><tbody>
         @for (var i = 0; i < config.Mappings.Count; i++)
         {
@@ -105,6 +106,7 @@ else
             @if (test.Errors.Count > 0) { <ul class="anaf-errors">@foreach (var e in test.Errors) { <li>@e</li> }</ul> }
             @if (test.Mapped.Count > 0)
             {
+                <IconLegend />
                 <div class="table-scroll"><table class="settings-result"><thead><tr><th>CÂMP</th><th>VALOARE INTERPRETATĂ</th><th>CALE</th></tr></thead><tbody>
                 @foreach (var value in test.Mapped) { <tr><td>@value.Label</td><td>@(value.Value ?? "necunoscut")</td><td><code>@value.Path</code></td></tr> }
                 </tbody></table></div>
@@ -122,6 +124,7 @@ else
         </div>
         @if (state is { History.Count: > 0 })
         {
+            <IconLegend />
             <div class="table-scroll"><table class="settings-result"><thead><tr><th>VERSIUNE</th><th>DATA</th><th>ADMINISTRATOR</th><th>CREATĂ PRIN</th><th>ACTIVĂ</th><th></th></tr></thead><tbody>
             @foreach (var version in state.History.AsEnumerable().Reverse())
             {

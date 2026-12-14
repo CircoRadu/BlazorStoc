@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: cautare in Preluare RO-eFactura</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:1300px}
+h3{margin:0 0 6px;font-size:16px}.badge{display:inline-block;background:#eef3ef;color:#748a7e;font-size:11px;font-weight:700;padding:6px 12px;border-radius:5px;margin-left:6px}
+small{color:var(--muted)}
+.bar{display:flex;align-items:center;gap:16px;margin:14px 0 10px}
+.search{display:flex;align-items:center;gap:8px;width:420px;height:40px;padding:0 12px;border:1px solid #c9d6d2;border-radius:8px;background:#fff;color:var(--muted)}
+.search:focus-within{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.search input{flex:1;border:0;outline:0;font:inherit;color:#192d31;background:transparent}
+.search .x{cursor:pointer;display:none;color:var(--muted)}.search.has .x{display:inline}
+.sw{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px;color:var(--muted)}.sw i{width:30px;height:18px;border-radius:10px;background:#b8c4be;display:inline-block;position:relative}.sw i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);text-align:left;padding:14px 12px;background:#f5f7f6}
+td{padding:14px 12px;border-top:1px solid var(--line)}
+mark{background:#fff0a8;color:inherit;border-radius:2px}
+.empty{display:none;padding:24px;text-align:center;color:var(--muted)}
+.count{color:var(--muted);font-size:12px;margin-left:auto}
+</style></head><body>
+<div class="card">
+<h3>Facturi descărcate pe server · CUI 9178894 <span class="badge" id="n">5</span></h3>
+<small>Lista a fost citită din RO-eFactura la 14.12.2026 15:05.</small>
+<div class="bar">
+  <label class="search" id="box"><span>⌕</span><input id="q" placeholder="Caută după furnizor sau număr factură…" aria-label="Caută facturi"><span class="x" id="x" title="Șterge căutarea">✕</span></label>
+  <span class="sw"><i></i>Arată și emitenții excluși</span>
+  <span class="count" id="c"></span>
+</div>
+<table><thead><tr><th>DATA</th><th>PRELUATĂ</th><th>NUME EMITENT</th><th>NR. FACTURĂ</th><th>VALOARE TOTALĂ</th><th>ID ÎNCĂRCARE</th></tr></thead>
+<tbody id="b">
+<tr><td>14.12.2026 13:16</td><td>○</td><td>PLUXEE ROMANIA SRL</td><td>CXC2612019773</td><td>6.036,30 RON</td><td>7169472304</td></tr>
+<tr><td>14.12.2026 12:52</td><td>○</td><td>SPYSHOP SRL</td><td>SS867596</td><td>201,00 RON</td><td>7169331910</td></tr>
+<tr><td>11.12.2026 10:00</td><td>✓</td><td>TELESYSTEM SRL</td><td>111106021</td><td>670,63 RON</td><td>7206735269</td></tr>
+<tr><td>11.12.2026 09:12</td><td>✓</td><td>ATU TECH SRL</td><td>123123</td><td>1.210,00 RON</td><td>7201112233</td></tr>
+<tr><td>01.12.2026 09:00</td><td>◐</td><td>SPYSHOP SRL</td><td>SS861200</td><td>98,50 RON</td><td>7150000111</td></tr>
+</tbody></table>
+<div class="empty" id="e">Nicio factură nu se potrivește cu „<span id="t"></span>”.</div>
+<p><small>Căutarea filtrează lista pe loc, fără majuscule și fără diacritice, după numele emitentului și după numărul facturii (și după CUI-ul emitentului). Potrivirea e evidențiată în rând; numărul din titlu arată câte rânduri rămân. Se combină cu „Arată și emitenții excluși”. Încearcă: <em>spy</em>, <em>8675</em>, <em>telesystem</em>.</small></p>
+</div>
+<script>
+const rows=[...document.querySelectorAll('#b tr')], q=document.getElementById('q'), norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+rows.forEach(r=>[2,3].forEach(i=>r.children[i].dataset.t=r.children[i].textContent));
+function run(){const v=norm(q.value.trim());let n=0;
+ rows.forEach(r=>{const hit=!v||norm(r.children[2].dataset.t+' '+r.children[3].dataset.t).includes(v);r.style.display=hit?'':'none';if(hit)n++;
+  [2,3].forEach(i=>{const c=r.children[i],t=c.dataset.t,k=norm(t).indexOf(v);c.innerHTML=v&&k>=0?t.slice(0,k)+'<mark>'+t.slice(k,k+v.length)+'</mark>'+t.slice(k+v.length):t;});});
+ document.getElementById('n').textContent=n;document.getElementById('c').textContent=v?n+' din '+rows.length:'';
+ document.getElementById('box').classList.toggle('has',!!q.value);document.getElementById('e').style.display=n?'none':'block';document.getElementById('t').textContent=q.value;}
+q.addEventListener('input',run);document.getElementById('x').onclick=()=>{q.value='';run();q.focus()};run();
+</script></body></html>

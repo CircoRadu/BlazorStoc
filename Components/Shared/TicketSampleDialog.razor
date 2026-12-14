@@ -20,6 +20,7 @@
 
         <h3>Coloane obligatorii</h3>
         <p class="muted"><small>Numărul tichetului este obligatoriu și îl alegi tu: corespondența nu se salvează fără el. Titlul se poate citi din orice coloană; CUI-ul clientului se preia mereu din coloana de mai jos. Coloanele pot fi text, număr sau dată; valoarea se vede imediat din tichetul exemplu.</small></p>
+        <IconLegend />
         <div class="table-scroll"><table class="catalog-table" id="ticket-sample-required">
             <thead><tr><th>Informația</th><th>Se citește din coloana</th><th>Valoare din acest tichet</th></tr></thead>
             <tbody>
@@ -65,6 +66,7 @@
         @if (Used.Count == 0) { <p class="muted" id="ticket-sample-used-empty">Nu este folosită nicio coloană.</p> }
         else
         {
+            <IconLegend />
             <div class="table-scroll"><table class="catalog-table" id="ticket-sample-used">
                 <thead><tr><th><span class="visually-hidden">Ordine</span></th><th>Descriere</th><th>Citit din</th><th>Valoare din acest tichet</th><th>Rol</th><th>Se atașează ca</th><th>Operații</th></tr></thead>
                 <tbody>
@@ -121,6 +123,7 @@
             <CollapsibleSection Id="@($"ticket-sample-group-{current.Table}")" Expanded="true" RootClass="bug-help" HeaderRowClass="collapsible-header" ToggleClass="bug-help-toggle" ContentClass="bug-help-body">
                 <Header>@GroupName(current.Table) <span class="count-badge">@current.Columns.Count</span></Header>
                 <ChildContent>
+                    <IconLegend />
                     <div class="table-scroll"><table class="catalog-table" id="@($"ticket-sample-{current.Table}")">
                         <thead><tr><th>Coloana</th><th>Tip</th><th>Valoare</th><th>Folosit pentru</th><th>Folosit</th></tr></thead>
                         <tbody>
@@ -191,6 +194,7 @@
         else
         {
             <p class="muted"><small>Informațiile așa cum se preiau cu corespondența de pe ecran (chiar nesalvată), cu valorile acestui tichet.</small></p>
+            <IconLegend />
             <div class="table-scroll"><table class="catalog-table" id="ticket-sample-preview">
                 <thead><tr><th>Informație</th><th>Citită din</th><th>Valoare din acest tichet</th><th>Merge în</th></tr></thead>
                 <tbody>

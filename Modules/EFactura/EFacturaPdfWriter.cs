@@ -18,8 +18,14 @@ public static class EFacturaPdfWriter
     private static readonly XSolidBrush Black = new(XColors.Black);
     private static readonly XPen Rule = new(XColors.Black, 0.75);
 
-    public static string FileName(EFacturaDocument document) =>
-        "factura-" + new string((document.Number.Length > 0 ? document.Number : "efactura").Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray()) + ".pdf";
+    // "factura-<furnizor>-<numar>.pdf": the seller's name comes before the invoice number (letters and digits, the rest as _).
+    public static string FileName(EFacturaDocument document)
+    {
+        static string Safe(string text) => new string(text.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray()).Trim('_');
+        // The legal form (SRL, S.R.L., SA, S.A.) is left out of the name.
+        var seller = Safe(System.Text.RegularExpressions.Regex.Replace(document.Seller.Name, @"(?<![\p{L}\p{N}])(S\.?\s?R\.?\s?L\.?(-D)?|S\.?\s?A\.?)(?![\p{L}\p{N}])", " ", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim());
+        return "factura-" + (seller.Length > 0 ? seller + "-" : "") + Safe(document.Number.Length > 0 ? document.Number : "efactura") + ".pdf";
+    }
 
     public static byte[] Write(EFacturaDocument doc)
     {

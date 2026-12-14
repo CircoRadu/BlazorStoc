@@ -9,6 +9,13 @@ Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`)
 - Motorul de facturi este geometric (`Services/Invoices`); utilizatorii obisnuiti creeaza/modifica sabloane, stergerea ramane administratorului.
 - Harta codului: `docs/HARTA_COD.md`. Reguli permanente: `CLAUDE.md`.
 
+## Ultimul lucru facut (14.12.2026): pachetul 0.6.62, RO-eFactura lansat live (branch claude/preluare-facturi-flux)
+
+- Livrat in 0.6.57-0.6.62: vezi linia din IMPLEMENTED.md de la 14.12.2026. RO-eFactura (modul EFactura 1.5.0) nu mai este in test view; daca serverul live are o alegere salvata de test view pentru el, ea suprascrie valoarea implicita (Setari -> Module).
+- Validari: suita completa din release.ps1 0.6.62: 2475 verificari, 0 erori; verificari in browser pe instanta de test (legenda, retentie, insigne stoc, lista RO-eFactura, Facturi inregistrate, palete intunecate).
+- Neverificat: badge-ul "Partiala" pe un rand real, descarcare reala a PDF-ului cu numele nou, incarcarea anuntului in aplicatie.
+- Urmatorul pas: TODO.md Task 2 (camp de cautare in Preluare RO-eFactura; mockup docs/mockup-efactura-cautare).
+
 ## Ultimul lucru facut (12.12.2026): flux nou de preluare factura (branch claude/preluare-facturi-flux)
 - Meniul Facturi, pagina Modules/Invoices/InvoiceManualPickup, tip preluare total/partial (migrarile 120-121), pe produs raman 3 origini, GroupSelect in loc de GroupTreePicker, decorul de Craciun in prim plan. Detalii in IMPLEMENTED.md; ramas: help/capturi (docs/HELP_DE_REGENERAT.md), fluxul XML ramane in asteptare, preluarea RO-eFactura nu seteaza tipul.
 
