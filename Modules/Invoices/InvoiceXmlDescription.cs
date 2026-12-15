@@ -34,7 +34,7 @@ public static class InvoiceXmlDescription
     public static string Default(InvoiceXmlMapping mapping)
     {
         var header = HeaderOf(mapping);
-        return "Factura <Număr factură>" + (header.Contains("Furnizor") ? " · <Furnizor>" : "") + " (preluată din XML)";
+        return "Factura <Număr factură>" + (header.Contains("Furnizor") ? " · <Furnizor>" : "") + " (preluată din RO-eFactura)";
     }
 
     public static IReadOnlyList<string> Problems(string template, InvoiceXmlMapping mapping)

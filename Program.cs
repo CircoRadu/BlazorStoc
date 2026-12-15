@@ -403,7 +403,11 @@ app.MapGet("/api/anaf/efactura/{id}", async (string id, IAnafEFacturaService efa
     try
     {
         var file = await efactura.DownloadAsync(id, token);
-        return Results.File(file.Content, "application/zip", file.FileName);
+        // Named "efactura-<numar>-<data>-<furnizor>.zip" from what the invoice says; an unreadable file keeps the name of the message.
+        var name = file.FileName;
+        try { name = EFacturaPdfWriter.ZipFileName(EFacturaDocumentReader.Read(file.Content)); }
+        catch (InvalidDataException) { }
+        return Results.File(file.Content, "application/zip", name);
     }
     catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
     catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }

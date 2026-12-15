@@ -40,6 +40,8 @@ data = await new DemoProductRepository().GetProductsAsync();
                 await PickupWizardChecks.RunAsync(Check);
                 await PickupWizardChecks.TemplateFlowAsync(Check);
                 await PickupWizardChecks.LinkButtonAsync(Check);
+                await PickupWizardChecks.XmlEditFromListAsync(Check);
+                await PickupWizardChecks.TemplateTabsAndSearchAsync(Check);
             },
             ["suppliers"] = async () =>
             {
@@ -48,7 +50,7 @@ data = await new DemoProductRepository().GetProductsAsync();
                 await SupplierChecks.PickupAsync(Check);
             },
             ["groups"] = async () => await ProductGroupsChecks.RunAsync(Check),
-            ["reasons"] = () => { ReasonSummaryChecks.Run(Check); return Task.CompletedTask; },
+            ["reasons"] = () => { ReasonSummaryChecks.Run(Check); UserTypeNewRightsChecks.Run(Check); return Task.CompletedTask; },
             ["notes"] = () => ConsumptionNoteChecks.RunAsync(Check),
             ["nas"] = () => NasBackupChecks.RunAsync(Check),
             ["backupdownload"] = async () => { await BackupDownloadChecks.RunAsync(Check); BackupDownloadTableChecks.Run(Check); },

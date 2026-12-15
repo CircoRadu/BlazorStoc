@@ -6,6 +6,7 @@
    is shown by its number as a link (the RO-eFactura list). *@
 <AppDialog TitleId="taken-invoice-title" HelpTopic="facturi-detaliu" HelpAbout="Factura deschisă" OnClose="Closed"><TitleContent>Factura @Invoice.Number</TitleContent><ChildContent>
     <p class="delete-object"><strong>@Invoice.SupplierName</strong> · emisă la @StockMovementRules.DisplayDate(Invoice.Date)@(Invoice.PickupType == SupplierInvoicePickupTypes.Partial ? " · preluată parțial" : "")</p>
+    <p class="muted" id="taken-invoice-by"><small>@SupplierInvoiceRules.TakenBy(Invoice)</small></p>
     @if (loading) { <div role="status"><div class="spinner"></div></div> }
     else if (error is not null) { <div class="validation-message" role="alert">@error</div> }
     else if (entries.Count == 0) { <p class="muted">Din această factură nu s-a preluat nicio intrare în stoc.</p> }

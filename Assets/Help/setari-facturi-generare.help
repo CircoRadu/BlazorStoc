@@ -1,6 +1,6 @@
-# Setări · Generare șablon factură
+# Setări · Generare șablon factură OCR - PDF
 Ruta: /setari
-Tab: Generare șablon factură
+Tab: Generare șablon factură OCR - PDF
 Cautare: sablon factura generare analiza pdf scanat xml zip campuri coloane linii demarcare overlay salveaza furnizor cui descriere intrare stoc
 Captura: pagina | /setari | click sel:#tile-facturi; upload factura-demo.pdf; full | Generarea șablonului de factură
 Captura: campuri | /setari | click sel:#tile-facturi; wait 800; upload factura-demo.pdf; wait 1500; jsclick sel:details.invoice-section:nth-of-type(1) summary; wait 500; scroll details.invoice-section[open] | Câmpurile din antet

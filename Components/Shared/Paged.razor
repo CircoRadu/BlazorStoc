@@ -37,6 +37,9 @@
     /// <summary>Texts of the table icon legend that differ from the generic ones (name=text|name=text) and a closing remark; see IconLegend.</summary>
     [Parameter] public string? LegendLabels { get; set; }
     [Parameter] public string? LegendNote { get; set; }
+    /// <summary>When this value changes (a search text, a filter) the table goes back to its first page.</summary>
+    [Parameter] public object? ResetKey { get; set; }
+    private object? lastResetKey;
 
     private int size, page = 1;
     private string? sortKey;
@@ -46,6 +49,7 @@
     private string StateKey => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] + "|" + Id;
 
     protected override void OnInitialized() { size = DefaultSize; sortKey = DefaultSortKey; descending = DefaultDescending; }
+    protected override void OnParametersSet() { if (!Equals(ResetKey, lastResetKey)) { lastResetKey = ResetKey; page = 1; } }
 
     // The state of the table in this browser tab is read after the first render (the script cannot be reached earlier).
     protected override async Task OnAfterRenderAsync(bool firstRender)

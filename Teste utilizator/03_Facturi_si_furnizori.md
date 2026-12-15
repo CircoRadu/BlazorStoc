@@ -4,6 +4,18 @@ Fluxul: Administrare -> Furnizori (registru dupa CUI) -> facturile se inregistre
 
 ## Modificari de testat
 
+### 15.12.2026 - Lista RO-eFactura, fereastra facturii, intrari fara factura
+
+**Ce s-a adaugat:** cautare dupa furnizor/numar in lista RO-eFactura, titlu cu numele firmei, coloana "Preluata" cu insigna Total/Partial si data preluarii, coloana "Sursa" cu insigne text, "Preluata de" in fereastra facturii, ZIP cu nume efactura-numar-data-furnizor, intrarile "Punct zero - preluare din ESPStoc" ascunse din Intrari fara factura.
+
+**Ce face acum:**
+1. Preluare din RO-eFactura: deasupra tabelului apare campul de cautare (furnizor sau numar factura, fara diferenta de majuscule/diacritice); "N din M", butonul de stergere si mesajul "Nicio factura nu se potriveste" functioneaza. Comutatorul "Arata si emitentii exclusi" sta deasupra campului, aliniat la stanga cu el.
+2. Titlul listei arata numele firmei din Setari -> Date firma (CUI doar daca numele nu e setat); coloana "Data" se numeste "Data incarcarii in RO-eFactura".
+3. Coloana "Preluata": o factura preluata are insigna Total sau Partial inaintea glifei si, dedesubt, data si ora preluarii; "Posibil preluata"/"Nepreluata" raman doar cu glifa. Legenda iconitelor explica insigna.
+4. Facturi inregistrate: coloana "Sursa" arata OCR / RO-eFactura / Manual (insigne). Fereastra unei facturi arata sub furnizor "Preluata de <utilizator> la <data ora>"; titlul ferestrei de vizualizare RO-eFactura contine si furnizorul.
+5. ZIP-ul descarcat din lista se numeste efactura-<numar>-<dd.MM.yyyy>-<furnizor>.zip.
+6. Tabul "Intrari fara factura" nu mai listeaza intrarile cu descrierea "Punct zero - preluare din ESPStoc (...)", nici la filtrul "Nespecificat".
+
 ### 14.12.2026 - Facturi inregistrate si lista RO-eFactura
 
 **Ce s-a adaugat:** coloane compacte si centrate in Facturi inregistrate (antet "Actiuni", badge verde Totala / roz Partiala, numar, furnizor si data pe un singur rand); in Preluare din RO-eFactura tabelul arata toate facturile descarcate pe server, cu numarul facturii in locul CUI-ului emitent (link spre ce s-a preluat); PDF-ul salvat porneste cu furnizorul.

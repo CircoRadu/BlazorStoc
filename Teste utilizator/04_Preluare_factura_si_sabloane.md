@@ -4,6 +4,16 @@ Fluxul: Stoc -> Preluare factura -> incarci PDF/scanare -> pas 1 (tabelul si col
 
 ## Modificari de testat
 
+### 15.12.2026 - Sabloane XML editabile, taburi OCR/XML, cautare dupa furnizor
+
+**Ce s-a adaugat:** editarea sabloanelor XML existente (popup), textul precompletat "preluata din RO-eFactura", lista de sabloane salvate in doua taburi cu cautare dupa furnizor, tabul "Generare sablon factura OCR - PDF".
+
+**Ce face acum:**
+1. Setari -> Facturi -> Sabloane salvate: sus este campul "Cauta dupa furnizor", sub el taburile "OCR - PDF" si "RO-eFactura - XML" (fiecare cu numarul de sabloane); cautarea (nume sau CUI, fara diferenta de majuscule/diacritice) se aplica in tabul deschis, numerele din taburi arata potrivirile.
+2. Un sablon XML are iconita de editare: se deschide fereastra "Editare sablon XML" (popup); dupa salvare lista se reincarca si apare mesajul ca modificarile se aplica doar preluarilor viitoare. Sabloane XML noi se fac doar din Preluare RO-eFactura.
+3. Descrierea precompletata a intrarii in stoc incepe cu "preluata din RO-eFactura" (nu "din XML").
+4. Primul tab din Setari -> Facturi se numeste "Generare sablon factura OCR - PDF".
+
 ### 16.10.2026 - Preluarea facturilor ca modul (oprire fara efect asupra restului aplicatiei)
 
 **Verificat de agent 19.10.2026** (pe instanta de test, baza de test; vezi `docs/TESTE_RAMASE.md`, „Verificare completa a modulelor”).

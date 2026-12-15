@@ -24,6 +24,7 @@ public static partial class MariaExtendedChecks
         await products.CreateSubcategoryAsync(category, subcategory);
         var p1 = await products.CreateAsync(new ProductInput { Name = $"Ext Libere 1 {suffix}", Category = category, Subcategory = subcategory });
         var p2 = await products.CreateAsync(new ProductInput { Name = $"Ext Libere 2 {suffix}", Category = category, Subcategory = subcategory });
+        var pZero = await products.CreateAsync(new ProductInput { Name = $"Ext Punct zero {suffix}", Category = category, Subcategory = subcategory });
         var supplier = await suppliers.CreateAsync(new SupplierInput { Name = $"Furnizor Liber {suffix}", Cui = SupplierChecks.ValidCui(Random.Shared.Next(1_000_000, 9_999_999)) });
         var other = await suppliers.CreateAsync(new SupplierInput { Name = $"Alt Furnizor Liber {suffix}", Cui = SupplierChecks.ValidCui(Random.Shared.Next(1_000_000, 9_999_999)) });
         var supplierIds = new List<int> { supplier.Id, other.Id };
@@ -53,6 +54,10 @@ public static partial class MariaExtendedChecks
             var recent = await movements.GetFreeEntriesAsync(new FreeEntryQuery(FreeEntryType.Donation));
             Check(awaitedList.Count == 1 && awaitedList[0].MovementId == awaited.Movement.Id && awaitedList[0].SupplierName == supplier.Name && old.Any(item => item.MovementId == awaited.Movement.Id) && old.All(item => item.MovementId != donation.Movement.Id) && recent.Any(item => item.MovementId == donation.Movement.Id),
                 "Free entries are listed with filters by reason, supplier and age");
+            var pointZeroInput = Entry(1, "Punct zero - preluare din ESPStoc (ESP_Stoc_backup_test.zip)"); pointZeroInput.FreeType = FreeEntryType.Donation;
+            var pointZero = await movements.CreateAsync(pZero.Id, pointZeroInput);
+            Check((await movements.GetFreeEntriesAsync(new FreeEntryQuery(FreeEntryType.Donation))).All(item => item.MovementId != pointZero.Movement.Id) && (await movements.GetFreeEntriesAsync(new FreeEntryQuery(Unspecified: true))).All(item => item.MovementId != pointZero.Movement.Id),
+                "The entries of the point zero import from ESPStoc are not listed among the entries without an invoice");
 
             // Notification: one per group (supplier + date), the object closes when the group is tied to an invoice.
             var reader = new MariaAwaitedEntryReader(configuration);
@@ -133,6 +138,7 @@ public static partial class MariaExtendedChecks
             await DeleteMovementsNewestFirstAsync(movements, p1.Id);
             await DeleteMovementsNewestFirstAsync(movements, p2.Id);
             await DeleteMovementsNewestFirstAsync(movements, p3.Id);
+            await DeleteMovementsNewestFirstAsync(movements, pZero.Id);
             await products.DeleteAsync((await products.GetProductAsync(p3.Id))!, "Ext curatare");
             foreach (var id in supplierIds)
             {
@@ -141,6 +147,7 @@ public static partial class MariaExtendedChecks
             }
             await products.DeleteAsync((await products.GetProductAsync(p1.Id))!, "Ext curatare");
             await products.DeleteAsync((await products.GetProductAsync(p2.Id))!, "Ext curatare");
+            await products.DeleteAsync((await products.GetProductAsync(pZero.Id))!, "Ext curatare");
             await ExecuteAsync(probe, "DELETE FROM subcategories WHERE name=@n", ("@n", subcategory));
             await ExecuteAsync(probe, "DELETE FROM categories WHERE name=@n", ("@n", category));
         }

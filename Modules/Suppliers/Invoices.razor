@@ -70,7 +70,7 @@ else
         {
             <tr @key="invoice.Id">
                 <td><button type="button" class="category-table-link link-like" title="Arată produsele preluate din factură" @onclick="() => OpenAsync(invoice)"><strong>@invoice.Number</strong></button></td>
-                <td><span class="source-icon @(string.IsNullOrEmpty(invoice.Source) ? "unknown" : invoice.Source)" role="img" aria-label="@SupplierInvoiceSources.Name(invoice.Source)" title="@SupplierInvoiceSources.Name(invoice.Source)"></span></td>
+                <td><span class="source-badge @(string.IsNullOrEmpty(invoice.Source) ? "unknown" : invoice.Source)" title="@SupplierInvoiceSources.Name(invoice.Source)">@SupplierInvoiceSources.Badge(invoice.Source)</span></td>
                 <td><a class="category-table-link" href="@SupplierNavigation.SupplierUrl(invoice.SupplierId)">@invoice.SupplierName</a></td>
                 <td class="center">@StockMovementRules.DisplayDate(invoice.Date)</td>
                 <td class="center"><span class="pickup-badge @(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "partial" : "total")" title="@(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "Factură preluată parțial" : "Factură preluată total")">@SupplierInvoicePickupTypes.Name(invoice.PickupType)</span></td>
@@ -95,6 +95,7 @@ else
 {
     <AppDialog TitleId="invoice-entries-title" HelpTopic="facturi-detaliu" HelpAbout="Factura deschisă" OnClose="CloseEntries"><TitleContent>Factura @shown.Number</TitleContent><ChildContent>
             <p class="delete-object"><strong>@shown.SupplierName</strong> · emisă la @StockMovementRules.DisplayDate(shown.Date)</p>
+            <p class="muted" id="invoice-taken-by"><small>@SupplierInvoiceRules.TakenBy(shown)</small></p>
             @if (entriesLoading) { <div role="status"><div class="spinner"></div></div> }
             else if (entriesError is not null) { <div class="validation-message" role="alert">@entriesError</div> }
             else if (entries.Count == 0) { <p class="muted">Din această factură nu s-a preluat nicio intrare în stoc.</p> }

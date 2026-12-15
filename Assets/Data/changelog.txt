@@ -1,3 +1,27 @@
+## 0.6.65 | 15.12.2026
+### Diverse
+- Fereastra unei facturi preluate arată, sub furnizor, cine a preluat-o (utilizatorul) și când.
+- Editarea unui șablon XML de factură se face acum într-o fereastră (popup) deasupra listei de șabloane.
+- Șabloanele salvate sunt împărțite în două taburi, „OCR - PDF” și „RO-eFactura - XML”, cu un câmp de căutare după furnizor deasupra taburilor (căutarea se face în tabul deschis); tabul de generare se numește acum „Generare șablon factură OCR - PDF”.
+
+## 0.6.64 | 15.12.2026
+### Funcționalități noi
+- PROP-0073: la editarea unui tip de utilizator apare lista „Drepturi noi disponibile” cu funcțiile existente, potrivite pentru un utilizator obișnuit, pe care tipul nu le are încă; le adaugi pe cele dorite (sau pe toate) și salvezi. Nimic nu se acordă singur.
+
+### Diverse
+- Fereastra de vizualizare a unei facturi RO-eFactura arată în titlu, după numărul facturii, și numele furnizorului.
+- Lista RO-eFactura: titlul arată numele firmei din setări în loc de CUI; comutatorul emitenților excluși stă deasupra câmpului de căutare, iar câmpul e mai scurt; coloana „Data” se numește „Data încărcării în RO-eFactura”; coloana „Preluată” arată insigna Total sau Parțial înaintea glifei și, dedesubt, data și ora preluării.
+- Lista facturilor preluate: coloana „Sursă” arată insigne text (OCR, RO-eFactura, Manual) în loc de glife.
+- Tabul „Intrări fără factură” nu mai afișează intrările din punctul zero al importului din ESPStoc (descrierea începe cu „Punct zero - preluare din ESPStoc”).
+
+## 0.6.63 | 15.12.2026
+### Functionalități noi
+- PROP-0072: șabloanele XML se pot edita din Setări → Șabloane facturi → Șabloane salvate (iconița creion): legături, căi, câmpuri proprii, denumire, furnizor și descrierea intrării în stoc; modificările se aplică doar preluărilor viitoare.
+- Preluare din RO-eFactura: câmp de căutare deasupra listei facturilor descărcate, după furnizor, număr factură sau CUI emitent (fără majuscule și fără diacritice), cu potrivirea evidențiată.
+### Diverse
+- Fișierul ZIP descărcat din lista RO-eFactura se numește acum efactura-număr factură-data-furnizor (de exemplu efactura-SS867596-14.12.2026-Furnizor.zip), nu după numărul mesajului ANAF.
+- Textul precompletat pentru intrarea în stoc spune acum „preluată din RO-eFactura” în loc de „preluată din XML”.
+
 ## 0.6.62 | 14.12.2026
 ### Functionalități noi
 - Preluarea din RO-eFactura (Facturi → Preluare din RO-eFactura) este lansată: o văd și o pot folosi toți utilizatorii care au permisiunile ei, nu doar conturile marcate ca dezvoltator.

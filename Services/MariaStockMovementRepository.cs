@@ -1130,6 +1130,7 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
             SELECT m.id,m.product_id,p.name,m.quantity,m.movement_date,m.free_entry_type,m.free_supplier_id,fs.name,m.reference,m.description,m.operator
             FROM stock_movements m INNER JOIN products p ON p.id=m.product_id LEFT JOIN suppliers fs ON fs.id=m.free_supplier_id
             WHERE m.kind=1 AND m.invoice_id IS NULL AND (m.free_entry_type IS NULL OR m.free_entry_type<>6)
+              AND m.description NOT LIKE 'Punct zero - preluare din ESPStoc%'
               AND ((@unspecified=1 AND m.free_entry_type IS NULL) OR (@unspecified=0 AND m.free_entry_type IS NOT NULL AND (@type IS NULL OR m.free_entry_type=@type)))
               AND (@supplier IS NULL OR m.free_supplier_id=@supplier) AND (@cutoff IS NULL OR m.movement_date<=@cutoff)
             ORDER BY m.movement_date,m.id

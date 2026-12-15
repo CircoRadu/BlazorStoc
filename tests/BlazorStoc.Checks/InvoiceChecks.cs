@@ -111,6 +111,7 @@ public static class InvoiceChecks
         // The plain description of an entry when the template says nothing: the confirmed number (or the read one), the supplier, the origin; never empty, never over the limit.
         check(InvoiceProductDescription.PlainEntry("111094321", "OCR-999", "TELESYSTEM S.R.L.", "preluată din PDF", 500) == "Factura 111094321 · TELESYSTEM S.R.L. (preluată din PDF)",
             "Invoice description: without a template description the entry gets \"Factura <număr> · <furnizor> (preluată din PDF)\" with the number the user confirmed");
+        check(InvoiceXmlDescription.Default(InvoiceXmlMapping.Ubl).EndsWith("(preluată din RO-eFactura)"), "The default stock-entry text of an XML template says it was taken from RO-eFactura.");
         check(InvoiceProductDescription.PlainEntry("  ", "B_IDFV26 748519", "General Security S.R.L", "preluată din XML", 500) == "Factura B_IDFV26 748519 · General Security S.R.L (preluată din XML)" &&
               InvoiceProductDescription.PlainEntry("", "", "", "preluată din PDF", 500) == "Factura (preluată din PDF)",
             "Invoice description: the number read from the file is used when none is confirmed, and a missing supplier or number leaves no gaps (the text is never empty)");

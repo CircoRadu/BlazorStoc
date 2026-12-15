@@ -9,7 +9,7 @@
 @inject ILogger<InvoiceTemplateWorkbench> Logger
 @implements IAsyncDisposable
 
-<h2>@(IsEditMode ? "Editare șablon" : "Generare șablon factură")</h2>
+<h2>@(IsEditMode ? "Editare șablon" : "Generare șablon factură OCR - PDF")</h2>
 @if (IsEditMode)
 {
     <div class="heading-actions"><button type="button" class="refresh act-close" disabled="@saving" title="Închide editarea șablonului și revino la lista de șabloane" @onclick="RequestCloseAsync">✕ Închide editarea</button></div>

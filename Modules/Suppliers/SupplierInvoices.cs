@@ -15,6 +15,8 @@ public sealed record SupplierInvoice(int Id, int SupplierId, string SupplierName
 public static class SupplierInvoiceSources
 {
     public const string Manual = "manual", Ocr = "ocr", EFactura = "efactura";
+    /// <summary>The short badge shown in the Source column of the invoice list.</summary>
+    public static string Badge(string? source) => source switch { Manual => "Manual", Ocr => "OCR", EFactura => "RO-eFactura", _ => "—" };
     public static string Normalize(string? source) => source is Manual or Ocr or EFactura ? source : "";
     public static string Name(string? source) => source switch { Manual => "Preluată manual", Ocr => "Preluată prin OCR (PDF)", EFactura => "Preluată din e-Factura (XML)", _ => "Preluată anterior modificării bazei de date (sursa nu a fost păstrată)" };
 }
@@ -189,5 +191,7 @@ public static class SupplierInvoiceRules
     public static string Identification(SupplierInvoice invoice) => AuditDetails.Identification(
         ("Furnizor", invoice.SupplierName), ("Număr factură", invoice.Number), ("Data emiterii", StockMovementRules.DisplayDate(invoice.Date)), ("Tip preluare", SupplierInvoicePickupTypes.Name(invoice.PickupType)));
 
+    /// <summary>Who took the invoice and when, for the window of the invoice: "Preluată de utilizator la dd.MM.yyyy HH:mm".</summary>
+    public static string TakenBy(SupplierInvoice invoice) => $"Preluată de {(string.IsNullOrWhiteSpace(invoice.CreatedBy) ? "—" : invoice.CreatedBy)} la {DateTime.SpecifyKind(invoice.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
     public static string StorageDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

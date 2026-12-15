@@ -75,7 +75,7 @@
 
     private EFacturaDocument? doc;
     private string? error;
-    private string Title => doc is null ? "Factură din RO-eFactura" : $"{doc.Kind} {doc.Number}";
+    private string Title => doc is null ? "Factură din RO-eFactura" : string.IsNullOrWhiteSpace(doc.Seller.Name) ? $"{doc.Kind} {doc.Number}" : $"{doc.Kind} {doc.Number} · {doc.Seller.Name.Trim()}";
 
     // The PDF is opened in a hidden frame and the print dialog of the browser is opened on it (same helper as the consumption notes).
     private async Task PrintAsync()

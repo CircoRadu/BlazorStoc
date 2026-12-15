@@ -34,6 +34,20 @@
                     <button type="button" class="refresh act-confirm" disabled="@IsAdministratorType" @onclick="GrantAll">Acordă tot</button>
                     <button type="button" class="refresh act-close" disabled="@IsAdministratorType" @onclick="RevokeAll">Revocă tot</button>
                 </div>
+                @if (original is not null && !IsAdministratorType && NewDefaultRights.Count > 0)
+                {
+                    <section class="permission-new" id="user-type-new-rights" aria-label="Drepturi noi disponibile">
+                        <h3 class="permission-group">Drepturi noi disponibile <span class="count-badge" id="user-type-new-count">@NewDefaultRights.Count</span></h3>
+                        <p class="muted">Funcții existente ale aplicației, potrivite pentru un utilizator obișnuit, pe care acest tip nu le are încă (funcțiile administrative nu apar aici). Nu se acordă singure: adaugă-le pe cele dorite, sau pe toate, apoi salvează tipul.</p>
+                        <div class="editor-actions"><button type="button" class="refresh act-confirm" id="user-type-add-new" @onclick="AddAllNew">Adaugă toate (@NewDefaultRights.Count)</button></div>
+                        <div class="permission-actions">
+                            @foreach (var right in NewDefaultRights)
+                            {
+                                <ToggleSwitch Compact="true" Value="false" ValueChanged="on => SetKey(right.Module, right.Key, on)" AriaLabel="@($"Adaugă dreptul: {right.Text}")">@right.Text</ToggleSwitch>
+                            }
+                        </div>
+                    </section>
+                }
                 @foreach (var group in Permissions.Modules.Where(module => IsAdministratorType || !Permissions.AdminOnlyModules.Contains(module.Id)).GroupBy(module => module.Group))
                 {
                     var granted = GroupKeys(group).Count(key => input.Keys.Contains(key));
@@ -204,6 +218,13 @@
         if (on) { input!.Keys.Add(key); if (module.Actions.Any(action => action.Id == Permissions.View)) input.Keys.Add(module.Key(Permissions.View)); }
         else input!.Keys.Remove(key);
     }
+
+    // The rights a non-administrator starts with (the "Utilizator" defaults of the catalog) that this type does not have: functions added to the application after the type was made.
+    private IReadOnlyList<(PermissionModule Module, string Key, string Text)> NewDefaultRights => input is null ? [] :
+        [.. Permissions.Modules.Where(module => !Permissions.AdminOnlyModules.Contains(module.Id))
+            .SelectMany(module => module.Actions.Where(action => action.UserDefault && !input.Keys.Contains(module.Key(action.Id))).Select(action => (module, module.Key(action.Id), module.Title + " - " + action.Label)))];
+
+    private void AddAllNew() { foreach (var right in NewDefaultRights) SetKey(right.Module, right.Key, true); }
 
     private void GrantAll() => input!.Keys = [.. Permissions.GrantableKeys];
     private void RevokeAll() => input!.Keys = [];

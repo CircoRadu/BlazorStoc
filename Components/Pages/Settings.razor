@@ -444,7 +444,7 @@
     private const string InvoiceAnalysisSubtab = SettingsNavigation.InvoiceAnalysisSubtab;
     private const string InvoiceTemplatesSubtab = SettingsNavigation.InvoiceTemplatesSubtab;
     private const string InvoiceEditSubtab = SettingsNavigation.InvoiceEditSubtab;
-    private static readonly (string Id, string Title)[] InvoiceSubtabsBase = [(InvoiceAnalysisSubtab, "Generare șablon factură"), (InvoiceTemplatesSubtab, "Șabloane salvate")];
+    private static readonly (string Id, string Title)[] InvoiceSubtabsBase = [(InvoiceAnalysisSubtab, "Generare șablon factură OCR - PDF"), (InvoiceTemplatesSubtab, "Șabloane salvate")];
     private static readonly (string Id, string Title)[] InvoiceSubtabsEditing = [.. InvoiceSubtabsBase, (InvoiceEditSubtab, "Editare șablon")];
     // The "Editare șablon" sub-tab exists only while a template is being edited.
     private (string Id, string Title)[] InvoiceSubtabs => editTemplate is null ? InvoiceSubtabsBase : InvoiceSubtabsEditing;
@@ -471,7 +471,7 @@
         invoiceSubtab = InvoiceEditSubtab;
     }
 
-    // A template made in "Generare șablon factură" was saved: the list of saved templates is reloaded.
+    // A template made in "Generare șablon factură OCR - PDF" was saved: the list of saved templates is reloaded.
     private void OnTemplateCreated() => templatesVersion++;
 
     // The edited template was saved: the edit sub-tab closes and the saved templates are shown.

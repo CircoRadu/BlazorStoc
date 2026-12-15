@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: coloana Preluata si Data incarcarii (RO-eFactura)</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c;--orange:#e8590c;--red:#a63a32}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:1300px}
+h3{margin:0 0 6px;font-size:16px}.count-badge{display:inline-block;background:#eef3ef;color:#748a7e;font-size:11px;font-weight:700;padding:6px 12px;border-radius:5px;margin-left:8px}
+small{color:var(--muted)}
+.sw{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px;color:var(--muted);margin:14px 0 10px}
+.sw i{width:30px;height:18px;border-radius:10px;background:#b8c4be;position:relative}.sw i:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.search{display:flex;align-items:center;gap:8px;width:340px;height:40px;padding:0 12px;border:1px solid #c9d6d2;border-radius:8px;color:var(--muted);margin-bottom:10px}
+table{border-collapse:collapse;width:100%;margin-top:8px}
+th{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);text-align:left;padding:14px 12px;background:#f5f7f6;text-transform:uppercase}
+td{padding:12px;border-top:1px solid var(--line);vertical-align:middle}
+.g{display:inline-block;width:22px;height:22px;vertical-align:middle;background:var(--green);-webkit-mask:var(--s) center/contain no-repeat;mask:var(--s) center/contain no-repeat}
+.g.yes{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E")}
+.g.partial{background:var(--orange);--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 3a9 9 0 0 0 0 18z' fill='black'/%3E%3C/svg%3E")}
+.g.maybe{background:var(--red);--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01'/%3E%3C/svg%3E")}
+.g.no{background:var(--muted);--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9' stroke-dasharray='3 3'/%3E%3Cpath d='M8.5 12h7'/%3E%3C/svg%3E")}
+.tk{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.tk .r{display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;border-radius:5px;padding:2px 8px}
+.tag.t{background:#e3f3ef;color:var(--green)}.tag.p{background:#fdebdd;color:var(--orange)}
+.tk small{font-size:11.5px;font-variant-numeric:tabular-nums}
+.note{max-width:1300px;margin:16px 0 0;color:var(--muted);font-size:13px}
+</style></head><body>
+<div class="card">
+<h3>Facturi descărcate pe server · SC Firma Mea SRL <span class="count-badge">4</span></h3>
+<small>Lista a fost citită din RO-eFactura la 15.12.2026 12:16.</small>
+<div class="sw"><i></i>Arată și emitenții excluși</div>
+<label class="search"><span>⌕</span>Caută după furnizor sau număr factură…</label>
+<table><thead><tr><th>Data încărcării în RO-eFactura</th><th>Preluată</th><th>Nume emitent</th><th>Nr. factură</th><th>Valoare totală</th></tr></thead><tbody>
+<tr><td>14.12.2026 09:41</td><td><div class="tk"><div class="r"><span class="tag t">Total</span><span class="g yes"></span></div><small>15.12.2026 10:22</small></div></td><td>Telesystem Distribution SRL</td><td>SS867596</td><td>1.245,30 RON</td></tr>
+<tr><td>14.12.2026 08:15</td><td><div class="tk"><div class="r"><span class="tag p">Parțial</span><span class="g partial"></span></div><small>15.12.2026 11:05</small></div></td><td>ȘPYSHOP SRL</td><td>111105933</td><td>860,00 RON</td></tr>
+<tr><td>13.12.2026 16:50</td><td><div class="tk"><div class="r"><span class="g maybe"></span></div><small>posibil preluată, de verificat</small></div></td><td>Altceva SA</td><td>AB 4471</td><td>312,10 RON</td></tr>
+<tr><td>13.12.2026 11:02</td><td><span class="g no"></span></td><td>Nou Furnizor SRL</td><td>9001</td><td>95,00 RON</td></tr>
+</tbody></table></div>
+<p class="note">Comutatorul stă deasupra câmpului de căutare, cu marginea stângă pe aceeași linie cu a câmpului. Coloana „Preluată”: insigna Total/Parțial pe același rând cu glifa, data și ora preluării dedesubt. Glifa pentru preluare parțială (cerc pe jumătate plin, portocaliu) există deja în aplicație; preluarea totală rămâne bifa verde.</p>
+</body></html>

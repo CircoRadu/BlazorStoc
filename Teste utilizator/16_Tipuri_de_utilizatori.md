@@ -4,6 +4,13 @@ Fluxul: administratorul defineste tipuri de utilizatori (nume + permisiuni pe mo
 
 ## Modificari de testat
 
+### 15.12.2026 - Drepturi noi disponibile (PROP-0073)
+
+**Ce s-a adaugat:** in editorul unui tip de utilizator, sectiunea "Drepturi noi disponibile" cu butonul "Adauga toate (N)".
+
+**Ce face acum:**
+1. La editarea unui tip care nu are toate drepturile implicite ale unui utilizator obisnuit apare sectiunea cu numarul lor, fiecare cu comutator, plus "Adauga toate (N)"; nimic nu se acorda singur, drepturile intra in tip doar dupa "Salveaza". Functiile administrative nu apar. Tipul Administrator nu are sectiunea.
+
 ### 20.10.2026 - Tipurile de utilizatori sunt subtab al filei „Utilizatori”
 
 **Ce s-a adaugat:** fila „Tipuri de utilizatori” din Setari devine fila „Utilizatori” cu doua subtab-uri: „Utilizatori” (conturile) si „Tipuri de utilizatori” (drepturile).

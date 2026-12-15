@@ -11,7 +11,7 @@ public sealed class EFacturaModule : IModule
 
     public string Id => ModuleId;
     public string Name => "Preluare RO-eFactura";
-    public Version Version { get; } = new(1, 5, 0);
+    public Version Version { get; } = new(1, 7, 1);
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
     public bool TestView => false;   // launched live (0.6.62): every account with the efactura permissions sees the pickup page
 

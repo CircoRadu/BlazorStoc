@@ -147,6 +147,11 @@ public static class EFacturaChecks
             // Print and save as PDF from the viewer.
             var pdf = EFacturaPdfWriter.Write(read);
             check(pdf.Length > 1000 && Encoding.ASCII.GetString(pdf, 0, 4) == "%PDF" && EFacturaPdfWriter.FileName(read) == "factura-Magazin_Mixt_la_Colt-xyz_98.pdf", "e-Factura PDF: the invoice is written as a PDF with a file name from the seller and its number");
+            var searched = new EFacturaMessage("3101", "FACTURA PRIMITA", new DateTime(2026, 12, 14), "RO25051565", "9178894", "7169331910", "", "", "ȘPYSHOP S.R.L.", 201m, "RON", "SS867596");
+            check(EFacturaSearch.Matches(searched, "spy") && EFacturaSearch.Matches(searched, "  ȘPY ") && EFacturaSearch.Matches(searched, "8675") && EFacturaSearch.Matches(searched, "ss867") && EFacturaSearch.Matches(searched, "25051565") && EFacturaSearch.Matches(searched, "")
+                && !EFacturaSearch.Matches(searched, "telesystem") && EFacturaSearch.Find("ȘPYSHOP S.R.L.", "spy") == (0, 3) && EFacturaSearch.Find("SS867596", "8675") == (2, 4) && EFacturaSearch.Find("SS867596", "zz") is null,
+                "e-Factura list search: finds the issuer name, invoice number and tax id without regard to case and diacritics, and gives the place of the match");
+            check(EFacturaPdfWriter.ZipFileName(read) == "efactura-xyz_98-09.04.2024-Magazin_Mixt_la_Colt.zip", "e-Factura ZIP: the downloaded file is named efactura-number-date-seller");
             var withActions = context.Render<EFacturaViewDialog>(parameters => parameters.Add(p => p.Content, Encoding.UTF8.GetBytes(ubl)).Add(p => p.MessageId, "3001"));
             check(withActions.FindAll("#efv-print").Count == 1 && withActions.Find("#efv-pdf").GetAttribute("href") == "/api/anaf/efactura/3001/factura.pdf" && shown.FindAll("#efv-print").Count == 0, "e-Factura viewer: print and save as PDF are offered when the invoice comes from a message");
             var view = context.Render<EFacturaCheckDialog>(parameters => parameters.Add(p => p.Message, message).Add(p => p.Match, new EFacturaMatch(EFacturaTaken.Yes, [stored])).Add(p => p.Xml, invoiceXml).Add(p => p.ViewOnly, true));
@@ -226,7 +231,7 @@ public static class EFacturaChecks
             var refusedAgain = "";
             try { await service.DownloadAsync("3003"); } catch (AnafException exception) { refusedAgain = exception.Message; }
             check(handler.Requests.Count == callsToRefused && refusedAgain.Contains("refuzat deja azi"), "e-Factura: a message ANAF refused today is not asked again today");
-            handler.Status = 200; handler.Body = Encoding.UTF8.GetBytes("{\"mesaje\":[{\"data_creare\":\"202612090900\",\"cif\":\"9178894\",\"detalii\":\"Eroare cif_emitent=7000000001\",\"tip\":\"ERORI FACTURA\",\"id\":\"3998\"},{\"data_creare\":\"202612090901\",\"cif\":\"9178894\",\"detalii\":\"Factura cif_emitent=7000000002\",\"tip\":\"FACTURA PRIMITA\",\"id\":\"3997\"}]}");
+            handler.Status = 200; handler.Body = Encoding.UTF8.GetBytes("{\"mesaje\":[{\"data_creare\":\"" + DateTime.Now.ToString("yyyyMMdd") + "0900\",\"cif\":\"9178894\",\"detalii\":\"Eroare cif_emitent=7000000001\",\"tip\":\"ERORI FACTURA\",\"id\":\"3998\"},{\"data_creare\":\"" + DateTime.Now.ToString("yyyyMMdd") + "0901\",\"cif\":\"9178894\",\"detalii\":\"Factura cif_emitent=7000000002\",\"tip\":\"FACTURA PRIMITA\",\"id\":\"3997\"}]}");
             handler.Requests.Clear();
             var mixed = await service.ListAsync(null, 2, "");
             check(!handler.Requests.Any(item => item.RequestUri!.AbsoluteUri.Contains("descarcare")), "e-Factura: listing never downloads invoices (the pickup does, once each)");

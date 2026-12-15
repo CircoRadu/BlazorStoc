@@ -510,8 +510,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.8.2",
-                                     "hash":  "f0dca404ea75ba39c999da18ca824231d15fd654ab2145696b559d37a18db3a5",
+                                     "version":  "1.10.0",
+                                     "hash":  "268c14f5104ca92d3988e192cd975836edc1f3bd4696e2d3a31ab21455d63e8e",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -632,6 +632,21 @@
                                                          "version":  "1.8.2",
                                                          "date":  "14.12.2026",
                                                          "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                     },
+                                                     {
+                                                         "version":  "1.9.0",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Editarea sabloanelor XML existente din lista de sabloane (modificarile se aplica preluarilor viitoare); textul implicit al intrarii in stoc: preluata din RO-eFactura"
+                                                     },
+                                                     {
+                                                         "version":  "1.9.1",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Editarea sablonului XML se face intr-o fereastra (popup)"
+                                                     },
+                                                     {
+                                                         "version":  "1.10.0",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Sabloanele salvate in doua taburi (OCR - PDF, RO-eFactura - XML) cu cautare dupa furnizor; tab Generare sablon factura OCR - PDF"
                                                      }
                                                  ]
                                  },
@@ -1464,8 +1479,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.5.4",
-                                      "hash":  "00a2c193a02ad498fefd6fbc734dd3ca216afb0b87aea63a01e8083162a4f0f8",
+                                      "version":  "1.6.1",
+                                      "hash":  "3f7fef71f0fd1413b5e564d9bfb92e2630b91f0ebbce1004109ddd38400fcd91",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1546,6 +1561,16 @@
                                                           "version":  "1.5.4",
                                                           "date":  "14.12.2026",
                                                           "note":  "Facturi inregistrate: numar, furnizor si data pe un singur rand"
+                                                      },
+                                                      {
+                                                          "version":  "1.6.0",
+                                                          "date":  "15.12.2026",
+                                                          "note":  "Coloana Sursa din lista de facturi arata insigne OCR, RO-eFactura, Manual in loc de glife"
+                                                      },
+                                                      {
+                                                          "version":  "1.6.1",
+                                                          "date":  "15.12.2026",
+                                                          "note":  "Fereastra facturii arata cine si cand a preluat-o"
                                                       }
                                                   ]
                                   },
@@ -2016,8 +2041,8 @@
                                                       ]
                                       },
                     "PackageServer":  {
-                                          "version":  "1.3.1",
-                                          "hash":  "f3570f378d5732bf0db5d7fa22c23743edacfcf1687cc72cf3a4ad7452326e15",
+                                          "version":  "1.3.2",
+                                          "hash":  "7e39f2e2d6c0b1dd68905799fe07dff4e119bc81201cdc362f37b01497bf401a",
                                           "history":  [
                                                           {
                                                               "version":  "1.0.0",
@@ -2053,6 +2078,11 @@
                                                               "version":  "1.3.1",
                                                               "date":  "14.12.2026",
                                                               "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                          },
+                                                          {
+                                                              "version":  "1.3.2",
+                                                              "date":  "15.12.2026",
+                                                              "note":  "Confirmarea revocarii cheii nu mai foloseste rolul alertdialog (nu este fereastra)"
                                                           }
                                                       ]
                                       },
@@ -2323,8 +2353,8 @@
                                                ]
                                },
                     "EFactura":  {
-                                     "version":  "1.5.0",
-                                     "hash":  "76b90c27b2b8ed39b864442b29ef6c664cb519906a4e8468b891219c80f90f63",
+                                     "version":  "1.7.1",
+                                     "hash":  "d8197f833aa7d6751fe7b67191fae6ec445f7ccbddfb8290e7241118c58445f1",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -2420,6 +2450,41 @@
                                                          "version":  "1.5.0",
                                                          "date":  "14.12.2026",
                                                          "note":  "Lansat live: iese din test view"
+                                                     },
+                                                     {
+                                                         "version":  "1.5.1",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "ZIP-ul descarcat se numeste efactura-numar-data-furnizor"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.0",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Camp de cautare in lista facturilor descarcate (dupa emitent, numar factura, CUI emitent), cu evidentierea potrivirii"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.1",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Titlul ferestrei de vizualizare contine si numele furnizorului"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.2",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Titlul listei descarcate arata numele firmei din setari in loc de CUI"
+                                                     },
+                                                     {
+                                                         "version":  "1.6.3",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Comutatorul emitentilor exclusi pe acelasi rand cu campul de cautare, mai scurt"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.0",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Coloana Preluata cu insigna Total/Partial si data preluarii; Data incarcarii in RO-eFactura"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.1",
+                                                         "date":  "15.12.2026",
+                                                         "note":  "Legenda iconitelor explica insigna Total/Partial si data preluarii"
                                                      }
                                                  ]
                                  }

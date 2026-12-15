@@ -247,6 +247,60 @@ public static class PickupWizardChecks
         check(before && !cut.FindAll("#invoice-template-1 button").Any(button => (button.GetAttribute("title") ?? "").Contains("Leagă șablonul de un furnizor", StringComparison.Ordinal)) && cut.Markup.Contains("Furnizor Test SRL", StringComparison.Ordinal),
             "Templates list: the \"Leagă de furnizor\" button links an unlinked template to the supplier of the register (the button then disappears, the supplier's own name is shown)");
     }
+    // PROP-0072: an XML template (made from RO-eFactura) can be edited from the list; the editor opens on the template and its stock-entry text says "RO-eFactura".
+    public static async Task XmlEditFromListAsync(Action<bool, string> check)
+    {
+        var rights = new TestAccessControl(false, "ion");
+        var templates = new MemoryTemplates();
+        await templates.CreateAsync(new InvoiceTemplateInput { Name = "Furnizor Test - xml", SupplierName = "Furnizor Test", SupplierCui = "12345678", Definition = new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceTemplateDefinition.XmlSourceKind, 0, 0, [], [], null, "", InvoiceXmlMapping.Ubl) });
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddLogging();
+        context.Services.AddSingleton<IAccessControl>(rights);
+        context.Services.AddSingleton<IInvoiceTemplateService>(templates);
+        context.Services.AddSupplierFakes();
+        var cut = context.Render<BlazorStoc.Components.Shared.InvoiceTemplatesList>();
+        cut.WaitForAssertion(() => cut.Find("#invoice-templates-tab-xml"), TimeSpan.FromSeconds(10));
+        cut.Find("#invoice-templates-tab-xml").Click();
+        cut.WaitForAssertion(() => cut.Find("#invoice-template-1"), TimeSpan.FromSeconds(10));
+        var hasEdit = cut.FindAll("#invoice-template-1 button.row-icon.edit").Count == 1;
+        cut.Find("#invoice-template-1 button.row-icon.edit").Click();
+        cut.WaitForAssertion(() => cut.Find(".invoice-xml-editor"), TimeSpan.FromSeconds(10));
+        check(hasEdit && cut.Markup.Contains("Editare șablon XML · Furnizor Test - xml", StringComparison.Ordinal) && cut.FindAll(".template-popup .invoice-xml-editor").Count == 1
+            && cut.Find("#invoice-product-description").GetAttribute("value")?.Contains("preluată din RO-eFactura", StringComparison.Ordinal) != false,
+            "Templates list: an XML template has the edit icon, which opens the XML editor in a window on that template (new templates are still made only from RO-eFactura)");
+    }
+
+    // The saved templates are split in two tabs (OCR - PDF, RO-eFactura - XML); the search by supplier above the tabs works in the open tab.
+    public static async Task TemplateTabsAndSearchAsync(Action<bool, string> check)
+    {
+        var rights = new TestAccessControl(false, "ion");
+        var templates = new MemoryTemplates();
+        await templates.CreateAsync(new InvoiceTemplateInput { Name = "Alfa pdf", SupplierName = "Alfa Prod SRL", SupplierCui = "11111111", Definition = new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceSources.Text, 595, 842, [], [], null) });
+        await templates.CreateAsync(new InvoiceTemplateInput { Name = "Beta pdf", SupplierName = "Beta Ștefan SRL", SupplierCui = "22222222", Definition = new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceSources.Text, 595, 842, [], [], null) });
+        await templates.CreateAsync(new InvoiceTemplateInput { Name = "Alfa xml", SupplierName = "Alfa Prod SRL", SupplierCui = "11111111", Definition = new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceTemplateDefinition.XmlSourceKind, 0, 0, [], [], null, "", InvoiceXmlMapping.Ubl) });
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddLogging();
+        context.Services.AddSingleton<IAccessControl>(rights);
+        context.Services.AddSingleton<IInvoiceTemplateService>(templates);
+        context.Services.AddSupplierFakes();
+        var cut = context.Render<BlazorStoc.Components.Shared.InvoiceTemplatesList>();
+        cut.WaitForAssertion(() => cut.Find("#invoice-templates-tab-ocr"), TimeSpan.FromSeconds(10));
+        string Names() => string.Join("|", cut.FindAll("tbody tr[id^=invoice-template-] td:nth-child(2)").Select(cell => cell.TextContent.Trim()));
+        check(Names() == "Alfa pdf|Beta pdf" && cut.Find("#invoice-templates-tab-ocr").TextContent.Contains("OCR - PDF", StringComparison.Ordinal) && cut.Find("#invoice-templates-tab-xml").TextContent.Contains("RO-eFactura - XML", StringComparison.Ordinal),
+            "Templates list: the saved templates open on the OCR - PDF tab, the XML ones are in the RO-eFactura - XML tab");
+        cut.Find("#invoice-templates-tab-xml").Click();
+        check(Names() == "Alfa xml", "Templates list: the RO-eFactura - XML tab lists only the XML templates");
+        cut.Find("#invoice-templates-search").Input("stefan");
+        check(cut.FindAll("#invoice-templates-empty").Count == 1 && cut.Find("#invoice-templates-tab-ocr").TextContent.Contains('1') && cut.Find("#invoice-templates-tab-xml").TextContent.Contains('0'),
+            "Templates list: the search by supplier (without case or diacritics) acts on the open tab and the tabs count what matches");
+        cut.Find("#invoice-templates-tab-ocr").Click();
+        check(Names() == "Beta pdf", "Templates list: the search found the supplier in the other tab");
+        cut.Find("#invoice-templates-search").Input("alfa");
+        check(Names() == "Alfa pdf", "Templates list: the search narrows the open tab only");
+    }
+
     // A file whose supplier has no template: the pickup warns, offers to create the template in a window over the page (on the file already read)
     // and, once it is saved, goes back to the pickup and reads the file with it.
     public static async Task TemplateFlowAsync(Action<bool, string> check)

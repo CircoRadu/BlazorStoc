@@ -113,11 +113,14 @@ public static partial class FullRun
         await PickupWizardChecks.RunAsync(Check);
         await PickupWizardChecks.TemplateFlowAsync(Check);
         await PickupWizardChecks.LinkButtonAsync(Check);
+        await PickupWizardChecks.XmlEditFromListAsync(Check);
+        await PickupWizardChecks.TemplateTabsAndSearchAsync(Check);
         SupplierChecks.Rules(Check);
         await SupplierChecks.ComponentsAsync(Check);
         await SupplierChecks.PickupAsync(Check);
         await ProductGroupsChecks.RunAsync(Check);
         ReasonSummaryChecks.Run(Check);
+        UserTypeNewRightsChecks.Run(Check);
         StructureChecks.Run(Check);
         UpdateChecks.Run(Check);
         await PackageChecks.RunAsync(Check);
