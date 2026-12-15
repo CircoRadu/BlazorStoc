@@ -1,0 +1,42 @@
+@using BlazorStoc.Services
+@inject ISupplierInvoiceRepository Repository
+@inject ILogger<TakenInvoiceDialog> Logger
+@implements IDisposable
+@* What was taken from a registered invoice (the same window as the number of an invoice in Facturi inregistrate): the products and quantities of its stock entries. Read-only; used where an invoice
+   is shown by its number as a link (the RO-eFactura list). *@
+<AppDialog TitleId="taken-invoice-title" HelpTopic="facturi-detaliu" HelpAbout="Factura deschisă" OnClose="Closed"><TitleContent>Factura @Invoice.Number</TitleContent><ChildContent>
+    <p class="delete-object"><strong>@Invoice.SupplierName</strong> · emisă la @StockMovementRules.DisplayDate(Invoice.Date)@(Invoice.PickupType == SupplierInvoicePickupTypes.Partial ? " · preluată parțial" : "")</p>
+    <p class="muted" id="taken-invoice-by"><small>@SupplierInvoiceRules.TakenBy(Invoice)</small></p>
+    @if (loading) { <div role="status"><div class="spinner"></div></div> }
+    else if (error is not null) { <div class="validation-message" role="alert">@error</div> }
+    else if (entries.Count == 0) { <p class="muted">Din această factură nu s-a preluat nicio intrare în stoc.</p> }
+    else
+    {
+        <div class="table-scroll"><table id="taken-invoice-entries"><thead><tr><th>PRODUS</th><th class="number">CANTITATE</th><th>DATA INTRĂRII</th></tr></thead><tbody>
+        @foreach (var entry in entries) { <tr @key="entry.MovementId"><td><a class="category-table-link" href="@StockMovementNavigation.ProductUrl(entry.ProductId)">@entry.ProductName</a></td><td class="number">@entry.Quantity</td><td>@StockMovementRules.DisplayDate(entry.Date)</td></tr> }
+        </tbody></table></div>
+    }
+    <div class="editor-actions">
+        <button type="button" class="primary" id="taken-invoice-close" @onclick="Closed">Închide</button>
+    </div>
+</ChildContent></AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public SupplierInvoice Invoice { get; set; } = default!;
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private IReadOnlyList<InvoiceEntry> entries = [];
+    private string? error;
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { entries = await Repository.GetEntriesAsync(Invoice.Id, lifetime.Token); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception) { Logger.LogError("Taken invoice entries loading failed ({ErrorType}).", exception.GetType().Name); error = "Produsele facturii nu au putut fi încărcate."; }
+        finally { loading = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

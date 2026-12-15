@@ -219,6 +219,10 @@ public static class HelpChecks
         "categorii-parametri", "schimbare-parola",
         // Wizard "Generează bon de consum" (20.11.2026, PROP-0045): the pictures are made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "bon-consum",
+        // Page "Preluare manuala factura noua" (12.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
+        "preluare-manuala",
+        // Page "Preluare facturi din e-Factura" (10.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
+        "preluare-efactura",
         // Window "Ore lucrate" of the monthly timesheet (04.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "pontaj-ore-zi",
         "pontaj-angajat-fereastra",
@@ -248,6 +252,8 @@ public static class HelpChecks
         "setari-preluare-activityapp", "setari-preluare-elcomtur", "elcomtur-preluare", "setari-catalog", "setari-firma", "setari-baza-spatiu", "setari-dezvoltare", "setari-autentificare",
         // New 16.11.2026: user display settings (PROP-0034); the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "setari-afisare",
+        // New 09.12.2026: Setari -> Teme (global theme); the picture is made on request (docs/HELP_DE_REGENERAT.md).
+        "setari-teme",
         // New 20.11.2026: personalisation of the main page (PROP-0048); the picture is made on request.
         "personalizare-pagina-principala"
     };
@@ -382,7 +388,7 @@ public static class HelpChecks
     private static readonly HashSet<string> DialogFilesWithoutHelp = new(StringComparer.OrdinalIgnoreCase)
     {
         "MainLayout.razor", "ConsumptionNotesTable.razor" /* delete confirmation of a consumption note */, "ImageLightbox.razor", "ImageAnnotator.razor", "AdminOperationDialog.razor", "DeleteConfirmationDialog.razor", "SaveConfirmationDialog.razor", "UnsavedChangesDialog.razor", "RestoreConfirmationDialog.razor", "ForceUnlockDialog.razor", "ServiceContractAddendumReasonDialog.razor",
-        "ParameterValueEditDialog.razor", "BackupSettingsPanel.razor", "AccessSecurityPanel.razor", "AuthenticatorActions.razor", "ProjectComponentsSection.razor",
+        "ParameterValueEditDialog.razor", "AnafAuthPanel.razor" /* only the confirmation of the irreversible removal of downloaded invoices */, "ElcomturAutoPanel.razor" /* only the confirmation of the irreversible removal of kept backups */, "BackupSettingsPanel.razor", "AccessSecurityPanel.razor", "AuthenticatorActions.razor", "ProjectComponentsSection.razor",
         "Home.razor", "Beneficiaries.razor", "Suppliers.razor", "Vehicles.razor", "InvoiceTemplatesList.razor", "OfferPickup.razor",
         // The editors of the beneficiary page open in a window made here around forms that have their own help button; the file panel has a delete confirmation and a plain file preview.
         "EntityFilePreview.razor", "BeneficiaryDetail.razor", "ServiceContractsSection.razor", "ServiceInterventionsSection.razor", "RiskAnalysesSection.razor", "EntityFilesPanel.razor",

@@ -42,7 +42,7 @@
             }
             @if (revoking is not null)
             {
-                <div class="notice-banner" role="alertdialog" id="signkeys-revoke-confirm">
+                <div class="notice-banner" role="group" aria-label="Confirmarea revocării cheii" id="signkeys-revoke-confirm">
                     <p>Revoci cheia calculatorului „@TrustedName(revoking)”, amprentă <code>@SigningKeyStore.Display(revoking)</code>? Serverul nu va mai accepta pachete semnate cu ea. Se poate adăuga din nou prin consola Updater-ului sau printr-o declarație semnată de alt calculator de încredere.</p>
                     <div class="editor-actions">
                         <button type="button" class="danger" id="signkeys-revoke-yes" disabled="@busy" @onclick="RevokeAsync">Revocă cheia</button>

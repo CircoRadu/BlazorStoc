@@ -1,4 +1,4 @@
-﻿@page "/facturi"
+﻿@page "/facturi/inregistrate"
 @namespace BlazorStoc.Components.Pages
 @attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Suppliers.SuppliersModule.ModuleId)]
 @attribute [Authorize(Policy = "perm:facturi.view")]
@@ -7,6 +7,7 @@
 @inject ISupplierInvoiceRepository Repository
 @inject ISupplierRepository SupplierRepository
 @inject IAccessControl Access
+@inject IServiceProvider PickupServices
 @inject ILogger<Invoices> Logger
 @implements IDisposable
 <PageBoundary>
@@ -64,17 +65,19 @@ else
     else
     {
         <Paged Items="Filtered" Id="supplier-invoices-size" Context="pageRows" Sorts="Sorts">
-        <div class="table-scroll"><table><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date">DATA EMITERII</SortTh><SortTh Key="entries" Class="number">INTRĂRI ÎN STOC</SortTh><SortTh Key="by">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        <div class="table-scroll"><table class="invoices-compact"><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="source">SURSĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date" Class="center">DATA EMITERII</SortTh><SortTh Key="pickup" Class="center">TIP PRELUARE</SortTh><SortTh Key="entries" Class="center">INTRĂRI ÎN STOC</SortTh><SortTh Key="by" Class="center">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th class="actions-col">ACȚIUNI</th></tr></thead><tbody>
         @foreach (var invoice in pageRows)
         {
             <tr @key="invoice.Id">
                 <td><button type="button" class="category-table-link link-like" title="Arată produsele preluate din factură" @onclick="() => OpenAsync(invoice)"><strong>@invoice.Number</strong></button></td>
+                <td><span class="source-badge @(string.IsNullOrEmpty(invoice.Source) ? "unknown" : invoice.Source)" title="@SupplierInvoiceSources.Name(invoice.Source)">@SupplierInvoiceSources.Badge(invoice.Source)</span></td>
                 <td><a class="category-table-link" href="@SupplierNavigation.SupplierUrl(invoice.SupplierId)">@invoice.SupplierName</a></td>
-                <td>@StockMovementRules.DisplayDate(invoice.Date)</td>
-                <td class="number">@invoice.MovementCount</td>
-                <td>@invoice.CreatedBy</td>
+                <td class="center">@StockMovementRules.DisplayDate(invoice.Date)</td>
+                <td class="center"><span class="pickup-badge @(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "partial" : "total")" title="@(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "Factură preluată parțial" : "Factură preluată total")">@SupplierInvoicePickupTypes.Name(invoice.PickupType)</span></td>
+                <td class="center">@invoice.MovementCount</td>
+                <td class="center">@invoice.CreatedBy</td>
                 <td>@SupplierRules.DisplayTime(invoice.CreatedUtc)</td>
-                <td><div class="row-buttons">
+                <td class="actions-col"><div class="row-buttons">
                     @if (isAdmin)
                     {
                         @if (permEdit) { <button class="row-icon edit" aria-label="Editează factura @invoice.Number" title="Editează" disabled="@(saving || deleting is not null)" @onclick="() => OpenEditor(invoice)"></button> }
@@ -92,6 +95,7 @@ else
 {
     <AppDialog TitleId="invoice-entries-title" HelpTopic="facturi-detaliu" HelpAbout="Factura deschisă" OnClose="CloseEntries"><TitleContent>Factura @shown.Number</TitleContent><ChildContent>
             <p class="delete-object"><strong>@shown.SupplierName</strong> · emisă la @StockMovementRules.DisplayDate(shown.Date)</p>
+            <p class="muted" id="invoice-taken-by"><small>@SupplierInvoiceRules.TakenBy(shown)</small></p>
             @if (entriesLoading) { <div role="status"><div class="spinner"></div></div> }
             else if (entriesError is not null) { <div class="validation-message" role="alert">@entriesError</div> }
             else if (entries.Count == 0) { <p class="muted">Din această factură nu s-a preluat nicio intrare în stoc.</p> }
@@ -102,7 +106,7 @@ else
                 </tbody></table></div>
             }
             <div class="editor-actions">
-                @if (CanAddManually) { <button type="button" class="refresh act-confirm" @onclick="() => manualFor = shown">Adaugă produs manual</button> }
+                @if (CanAddManually) { <button type="button" class="refresh act-confirm" @onclick="() => OpenManualEntry(shown)">Adaugă produs manual</button> }
                 <button type="button" class="primary" @onclick="CloseEntries">Închide</button>
             </div>
 </ChildContent>
@@ -125,6 +129,12 @@ else
 </PageBoundary>
 
 @code {
+    private void OpenManualEntry(SupplierInvoice target)
+    {
+        if (PickupServices.PickupBlocks("Adăugare produs manual pe factură")) return;
+        manualFor = target;
+    }
+
     private bool permAdd, permEdit, permDelete;
     private async Task LoadPermissionsAsync()
     {
@@ -214,7 +224,7 @@ else
         finally { deleteBusy = false; }
     }
 
-    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
+    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["source"] = item => item.Source, ["pickup"] = item => item.PickupType, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
     private List<SupplierInvoice> Filtered => SupplierInvoiceSearch.Filter(invoices, query, supplierId, fromDate, toDate, withoutEntries).ToList();
 
     protected override async Task OnInitializedAsync()

@@ -70,6 +70,7 @@
     else if (types.Count == 0) { <div class="empty-state"><span class="empty-icon">◷</span><h3>Nu există tipuri de zile</h3><p>Folosește „Adaugă tipurile uzuale lipsă” pentru lista din legislația muncii.</p></div> }
     else
     {
+        <IconLegend />
         <div class="table-scroll"><table @key="renderVersion"><thead><tr><th>COD</th><th>DENUMIRE</th><th>CUM SE SOCOTESC ORELE</th><th>SE SCADE DIN CONCEDIU</th><th>CREEAZĂ ZI DE RECUPERAT</th><th>UZUAL</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var type in types)
         {

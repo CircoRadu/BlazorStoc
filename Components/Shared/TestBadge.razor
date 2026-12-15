@@ -1,0 +1,8 @@
+@using BlazorStoc.Modules
+@inject ModuleRegistry Modules
+@* The TEST badge of a module in test view (Setari -> Module): shown beside its menu entries and its tile of the main page, so what only the developers see is recognised at a glance. *@
+@if (Modules.IsTestView(ModuleId)) { <span class="test-badge" title="Modul în test view: vizibil doar dezvoltatorilor">TEST</span> }
+
+@code {
+    [Parameter, EditorRequired] public string ModuleId { get; set; } = "";
+}

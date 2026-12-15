@@ -20,7 +20,7 @@
             <div class="editor-grid">
                 <label class="full-width" for="product-code">@(HasParameters ? "Model" : ProductCode.Label) *<input id="product-code" value="@CodeText" @oninput="args => CodeText = args.Value?.ToString() ?? string.Empty" maxlength="100" autocomplete="off" aria-describedby="product-code-note" />@if (HasParameters) { <small id="product-code-note" class="form-note">Introdu modelul stabilit de producător, fără variantă (aceasta se alege mai jos). Codul produsului se compune din model și valorile alese.</small> } else { <small id="product-code-note" class="form-note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</small> }<ValidationMessage For="() => input.Name" /></label>
                 @if (InvoiceAmbiguity.Found(CodeText) is { Length: > 0 } codeDoubt) { <p class="uncertain-note full-width" id="product-code-doubt" role="status"><span class="uncertain-badge">⚠ caractere nesigure: @codeDoubt</span> Codul conține caractere care se confundă ușor cu litere sau cifre (o liniuță verticală în loc de I, l sau 1 etc.). Verifică-l: căutarea imaginii folosește exact acest cod.</p> }
-                <GroupTreePicker Id="product-group" Categories="Categories" Nodes="treeNodes" Flat="CurrentGroups" Category="@input.Category" Subcategory="@input.Subcategory" Disabled="saving" Picked="GroupPickedAsync" />
+                <GroupSelect Id="product-group" Categories="Categories" Nodes="treeNodes" Flat="CurrentGroups" Category="@input.Category" Subcategory="@input.Subcategory" Disabled="saving" Picked="GroupPickedAsync" />
                 <ValidationMessage class="full-width" For="() => input.Subcategory" />
                 <p class="form-note full-width">Selectează o categorie și o subcategorie existente sau <button type="button" class="refresh act-confirm" @onclick="OpenCategories">Adaugă categorie / subcategorie</button> (se deschide într-o fereastră separată, fără să pierzi ce ai completat).</p>
                 @if (!HasSelectableGroup) { <p class="validation-message full-width" role="alert">Nu există nicio combinație categorie–subcategorie disponibilă. Creează mai întâi o subcategorie în pagina dedicată.</p> }
@@ -171,7 +171,16 @@
     private bool categoriesOpen;
     private IReadOnlyList<ProductGroup> CurrentGroups => refreshedGroups ?? Groups;
 
-    private void OpenCategories() => categoriesOpen = true;
+    // The leaves that exist when the window of the categories opens: what is new when it closes was made there and is chosen for the product, also when a group was chosen already.
+    private HashSet<(string, string)> leavesBeforeCategories = [];
+
+    private IReadOnlyList<GroupSelect.Leaf> CurrentLeaves => GroupSelect.Leaves(Categories, treeNodes, CurrentGroups);
+
+    private void OpenCategories()
+    {
+        leavesBeforeCategories = [.. CurrentLeaves.Select(leaf => (leaf.Group.Category.ToLowerInvariant(), leaf.Group.Subcategory.ToLowerInvariant()))];
+        categoriesOpen = true;
+    }
 
     private async Task CloseCategoriesAsync()
     {
@@ -181,8 +190,9 @@
             refreshedGroups = await Repository.GetGroupsAsync(lifetime.Token);
             await LoadTreeAsync();
             await LoadParametersAsync();
-            NormalizeGroupSelection();
-            GroupChanged();
+            var made = CurrentLeaves.LastOrDefault(leaf => !leavesBeforeCategories.Contains((leaf.Group.Category.ToLowerInvariant(), leaf.Group.Subcategory.ToLowerInvariant())));
+            if (made is not null) { input.Category = made.Group.Category; input.Subcategory = made.Group.Subcategory; GroupChanged(); }
+            else { NormalizeGroupSelection(); GroupChanged(); }
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception) { Logger.LogWarning("Category list reloading failed ({ErrorType}).", exception.GetType().Name); }

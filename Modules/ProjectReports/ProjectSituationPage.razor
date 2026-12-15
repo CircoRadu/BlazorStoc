@@ -47,6 +47,7 @@ else if (situation is not null)
         <section class="catalog" aria-label="@component.Name">
             <div class="catalog-heading"><h2>@component.Name</h2><small>predat @ProjectSituationRules.Format(component.Delivered) din @ProjectSituationRules.Format(component.Needed) (bucăți)</small></div>
             <div class="heading-actions section-actions">@if (canReserve) { <button type="button" class="refresh act-confirm" disabled="@busy" @onclick="() => ReserveComponentAsync(component)">Rezervă cât se poate pentru componentă</button> }</div>
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr><th>SECȚIUNE</th><th>DENUMIRE</th><th class="number">NECESAR</th><th class="number">PREDAT</th><th class="number">DIN STOC</th><th class="number">DIN CARE REZERVAT</th><th class="number">INTRAT PT. OFERTĂ</th><th class="number">DEFICIT</th><th>STARE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var line in component.Lines)
             {
@@ -90,6 +91,7 @@ else if (situation is not null)
         }
         else
         {
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr><th>PRODUS</th><th>COMPONENTĂ</th><th class="number">REZERVAT</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var reservation in reservations)
             {
@@ -116,6 +118,7 @@ else if (situation is not null)
     {
         <section class="catalog" aria-label="În afara ofertei">
             <div class="catalog-heading"><h2>În afara ofertei <span>@situation.OutsideOffer.Count</span></h2><small>Predate proiectului, dar care nu apar (sau depășesc necesarul) în oferte</small></div>
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr><th>PRODUS</th><th class="number">PREDAT</th></tr></thead><tbody>
             @foreach (var item in situation.OutsideOffer)
             {
@@ -131,6 +134,7 @@ else if (situation is not null)
             @foreach (var group in situation.Purchase)
             {
                 <h3>@group.Supplier</h3>
+                <IconLegend />
                 <div class="table-scroll"><table><thead><tr><th>DENUMIRE</th><th class="number">CANTITATE</th></tr></thead><tbody>
                 @foreach (var item in group.Items)
                 {

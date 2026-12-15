@@ -26,11 +26,15 @@ public static class MenuCatalog
     public static readonly IReadOnlyList<MenuEntry> Entries =
     [
         new("produse.stoc", "Produse", "Stoc", "/produse", "▦", "stoc.view"),
-        new("produse.preluare-factura", "Produse", "Preluare factură", "/produse/preluare-factura", "⇩", "preluare-factura.view", "preluare-factura"),
         new("produse.iesire-multipla", "Produse", "Ieșire multiplă", "/iesiri/multipla", "⇧", "iesire-multipla.view"),
         new("produse.export-consum", "Produse", "Export consum", "/consum", "⇪", "export-consum.view", "situatie-proiect"),
         new("produse.bon-consum", "Produse", "Generează bon de consum", "/consum/bon", "▤", "stoc.view"),
         new("produse.adauga", "Produse", "Adaugă produs", "/produse?actiune=adauga-produs", "✚", "produse.add", Kind: MenuEntryKind.Action),
+        // The group "Facturi" (since 12.12.2026) holds the invoice flows; the keys of the first, third and fourth entry are the older ones, kept so a saved main page does not lose its tiles.
+        new("produse.preluare-factura", "Facturi", "Preluare din PDF", "/facturi/preluare-pdf", "⇩", "preluare-factura.view", "preluare-factura"),
+        new("facturi.preluare-manuala", "Facturi", "Preluare manuală factură nouă", "/facturi/preluare-manuala", "✎", "preluare-factura.view", "preluare-factura"),
+        new("produse.preluare-efactura", "Facturi", "Preluare din RO-eFactura", "/facturi/preluare-efactura", "⇩", "efactura.view", "efactura"),
+        new("administrare.facturi", "Facturi", "Facturi înregistrate", "/facturi/inregistrate", "▨", "facturi.view", "furnizori"),
         new("inventar.situatie", "Inventar", "Generare situație inventar", "/inventar", "▥", "inventar.view", "inventar"),
         new("inventar.preluare", "Inventar", "Preluare inventar", "/inventar/preluare", "✓", "inventar-preluare.view", "inventar"),
         new("inventar.ocr", "Inventar", "Învățare OCR", "/inventar/invatare-ocr", "◉", "inventar-preluare.view", "inventar"),
@@ -38,7 +42,6 @@ public static class MenuCatalog
         new("administrare.beneficiari", "Administrare", "Beneficiari", "/beneficiari", "♧", "beneficiari.view"),
         new("administrare.bonuri-consum", "Administrare", "Bonuri de consum", "/bonuri-consum", "▧", "stoc.view"),
         new("administrare.furnizori", "Administrare", "Furnizori", "/furnizori", "⌂", "furnizori.view", "furnizori"),
-        new("administrare.facturi", "Administrare", "Facturi", "/facturi", "▨", "facturi.view", "furnizori"),
         new("administrare.vehicule", "Administrare", "Vehicule", "/vehicule", "⛟", "vehicule.view", "vehicule"),
         new("administrare.taskuri", "Administrare", "Taskuri utilizator", "/taskuri/adauga", "☑", "taskuri.view"),
         new("administrare.elcomtur", "Administrare", "Preluare Elcomtur", "/preluare-elcomtur", "⇲", "elcomtur.import", "elcomtur"),
@@ -81,7 +84,7 @@ public static class MenuCatalog
     /// <summary>The tiles of the standard main page (the one a user sees until they arrange their own), in its order: the personalisation starts from them.</summary>
     public static readonly IReadOnlyList<string> StandardDashboardKeys =
     [
-        "produse.stoc", "produse.preluare-factura", "produse.iesire-multipla", "produse.export-consum", "inventar.preluare", "administrare.categorii", "inventar.situatie", "administrare.beneficiari",
+        "produse.stoc", "produse.preluare-factura", "produse.preluare-efactura", "produse.iesire-multipla", "produse.export-consum", "inventar.preluare", "administrare.categorii", "inventar.situatie", "administrare.beneficiari",
         "administrare.furnizori", "administrare.facturi", "oferte", "administrare.vehicule", "mentenanta", "analize-risc", "notificari", "setari.utilizatori", "administrare.nomenclator", "jurnal"
     ];
 

@@ -8,7 +8,8 @@ namespace BlazorStoc.Services;
 // parameters and no tags; a child inherits the parameters, families and tags of every ancestor (computed when read) and can add its own.
 // Products are attached to leaves only. Names stay unique across the whole tree, so a ProductGroup (category + name) still identifies a node.
 // Depth is 0 for a subcategory directly under a category.
-public sealed record SubcategoryNode(int Id, string Category, string Name, string? Parent, int Depth, bool IsLeaf, int ProductCount);
+/// <summary><see cref="StockTotal"/>: the pieces in stock in the subcategory and, for a parent, in everything under it (the badge of the menu of Produse).
+public sealed record SubcategoryNode(int Id, string Category, string Name, string? Parent, int Depth, bool IsLeaf, int ProductCount, long StockTotal = 0);
 
 // The outcome of a move: the nodes moved (the node and everything under it), the products left incomplete by newly inherited parameters, and whether it was only a new place among the same siblings.
 public sealed record SubcategoryMoveResult(int NodesMoved, int IncompleteProducts, bool OnlyReordered);
@@ -119,21 +120,27 @@ public sealed partial class MariaProductRepository : ISubcategoryTree
     {
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         var rows = new List<(int Id, string Category, int CategoryOrder, string Name, int? Parent, int Order, int Products)>();
+        var ownStock = new Dictionary<int, long>();
         await using (var command = Command(connection, null, """
-            SELECT s.id,c.name,c.sort_order,s.name,s.parent_id,s.sort_order,(SELECT COUNT(*) FROM products p WHERE p.subcategory_id=s.id)
+            SELECT s.id,c.name,c.sort_order,s.name,s.parent_id,s.sort_order,(SELECT COUNT(*) FROM products p WHERE p.subcategory_id=s.id),
+                   (SELECT COALESCE(SUM(p.quantity),0) FROM products p WHERE p.subcategory_id=s.id)
             FROM subcategories s INNER JOIN categories c ON c.id=s.category_id
             """))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                ownStock[checked((int)reader.GetInt64(0))] = Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture);
                 rows.Add((checked((int)reader.GetInt64(0)), reader.GetString(1), reader.GetInt32(2), reader.GetString(3),
                     reader.IsDBNull(4) ? null : checked((int)reader.GetInt64(4)), reader.GetInt32(5), checked((int)reader.GetInt64(6))));
+            }
         var names = rows.ToDictionary(row => row.Id, row => row.Name);
         var children = rows.ToLookup(row => row.Parent);
+        long Total(int id) => ownStock.GetValueOrDefault(id) + children[id].Sum(child => Total(child.Id));
         var result = new List<SubcategoryNode>();
         void Walk((int Id, string Category, int CategoryOrder, string Name, int? Parent, int Order, int Products) row, int depth)
         {
             var below = children[row.Id].OrderBy(child => child.Order).ThenBy(child => child.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            result.Add(new SubcategoryNode(row.Id, row.Category, row.Name, row.Parent is { } parent ? names[parent] : null, depth, below.Count == 0, row.Products));
+            result.Add(new SubcategoryNode(row.Id, row.Category, row.Name, row.Parent is { } parent ? names[parent] : null, depth, below.Count == 0, row.Products, Total(row.Id)));
             foreach (var child in below) Walk(child, depth + 1);
         }
         foreach (var root in rows.Where(row => row.Parent is null).OrderBy(row => row.CategoryOrder).ThenBy(row => row.Category, StringComparer.CurrentCultureIgnoreCase)

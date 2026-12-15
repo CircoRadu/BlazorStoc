@@ -1,0 +1,19 @@
+# Setări · Teme
+Ruta: /setari
+Tab: Teme
+Cautare: teme tema globala mod luminos intunecat paleta culori decor craciun zapada mos
+
+Secțiune pentru administratori: alegi tema globală a aplicației, adică modul, paleta de culori și decorul. Se aplică tuturor utilizatorilor care nu și-au ales una proprie în Setări afișare → Tema mea.
+
+## Elemente
+### Tema globală
+- Mod | alegere | Luminos sau Întunecat. Butonul din bara de sus schimbă modul doar pentru contul celui care îl apasă.
+- Paletă | alegere | Culorile temei luminoase; „Verde original” este aspectul de bază. Fiecare paletă are o mostră.
+- Decor | alegere | „Fără decor” sau „Crăciun” (zăpadă, moș, brad, cadou, ghirlande). Dacă îl alegi pentru toți, îl văd toți utilizatorii care nu și-au ales altă variantă în Setări afișare → Tema mea.
+- Salvează | buton | Păstrează tema globală; schimbarea se înscrie în Jurnal activitate cu valoarea veche și cea nouă pentru fiecare alegere schimbată.
+
+## Flux: Cum schimb tema pentru toți utilizatorii
+1. Alege modul, paleta și decorul dorite.
+2. Apasă „Salvează”; pagina se reîncarcă cu tema nouă.
+3. Utilizatorii care nu au o alegere proprie primesc tema nouă la următoarea pagină deschisă.
+4. Un utilizator își poate păstra propria alegere în Setări afișare → Tema mea; opțiunea „Ca în aplicație” îl readuce la tema globală.

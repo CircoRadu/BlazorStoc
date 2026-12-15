@@ -14,6 +14,8 @@ public sealed record InvoiceXmlTarget(string Id, string Label, bool Required, bo
 public static class InvoiceXmlTree
 {
     public const int MaxNodes = 800;
+    // With every repeated element shown (the whole file) the picture may be much larger.
+    public const int MaxNodesAll = 12000;
 
     public static readonly IReadOnlyList<InvoiceXmlTarget> Targets =
     [
@@ -32,14 +34,30 @@ public static class InvoiceXmlTree
         new("value", "Valoarea liniei", false, true, false, "")
     ];
 
-    public static string PathOf(InvoiceXmlMapping mapping, string id) => id switch
+    // The elements of the template followed by the fields of the user's own (their id is the id of the field).
+    public static IReadOnlyList<InvoiceXmlTarget> TargetsOf(InvoiceXmlMapping mapping) =>
+        mapping.CustomFields.Count == 0 ? Targets
+            : [.. Targets, .. mapping.CustomFields.Select(field => new InvoiceXmlTarget(field.Id, field.Label.Trim().Length == 0 ? "Câmp propriu" : field.Label.Trim(), false, field.InLine, false,
+                field.InLine ? "Câmp propriu din fiecare rând al tabelului de produse: se citește separat la fiecare produs (alege valoarea din interiorul unui produs)." : "Câmp propriu din partea de deasupra tabelului de produse: se citește o singură dată (alege o valoare din afara produselor)."))];
+
+    // A new id for a field of the user's own (x1, x2 ...): the first one no field has.
+    public static string NewCustomId(InvoiceXmlMapping mapping)
+    {
+        var number = 1;
+        while (mapping.CustomFields.Any(field => field.Id == "x" + number)) number++;
+        return "x" + number;
+    }
+
+    public static string PathOf(InvoiceXmlMapping mapping, string id) => mapping.CustomFields.FirstOrDefault(field => field.Id == id) is { } custom ? custom.Path : id switch
     {
         "number" => mapping.Number, "date" => mapping.Date, "supplierName" => mapping.SupplierName, "supplierCui" => mapping.SupplierCui, "currency" => mapping.Currency,
         "total" => mapping.Total, "lines" => mapping.Lines, "code" => mapping.Code, "name" => mapping.Name, "quantity" => mapping.Quantity, "unit" => mapping.Unit,
         "unitPrice" => mapping.UnitPrice, _ => mapping.Value
     };
 
-    public static InvoiceXmlMapping With(InvoiceXmlMapping mapping, string id, string path) => id switch
+    public static InvoiceXmlMapping With(InvoiceXmlMapping mapping, string id, string path) => mapping.CustomFields.Any(field => field.Id == id)
+        ? mapping with { Custom = [.. mapping.CustomFields.Select(field => field.Id == id ? field with { Path = path } : field)] }
+        : id switch
     {
         "number" => mapping with { Number = path }, "date" => mapping with { Date = path }, "supplierName" => mapping with { SupplierName = path },
         "supplierCui" => mapping with { SupplierCui = path }, "currency" => mapping with { Currency = path }, "total" => mapping with { Total = path },
@@ -50,54 +68,66 @@ public static class InvoiceXmlTree
 
     // The tree of the example file, with the first line element as the base of the line paths. Elements that repeat (the other lines, the other taxes) are shown once
     // and counted, so that the picture of one invoice stays small.
-    public static InvoiceXmlTreeNode? Build(XDocument document, InvoiceXmlMapping mapping)
+    // showAll: every repeated element is shown (every line of the invoice, every tax ...), not only the first of each; a value inside any line can be chosen for a line field.
+    public static InvoiceXmlTreeNode? Build(XDocument document, InvoiceXmlMapping mapping, bool showAll = false)
     {
         var root = document.Root;
         if (root is null) return null;
-        var line = InvoiceXmlReader.LineElements(document, mapping.Lines).FirstOrDefault();
-        var budget = MaxNodes;
-        return Make(root, root, line, null, false, ref budget, 1);
+        var all = InvoiceXmlReader.LineElements(document, mapping.Lines);
+        var line = all.FirstOrDefault();
+        var lines = showAll ? new HashSet<XElement>(all) : line is null ? [] : new HashSet<XElement> { line };
+        var budget = showAll ? MaxNodesAll : MaxNodes;
+        return Make(root, root, line, lines, showAll, null, false, ref budget, 1);
     }
 
-    private static InvoiceXmlTreeNode Make(XElement element, XElement root, XElement? line, string? parentPath, bool parentInLine, ref int budget, int similar)
+    private static InvoiceXmlTreeNode Make(XElement element, XElement root, XElement? line, HashSet<XElement> lines, bool showAll, string? parentPath, bool parentInLine, ref int budget, int similar)
     {
         budget--;
         var isRoot = parentPath is null;
         var path = isRoot ? "" : (parentPath.Length == 0 ? "" : parentPath + "/") + element.Name.LocalName;
-        var inLine = parentInLine || (line is not null && element == line);
+        var inLine = parentInLine || lines.Contains(element);
         var children = new List<InvoiceXmlTreeNode>();
         foreach (var attribute in element.Attributes().Where(item => !item.IsNamespaceDeclaration))
         {
             if (budget <= 0) break;
             budget--;
             children.Add(new InvoiceXmlTreeNode(attribute, "@" + attribute.Name.LocalName, attribute.Value.Trim(), true,
-                (path.Length == 0 ? "" : path + "/") + "@" + attribute.Name.LocalName, LinePathOf(attribute, line), inLine, [], 1));
+                (path.Length == 0 ? "" : path + "/") + "@" + attribute.Name.LocalName, LinePathOf(attribute, lines), inLine, [], 1));
         }
         foreach (var group in element.Elements().GroupBy(child => child.Name.LocalName))
         {
             var all = group.ToList();
+            if (showAll)
+            {
+                foreach (var each in all)
+                {
+                    if (budget <= 0) break;
+                    children.Add(Make(each, root, line, lines, showAll, path, inLine, ref budget, 1));
+                }
+                continue;
+            }
             // Of repeated elements the first is shown; the line elements are the exception: the one that is the base of the paths comes first.
             var first = line is not null && all.Contains(line) ? line : all[0];
             if (budget <= 0) break;
-            children.Add(Make(first, root, line, path, inLine, ref budget, all.Count));
+            children.Add(Make(first, root, line, lines, showAll, path, inLine, ref budget, all.Count));
         }
         var text = element.HasElements ? "" : Regex.Replace(element.Value, @"\s+", " ").Trim();
-        return new InvoiceXmlTreeNode(element, element.Name.LocalName, text, false, path, LinePathOf(element, line), inLine, children, similar - 1);
+        return new InvoiceXmlTreeNode(element, element.Name.LocalName, text, false, path, LinePathOf(element, lines), inLine, children, similar - 1);
     }
 
-    // The path of a node relative to the line element (null when the node is not inside it).
-    private static string? LinePathOf(XObject node, XElement? line)
+    // The path of a node relative to the line element it is inside (null when the node is not inside one).
+    private static string? LinePathOf(XObject node, IReadOnlySet<XElement> lines)
     {
-        if (line is null) return null;
+        if (lines.Count == 0) return null;
         var names = new List<string>();
         XObject? current = node;
         if (current is XAttribute attribute) { names.Add("@" + attribute.Name.LocalName); current = attribute.Parent; }
-        while (current is XElement element && element != line)
+        while (current is XElement element && !lines.Contains(element))
         {
             names.Add(element.Name.LocalName);
             current = element.Parent;
         }
-        if (current != line) return null;
+        if (current is not XElement found || !lines.Contains(found)) return null;
         names.Reverse();
         return names.Count == 0 ? "." : string.Join("/", names);
     }
@@ -119,7 +149,7 @@ public static class InvoiceXmlTree
         var root = document.Root;
         if (root is null) return result;
         var line = InvoiceXmlReader.LineElements(document, mapping.Lines).FirstOrDefault();
-        foreach (var target in Targets)
+        foreach (var target in TargetsOf(mapping))
         {
             if (target.IsContainer) { if (line is not null) result[target.Id] = line; continue; }
             var context = target.IsLine ? line : root;

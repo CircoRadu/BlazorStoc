@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: badge stoc in meniul Produse</title>
+<style>
+:root{--green:#1a6b57;--line:#d9e4df;--muted:#6b7f77;--bg:#f4f7f6;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#1d2b26;background:var(--bg);display:flex;gap:32px;padding:28px;align-items:flex-start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 16px;width:290px}
+h2{font-size:13px;margin:0 0 12px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+.cat{font-weight:700;margin:12px 0 6px;color:var(--green)}
+.nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;color:#1d2b26;text-decoration:none;margin:2px 0}
+.nav a.active{background:#e8f3ef;color:var(--green);font-weight:650}
+.nav .lvl2{margin-left:18px}
+.nav .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock-badge{flex:none;min-width:30px;text-align:center;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#e3f0ec;color:var(--green)}
+.stock-badge.empty{background:var(--red);color:#fff}
+.parent{display:flex;align-items:center;justify-content:space-between}
+.opt{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.toggle{display:flex;align-items:center;gap:10px;margin:8px 0}
+.sw{width:38px;height:22px;border-radius:12px;background:var(--green);position:relative;flex:none}.sw::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:#b8c4be}.sw.off::after{right:auto;left:3px}
+small{color:var(--muted)}
+.note{max-width:340px;color:var(--muted)}
+</style></head><body>
+<div class="panel"><h2>Setarea ACTIVĂ (On)</h2>
+<div class="nav">
+ <div class="cat">Supraveghere Video</div>
+ <a class="active"><span class="name">Camere IP</span><span class="stock-badge">128</span></a>
+ <a><span class="name">Surse alimentare</span><span class="stock-badge">42</span></a>
+ <a><span class="name">Accesorii montaj</span><span class="stock-badge empty">0</span></a>
+ <a><span class="name">Cabluri</span><span class="stock-badge">1 250</span></a>
+ <a><span class="name">Rack-uri (grup)</span><span class="stock-badge">17</span></a>
+ <a class="lvl2"><span class="name">Rack 19"</span><span class="stock-badge">12</span></a>
+ <a class="lvl2"><span class="name">Rack perete</span><span class="stock-badge">5</span></a>
+ <a><span class="name">Dispozitive înlocuite</span><span class="stock-badge empty">-3</span></a>
+</div>
+<div class="opt"><div class="toggle"><span class="sw"></span><b>Arată număr total de produse pe stoc</b></div>
+<small>Setări afișare. On: insigna apare în dreapta fiecărei subcategorii.</small></div></div>
+
+<div class="panel"><h2>Setarea oprită (Off)</h2>
+<div class="nav">
+ <div class="cat">Supraveghere Video</div>
+ <a class="active"><span class="name">Camere IP</span></a>
+ <a><span class="name">Surse alimentare</span></a>
+ <a><span class="name">Accesorii montaj</span></a>
+ <a><span class="name">Cabluri</span></a>
+ <a><span class="name">Rack-uri (grup)</span></a>
+ <a class="lvl2"><span class="name">Rack 19"</span></a>
+ <a class="lvl2"><span class="name">Rack perete</span></a>
+ <a><span class="name">Dispozitive înlocuite</span></a>
+</div>
+<div class="opt"><div class="toggle"><span class="sw off"></span><b>Arată număr total de produse pe stoc</b></div>
+<small>Off: meniul arată ca până acum.</small></div></div>
+
+<div class="note"><h2>Reguli</h2>
+<p>• Numărul = bucăți aflate pe stoc în subcategorie; la o subcategorie cu subcategorii (ex. „Rack-uri”) este suma subcategoriilor ei (12 + 5 = 17).</p>
+<p>• Stoc 0 sau negativ: insigna are fundal <b style="color:var(--red)">roșu</b> cu text alb.</p>
+<p>• Setarea este a utilizatorului (Setări afișare → comutator On/Off), implicit On.</p>
+<p>• Numerele mari au separator de mii; insigna nu schimbă lățimea textului numelui (se taie cu „…”).</p></div>
+</body></html>

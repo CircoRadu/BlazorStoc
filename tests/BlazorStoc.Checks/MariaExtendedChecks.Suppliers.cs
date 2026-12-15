@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 using BlazorStoc.Services;
+using BlazorStoc.Modules.Invoices;
 
 namespace BlazorStoc.Checks;
 
@@ -61,6 +62,13 @@ public static partial class MariaExtendedChecks
                 "The database journal reports the deletion of a template, so the earlier events about it stop linking to its page");
             await Rejects<InvoiceTemplateOperationException>(() => service.DeleteAsync(renamed, "din nou"), "Deleting a template that is already gone is refused");
             await Rejects<AccessDeniedException>(() => new InvoiceTemplateService(store, new TestAccessControl(false, "limitat"), audit).DeleteAsync(scanned.Info, "x"), "A user who is not an administrator cannot change templates");
+            // 0.6.55: the XML templates made by hand are removed (with their versions and models); the PDF / OCR ones stay.
+            var xmlTemplate = await service.CreateAsync(new InvoiceTemplateInput { Name = $"Sablon XML {suffix}", SupplierName = $"Furnizor XML {suffix}", SupplierCui = cui, ModelFileName = "model.xml", ModelContent = [60, 120, 62],
+                Definition = InvoiceDefinition(InvoiceTemplateDefinition.XmlSourceKind) with { Xml = new InvoiceXmlMapping("Antet/@nr", "Factura/Antet/Data", "", "", "", "", "//Rand", "Cod", "Den", "Cant", "UM", "", "") } });
+            Check(xmlTemplate.Definition.IsXml && (await store.GetAsync(xmlTemplate.Info.Id)) is not null, "An XML template can still be saved (it is made from RO-eFactura)");
+            var removedXml = await LegacyXmlTemplateCleanup.RemoveAsync(store, audit);
+            Check(removedXml >= 1 && await store.GetAsync(xmlTemplate.Info.Id) is null && await store.GetModelAsync(xmlTemplate.Info.Id) is null && await store.GetAsync(scanned.Info.Id) is not null,
+                "The removal of the XML templates deletes them with their sample file and leaves the PDF / OCR ones");
         }
         finally
         {
@@ -69,6 +77,16 @@ public static partial class MariaExtendedChecks
     }
 
     // ---- Suppliers and their invoices ----------------------------------------------------------------------------------------------
+    // Migration 121 makes the column again with the default total (the migrator cannot UPDATE), so the invoices that exist when it is applied are total. The harness applies a migration
+    // only when a column is missing, so the file itself is checked here (the real ledger applies it by version).
+    private static bool PickupTypeMigrationDefaultsToTotal()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Migrations", "121.sql");
+        if (!File.Exists(path)) path = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "Migrations", "121.sql");
+        var text = File.ReadAllText(path);
+        return !text.Contains("DROP ", StringComparison.OrdinalIgnoreCase) && text.Contains("MODIFY COLUMN `pickup_type` VARCHAR(8) NOT NULL DEFAULT 'total'", StringComparison.Ordinal);
+    }
+
     private static async Task SupplierRecognitionAsync(IConfiguration configuration, IAccessControl admin, IAuditTrail audit, MySqlConnection probe)
     {
         var suffix = Suffix();
@@ -98,6 +116,18 @@ public static partial class MariaExtendedChecks
             await Rejects<SupplierOperationException>(() => suppliers.AddAliasAsync(supplier, $"denumire comerciala {suffix} s.r.l."), "The same alias (legal form, dots and case aside) is refused");
 
             // The recognition log: the invoice, what was proposed and chosen, the changed template, the summary and the CSV.
+            var viaXml = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-X-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.EFactura });
+            var viaPdf = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-P-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.Ocr });
+            var viaOther = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-O-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = "altceva" });
+            var allInvoices = await invoices.GetAllAsync();
+            Check(allInvoices.First(item => item.Id == viaXml.Id).Source == "efactura" && allInvoices.First(item => item.Id == viaPdf.Id).Source == "ocr" && allInvoices.First(item => item.Id == viaOther.Id).Source == ""
+                  && (await invoices.FindAsync(supplier.Id, $"SRC-X-{suffix}"))!.Source == "efactura", "A taken invoice keeps how it was taken (e-Factura, OCR, manual); an unknown value is stored as unknown");
+            var viaMessage = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"SRC-M-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now), Source = SupplierInvoiceSources.EFactura, EFacturaId = "123456789" });
+            await invoices.LinkEFacturaAsync(viaPdf, "987654321", "Aceeași factură: preluată");
+            var afterLink = await invoices.GetAllAsync();
+            Check(afterLink.First(item => item.Id == viaMessage.Id).EFacturaId == "123456789" && afterLink.First(item => item.Id == viaPdf.Id).EFacturaId == "987654321" && afterLink.First(item => item.Id == viaXml.Id).EFacturaId == "", "An invoice keeps the e-Factura message it is tied to (taken from it, or confirmed later) and the others stay untied");
+            await Rejects<SupplierInvoiceOperationException>(() => invoices.LinkEFacturaAsync(viaPdf, "12ab", "x"), "A tie to an e-Factura message needs a numeric id");
+            foreach (var created in new[] { viaXml, viaPdf, viaOther, viaMessage }) await invoices.DeleteAsync(created, "test");
             invoice = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = supplier.Id, Number = $"REC-{suffix}", Date = DateOnly.FromDateTime(DateTime.Now) });
             await log.RecordAsync(new SupplierRecognitionEntry(invoice.Id, SupplierMatchMethod.Similar, "low", $"=Nume Citit {suffix}", cui, null, supplier.Id, TemplateChanged: true));
             var summary = await log.SummaryAsync();
@@ -254,6 +284,19 @@ public static partial class MariaExtendedChecks
             var invoiceEvent = (await audit.GetEventsAsync()).FirstOrDefault(item => item.TimestampUtc >= started && item.EntityType == AuditEntities.SupplierInvoice && item.Action == AuditActions.RecordSupplierInvoice && item.EntityId == invoice.Id.ToString());
             Check(invoiceEvent is not null && invoiceEvent.Details.Contains($"Număr factură: FT {suffix}", StringComparison.Ordinal) && invoiceEvent.Details.Contains("Data emiterii: " + StockMovementRules.DisplayDate(today.AddDays(-1)), StringComparison.Ordinal),
                 "The journal records \"Înregistrare factură furnizor\" with the supplier, the number and the date");
+
+            // Type of pickup (total / partial): declared when the invoice is taken, kept in the database, changed with its own journal entry when the invoice is continued.
+            var typed = await invoices.CreateAsync(new SupplierInvoiceInput { SupplierId = a.Id, Number = $"TP {suffix}", Date = today, PickupType = SupplierInvoicePickupTypes.Partial });
+            var typedBack = await invoices.FindAsync(a.Id, $"TP {suffix}");
+            Check(typed.PickupType == SupplierInvoicePickupTypes.Partial && typedBack?.PickupType == SupplierInvoicePickupTypes.Partial && (await invoices.GetAllAsync()).First(item => item.Id == typed.Id).PickupType == SupplierInvoicePickupTypes.Partial && invoice.PickupType == "" && PickupTypeMigrationDefaultsToTotal(),
+                "The type of pickup (partial) is kept on the invoice; an invoice taken without it stays empty, and the invoices that existed when version 121 was applied are total");
+            await invoices.SetPickupTypeAsync(typedBack!, SupplierInvoicePickupTypes.Total);
+            var typedChanged = await invoices.FindAsync(a.Id, $"TP {suffix}");
+            var typeEvent = (await audit.GetEventsAsync()).FirstOrDefault(item => item.TimestampUtc >= started && item.Action == AuditActions.SetSupplierInvoicePickupType && item.EntityId == typed.Id.ToString());
+            Check(typedChanged?.PickupType == SupplierInvoicePickupTypes.Total && typeEvent is not null && typeEvent.Details.Contains("Parțială", StringComparison.Ordinal) && typeEvent.Details.Contains("Totală", StringComparison.Ordinal),
+                "Continuing an invoice changes its type of pickup and the journal records \"Stabilire tip preluare factură\" with the old and the new value");
+            await Rejects<SupplierInvoiceOperationException>(() => invoices.SetPickupTypeAsync(typedChanged!, "altceva"), "A type of pickup that is neither total nor partial is refused");
+            await invoices.DeleteAsync(typedChanged!, "Factura de verificare a tipului de preluare, stearsa ca sa nu schimbe numaratorile de mai jos");
 
             // Entries: tied to an invoice, or free.
             var linked = await movements.CreateAsync(product.Id, new StockMovementInput { Kind = StockMovementKind.Entry, Date = today, Quantity = 3, Description = "Ext intrare cu factura", InvoiceId = invoice.Id });

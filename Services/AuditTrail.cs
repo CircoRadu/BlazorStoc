@@ -24,6 +24,7 @@ public static class AuditEntities
     public const string Elcomtur = "PreluareElcomtur";
     public const string JournalSettings = "SetariJurnal";
     public const string CompanySettings = "SetariFirma";
+    public const string ThemeSettings = "SetariTeme";
     public const string BugReport = "RaportareEroare";
     public const string Proposal = "Propunere";
     public const string Announcement = "Anunt";
@@ -167,6 +168,8 @@ public static class AuditActions
     // (by the administrator when the setting is switched on or the period shortened, by the system on the daily run).
     public const string EditNotificationSettings = "Modificare setări curățare notificări";
     public const string EditCompanyName = "Modificare nume firmă";
+    public const string EditCompanyCui = "Modificare CUI firmă";
+    public const string EditGlobalTheme = "Modificare temă globală";
     public const string PurgeResolvedNotifications = "Curățare notificări rezolvate";
     // Work points: each kind of change is named exactly (an edit that touches only the description or only the coordinates has
     // its own name; a mixed edit is "Modificare punct de lucru"). Deleting a photo or a work point is the archived "Ștergere".
@@ -228,6 +231,16 @@ public static class AuditActions
     public const string EditSupplier = "Modificare furnizor";
     public const string RecheckSupplier = "Reverificare furnizor ANAF";
     public const string RecordSupplierInvoice = "Înregistrare factură furnizor";
+    public const string LinkSupplierInvoiceEFactura = "Legare factură de e-Factura";
+    public const string SetSupplierInvoicePickupType = "Stabilire tip preluare factură";
+    public const string AnafEFacturaError = "Eroare ANAF RO-eFactura";
+    public const string StartEFacturaPickup = "Pornire preluare RO-eFactura";
+    public const string EndEFacturaPickup = "Încheiere preluare RO-eFactura";
+    public const string PauseEFacturaPickup = "Pauză preluare RO-eFactura";
+    public const string ResumeEFacturaPickup = "Reluare preluare RO-eFactura";
+    public const string TerminateEFacturaPickup = "Întrerupere preluare RO-eFactura";
+    public const string ExcludeEFacturaIssuer = "Excludere emitent din RO-eFactura";
+    public const string IncludeEFacturaIssuer = "Reincludere emitent în RO-eFactura";
     public const string EditSupplierInvoiceNumber = "Modificare număr factură";
     public const string EditSupplierInvoiceDate = "Modificare dată factură";
     public const string MoveSupplierInvoice = "Mutare factură la alt furnizor";
@@ -489,6 +502,10 @@ public static class AuditActions
     public const string AddSystemTypeAlias = "Adăugare denumire alternativă tip de sistem";
     public const string RemoveSystemTypeAlias = "Ștergere denumire alternativă tip de sistem";
     public const string EditAnafAuthSettings = "Modificare setări autentificare ANAF";
+    public const string EFacturaRetentionSet = "Modificare perioadă de retenție facturi RO-eFactura";
+    public const string EFacturaRetentionDelete = "Ștergere facturi RO-eFactura descărcate (retenție)";
+    public const string ElcomturRetentionSet = "Modificare perioadă de retenție fișiere Elcomtur preluate";
+    public const string ElcomturRetentionDelete = "Ștergere fișiere Elcomtur preluate (retenție)";
     public const string ConnectAnafAuth = "Autentificare în ANAF";
     public const string RefreshAnafAuth = "Reînnoire token ANAF";
     public const string DisconnectAnafAuth = "Deconectare autentificare ANAF";
@@ -546,7 +563,7 @@ public static class AuditActions
         action is CreateAnnouncement or PublishAnnouncement or EditAnnouncement or ArchiveAnnouncement or RepublishAnnouncement or ConfirmAnnouncementRead or
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
-            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName
+            or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditCompanyCui or EditGlobalTheme
             or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
@@ -555,7 +572,7 @@ public static class AuditActions
             or RecordMaintenance or EditMaintenanceIntervention or RecordOnDemand or EditOnDemandIntervention or ChangeInterventionKind or AddInterventionPhoto
             or EditMapEngine or ResetMapEngine or EditMapGeocoding or CreateMapPinType or EditMapPinType
             or CreateInvoiceTemplate or EditInvoiceTemplate or EditInvoiceTemplateDetails or ActivateInvoiceTemplate or DeactivateInvoiceTemplate or RenameInvoiceTemplateSupplier or LinkInvoiceTemplateSupplier
-            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
+            or CreateSupplier or EditSupplier or RecheckSupplier or RecordSupplierInvoice or LinkSupplierInvoiceEFactura or SetSupplierInvoicePickupType or EditSupplierInvoiceNumber or EditSupplierInvoiceDate or MoveSupplierInvoice or AddSupplierAlias or RemoveSupplierAlias or LinkSupplierProductCode or ChangeSupplierProductCode
             or RecordFreeEntry or AttachEntryToInvoice or DetachEntryFromInvoice or DuplicateEntryOnInvoice or RegularizeNegativeStock or ExitOverStock
             or ExitToBeneficiary or ExitToVehicle or GenericSale or StockCorrection or ExitOtherReason or DuplicateExit or VoidExitOperation or ReturnFromBeneficiary or ReturnFromProject
             or ImportOffer or ReviseOffer or LinkOfferLine or AddBeneficiaryAlias
@@ -624,6 +641,7 @@ public static class AuditNavigation
         [AuditEntities.Notification] = _ => "/notificari",
         [AuditEntities.NotificationSettings] = _ => SettingsNavigation.NotificationSettingsUrl,
         [AuditEntities.CompanySettings] = _ => "/setari?tab=firma",
+        [AuditEntities.ThemeSettings] = _ => "/setari?tab=teme",
         // Map settings: the engine sub-tab, or the overlay sub-tab with the pin type highlighted.
         [AuditEntities.MapEngine] = _ => SettingsNavigation.MapEngineUrl,
         [AuditEntities.MapPinType] = SettingsNavigation.MapPinTypeUrl,

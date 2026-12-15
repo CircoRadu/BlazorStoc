@@ -637,6 +637,11 @@ public sealed class BackupScheduler(IConfiguration configuration, IDataProtectio
             retentionRetryAfter = now.AddHours(1); // an error or a blocked run is retried in an hour, not every tick
             var (current, _) = await settingsStore.ReadAsync(token).ConfigureAwait(false);
             var nasOn = (await new MariaNasBackupStore(configuration, protection).ReadAsync(token).ConfigureAwait(false)).Settings.CopyEnabled;
+            // The downloaded RO-eFactura invoices are cleaned up at the same time (their own period, set in Setari -> RO-eFactura).
+            try { await EFacturaRetention.RunDailyAsync(configuration, audit, logger, token).ConfigureAwait(false); }
+            catch (Exception exception) when (exception is not OperationCanceledException) { logger.LogWarning("The clean-up of the old RO-eFactura invoices failed ({ErrorType}).", exception.GetType().Name); }
+            try { await BlazorStoc.Modules.Elcomtur.ElcomturRetention.RunDailyAsync(configuration, audit, logger, token).ConfigureAwait(false); }
+            catch (Exception exception) when (exception is not OperationCanceledException) { logger.LogWarning("The clean-up of the old Elcomtur backup files failed ({ErrorType}).", exception.GetType().Name); }
             var retention = await BackupRetention.RunAsync(configuration, current, nasOn, copier, audit, logger, token).ConfigureAwait(false);
             // Blocked (untrusted clock, NAS unreadable): tried again in an hour; otherwise once a day.
             if (retention.Blocked is null) retentionDate = today;

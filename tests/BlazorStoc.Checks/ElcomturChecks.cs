@@ -272,6 +272,9 @@ public static class ElcomturChecks
             return Task.FromResult(new ElcomturAutoResult(true, "Backup preluat.", true));
         }
         public Task<ElcomturAutoResult?> RunScheduledAsync(DateTime localNow, CancellationToken cancellationToken = default) => Task.FromResult<ElcomturAutoResult?>(null);
+        public Task<int> GetRetentionDaysAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+        public Task<ElcomturRetentionPreview> PreviewRetentionAsync(int days, CancellationToken cancellationToken = default) => Task.FromResult(new ElcomturRetentionPreview(0, 0));
+        public Task<ElcomturRetentionResult> ApplyRetentionAsync(int days, CancellationToken cancellationToken = default) => Task.FromResult(new ElcomturRetentionResult(0, 0, 0));
     }
 
     private sealed class FakeAutoAlerts(FakeAuto auto) : IElcomturAutoAlertReader

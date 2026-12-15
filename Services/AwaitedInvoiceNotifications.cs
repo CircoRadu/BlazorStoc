@@ -81,6 +81,6 @@ public sealed class AwaitedInvoiceSource(IAwaitedEntryReader reader, string key 
                     {
                         [SupplierName] = first.SupplierName, [ReceptionName] = StockMovementRules.DisplayDate(group.Key.Date),
                         [ProductsName] = products.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    }, $"/facturi?tab=fara-factura&furnizor={group.Key.SupplierId}");
+                    }, $"/facturi/inregistrate?tab=fara-factura&furnizor={group.Key.SupplierId}");
             }).ToList();
 }

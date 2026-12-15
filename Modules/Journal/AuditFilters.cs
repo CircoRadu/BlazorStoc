@@ -100,7 +100,7 @@ public static class AuditFilterOptions
         (AuditActions.ActivateInvoiceTemplate, AuditActions.ActivateInvoiceTemplate), (AuditActions.DeactivateInvoiceTemplate, AuditActions.DeactivateInvoiceTemplate),
         (AuditActions.RenameInvoiceTemplateSupplier, AuditActions.RenameInvoiceTemplateSupplier), (AuditActions.LinkInvoiceTemplateSupplier, AuditActions.LinkInvoiceTemplateSupplier),
         (AuditActions.CreateSupplier, AuditActions.CreateSupplier), (AuditActions.EditSupplier, AuditActions.EditSupplier),
-        (AuditActions.RecheckSupplier, AuditActions.RecheckSupplier), (AuditActions.RecordSupplierInvoice, AuditActions.RecordSupplierInvoice),
+        (AuditActions.RecheckSupplier, AuditActions.RecheckSupplier), (AuditActions.RecordSupplierInvoice, AuditActions.RecordSupplierInvoice), (AuditActions.LinkSupplierInvoiceEFactura, AuditActions.LinkSupplierInvoiceEFactura), (AuditActions.SetSupplierInvoicePickupType, AuditActions.SetSupplierInvoicePickupType), (AuditActions.AnafEFacturaError, AuditActions.AnafEFacturaError), (AuditActions.StartEFacturaPickup, AuditActions.StartEFacturaPickup), (AuditActions.EndEFacturaPickup, AuditActions.EndEFacturaPickup), (AuditActions.PauseEFacturaPickup, AuditActions.PauseEFacturaPickup), (AuditActions.ResumeEFacturaPickup, AuditActions.ResumeEFacturaPickup), (AuditActions.TerminateEFacturaPickup, AuditActions.TerminateEFacturaPickup), (AuditActions.ExcludeEFacturaIssuer, AuditActions.ExcludeEFacturaIssuer), (AuditActions.IncludeEFacturaIssuer, AuditActions.IncludeEFacturaIssuer),
         (AuditActions.EditSupplierInvoiceNumber, AuditActions.EditSupplierInvoiceNumber), (AuditActions.EditSupplierInvoiceDate, AuditActions.EditSupplierInvoiceDate),
         (AuditActions.MoveSupplierInvoice, AuditActions.MoveSupplierInvoice),
         (AuditActions.AddSupplierAlias, AuditActions.AddSupplierAlias), (AuditActions.RemoveSupplierAlias, AuditActions.RemoveSupplierAlias),
@@ -111,7 +111,7 @@ public static class AuditFilterOptions
         (AuditActions.DeleteParameterValue, AuditActions.DeleteParameterValue), (AuditActions.EditParameterValue, AuditActions.EditParameterValue),
         (AuditActions.AddChildSubcategory, AuditActions.AddChildSubcategory), (AuditActions.MoveProductsToChildSubcategory, AuditActions.MoveProductsToChildSubcategory),
         (AuditActions.SetMaxSubcategoryDepth, AuditActions.SetMaxSubcategoryDepth),
-        (AuditActions.EditCompanyName, AuditActions.EditCompanyName),
+        (AuditActions.EditCompanyName, AuditActions.EditCompanyName), (AuditActions.EditCompanyCui, AuditActions.EditCompanyCui), (AuditActions.EditGlobalTheme, AuditActions.EditGlobalTheme),
         (AuditActions.MoveSubcategory, AuditActions.MoveSubcategory), (AuditActions.PromoteSubcategory, AuditActions.PromoteSubcategory),
         (AuditActions.AddSubcategoryTag, AuditActions.AddSubcategoryTag), (AuditActions.RenameSubcategoryTag, AuditActions.RenameSubcategoryTag),
         (AuditActions.DeleteSubcategoryTag, AuditActions.DeleteSubcategoryTag), (AuditActions.EditProductTags, AuditActions.EditProductTags),
@@ -178,6 +178,8 @@ public static class AuditFilterOptions
         (AuditActions.RemoveSystemTypeAlias, AuditActions.RemoveSystemTypeAlias),
         (AuditActions.DeleteAnafVersion, AuditActions.DeleteAnafVersion), (AuditActions.ActivateAnafVersion, AuditActions.ActivateAnafVersion),
         (AuditActions.EditAnafAuthSettings, AuditActions.EditAnafAuthSettings), (AuditActions.ConnectAnafAuth, AuditActions.ConnectAnafAuth),
+        (AuditActions.EFacturaRetentionSet, AuditActions.EFacturaRetentionSet), (AuditActions.EFacturaRetentionDelete, AuditActions.EFacturaRetentionDelete),
+        (AuditActions.ElcomturRetentionSet, AuditActions.ElcomturRetentionSet), (AuditActions.ElcomturRetentionDelete, AuditActions.ElcomturRetentionDelete),
         (AuditActions.RefreshAnafAuth, AuditActions.RefreshAnafAuth), (AuditActions.DisconnectAnafAuth, AuditActions.DisconnectAnafAuth)
     ];
 }

@@ -39,6 +39,7 @@ public partial class ProductMovements
     // Entry and exit are two tabs: passing from one to the other starts a clean form (nothing typed for one is carried into the other).
     private async Task SetKindAsync(StockMovementKind kind)
     {
+        if (kind == StockMovementKind.Entry && PickupServices.PickupBlocks("Intrare în stoc")) return;
         if (form.Kind == kind) return;
         form = NewForm(); useProject = false; addSuggestion = null;
         form.Kind = kind; formError = null;
@@ -109,7 +110,6 @@ public partial class ProductMovements
         try
         {
             if (form.Kind == StockMovementKind.Entry && stock < 0 && !await ApplyRegularizationAsync("Intrare înregistrată din pagina produsului")) return;
-            if (form.Kind == StockMovementKind.Entry && originPicker is not null && await originPicker.PrepareAsync(lifetime.Token) is { } originError) { formError = originError; return; }
             // A return from a vehicle is the move of the product from the vehicle to the warehouse (the stock does not change), with the description of the operator.
             if (form.Kind == StockMovementKind.Entry && originPicker?.IsVehicleReturn == true && originPicker.ReturnVehicleId is { } returnVehicle)
             {

@@ -41,6 +41,16 @@ public static class UserTypeSeeder
                 await view.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             await using (var dropView = new MySqlCommand("DELETE FROM user_type_permissions WHERE permission_key='produse.view'", connection, transaction))
                 await dropView.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            // 10.12.2026: the pickup from RO-eFactura became a module of its own ("preluare-factura.add" opened it before): the types that had that key get "efactura.view" and "efactura.add".
+            foreach (var key in new[] { "efactura.view", "efactura.add" })
+            {
+                await using var split = new MySqlCommand("""
+                    INSERT IGNORE INTO user_type_permissions(user_type_id,permission_key)
+                    SELECT user_type_id, @key FROM user_type_permissions WHERE permission_key='preluare-factura.add'
+                    """, connection, transaction);
+                split.Parameters.AddWithValue("@key", key);
+                await split.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             // Keys that are not in the catalog any more (removed actions) are dropped from every type.
             await using (var orphans = new MySqlCommand("DELETE FROM user_type_permissions WHERE permission_key NOT IN (" +
                 string.Join(",", Permissions.AllKeys.Select((_, index) => "@k" + index)) + ")", connection, transaction))

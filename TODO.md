@@ -25,6 +25,15 @@ Propunere, decizii si stare: `docs/PROPUNERE_SETARI_BAZA_DE_DATE.md` (sectiunile
 - 1.1 Etapa Verificare (sanatate si integritate).
 - 1.2 Aplicatia ca serviciu Windows (3a): `UseWindowsService`, scripturi de instalare/dezinstalare (`LocalSystem`), actiuni de recuperare, oprire din pagina; monitor de sanatate si starea "Baza de date indisponibila" cu pagina de asteptare pentru utilizatori (3b). Repornirea aplicatiei din pagina functioneaza deja sub supervizor (cod 75).
 
+## Task 2: Preluare RO-eFactura - camp de cautare
+
+Pagina Facturi -> Preluare din RO-eFactura primeste un camp de cautare deasupra tabelului, pe acelasi rand cu comutatorul "Arata si emitentii exclusi". Mockup aprobat ca directie (14.12.2026): `docs/mockup-efactura-cautare/index.html`.
+
+- 2.1 Camp "Cauta dupa furnizor sau numar factura": filtreaza lista pe loc dupa numele emitentului, numarul facturii si CUI-ul emitentului, fara diferenta de majuscule/diacritice (ca la Facturi inregistrate).
+- 2.2 Potrivirea se evidentiaza in rand; numarul din titlu arata randurile ramase, plus "N din M" langa camp; fara potriviri apare mesajul "Nicio factura nu se potriveste cu ...".
+- 2.3 Se combina cu comutatorul emitentilor exclusi, cu paginarea si cu ordonarea din antet; butonul "x" sterge cautarea.
+- 2.4 Teste tintite (grupul `modules`), verificare in browser, bump modul EFactura, linie in changelog si in `docs/HELP_DE_REGENERAT.md`.
+
 ## Observații pentru etapa de implementare
 
 - Schema bazei de date și scripturile aferente se stabilesc în etapa dedicată integrării MariaDB.

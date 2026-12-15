@@ -26,3 +26,4 @@ logs/
 
 # Setari locale Claude Code
 .claude/
+tools/BlazorStoc.DataMigrator/efactura-migrare.zip

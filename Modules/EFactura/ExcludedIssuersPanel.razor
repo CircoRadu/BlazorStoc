@@ -1,0 +1,137 @@
+@namespace BlazorStoc.Components.Shared
+@using BlazorStoc.Services
+@inject IEFacturaExclusions Exclusions
+@inject IAnafService Anaf
+@implements IDisposable
+@* Nomenclator -> "Emitenți excluși din preluare RO-eFactura": the issuers whose invoices are hidden from Produse -> Preluare RO-eFactura. Their invoices are still kept on the disk, so putting an issuer back asks nothing from ANAF. *@
+<div class="catalog" id="excluded-issuers-panel">
+<div class="catalog-body">
+    <h2>Emitenți excluși din preluare RO-eFactura <span class="count-badge" id="excluded-count">@items.Count</span></h2>
+    <p class="muted"><small>Facturile acestor emitenți nu mai apar în lista „Preluare RO-eFactura”. Facturile sunt totuși descărcate o dată pe server, așa că scoaterea unui emitent din listă nu face nicio cerere nouă la ANAF.</small></p>
+    @if (message is not null) { <div class="anaf-message @(messageIsError ? "error" : "ok")" role="@(messageIsError ? "alert" : "status")">@message</div> }
+    <div class="editor-actions"><button type="button" class="refresh act-confirm" id="excluded-add" @onclick="OpenAdd">Adaugă emitent exclus</button></div>
+    @if (loading) { <p class="muted">Se încarcă...</p> }
+    else if (items.Count == 0) { <p class="muted" id="excluded-empty">Niciun emitent exclus.</p> }
+    else
+    {
+        <Paged Items="items" Id="excluded-issuers-page-size" Context="pageRows" Sorts="IssuerSorts" DefaultSortKey="name">
+            <div class="table-scroll"><table id="excluded-table"><thead><tr><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="cui">CUI</SortTh><SortTh Key="state">VERIFICARE</SortTh><SortTh Key="by">ADĂUGAT DE</SortTh><SortTh Key="date">DATA</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+            <tbody>@foreach (var item in pageRows)
+            {
+                <tr><td>@(item.Name.Length > 0 ? item.Name : "—")</td><td>@item.Cui</td>
+                    <td>@if (item.Verified) { <span class="count-badge" title="Numele a fost citit de la ANAF după CUI">Verificat ANAF</span> } else { <span class="count-badge" title="Numele a fost introdus manual">Manual</span> }</td>
+                    <td>@item.CreatedBy</td><td>@(item.CreatedUtc == DateTime.MinValue ? "" : item.CreatedUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))</td>
+                    <td><button type="button" class="row-icon delete" aria-label="@($"Scoate emitentul {item.Cui} din excluși")" title="@($"Scoate emitentul {item.Cui} din excluși")" @onclick="() => removing = item"></button></td></tr>
+            }</tbody></table></div>
+        </Paged>
+    }
+</div>
+</div>
+
+@if (adding)
+{
+    <AppDialog PanelClass="template-popup" Title="Adaugă emitent exclus" LabelledBy="excluded-add-title" HelpTopic="preluare-efactura" HelpAbout="Emitenți excluși din preluare" OnClose="CloseAdd">
+        <p class="muted" id="excluded-add-title"><small>Introdu CUI-ul emitentului și verifică-l la ANAF ca să se completeze numele, sau scrie numele manual.</small></p>
+        <div class="anaf-grid">
+            <label>CUI emitent<input id="excluded-cui" @bind="newCui" @bind:event="oninput" maxlength="14" autocomplete="off" /></label>
+            <label>Nume emitent<input id="excluded-name" @bind="newName" maxlength="200" autocomplete="off" /></label>
+        </div>
+        @if (addMessage is not null) { <div class="anaf-message @(addIsError ? "error" : "ok")" id="excluded-add-message" role="@(addIsError ? "alert" : "status")">@addMessage</div> }
+        @if (verified) { <p><span class="count-badge" id="excluded-verified">Verificat ANAF</span></p> }
+        <div class="editor-actions">
+            <button type="button" class="refresh act-reload" id="excluded-verify" disabled="@busy" @onclick="VerifyAsync">Verifică la ANAF</button>
+            <button type="button" class="refresh act-confirm" id="excluded-save" disabled="@busy" @onclick="SaveAsync">Adaugă în excluși</button>
+            <button type="button" class="refresh act-close" id="excluded-cancel" @onclick="CloseAdd">Renunță</button>
+        </div>
+    </AppDialog>
+}
+
+@if (removing is { } target)
+{
+    <AppDialog PanelClass="template-popup" Title="Scoate emitentul din excluși" LabelledBy="excluded-remove-title" HelpTopic="preluare-efactura" HelpAbout="Emitenți excluși din preluare" OnClose="() => removing = null">
+        <p id="excluded-remove-title">Emitentul <strong>@(target.Name.Length > 0 ? target.Name : "CUI " + target.Cui)</strong> (CUI @target.Cui) va apărea din nou în lista „Preluare RO-eFactura”. Facturile lui sunt deja pe server; nu se face nicio cerere la ANAF.</p>
+        <div class="editor-actions">
+            <button type="button" class="refresh act-confirm" id="excluded-remove-confirm" disabled="@busy" @onclick="() => RemoveAsync(target)">Scoate din excluși</button>
+            <button type="button" class="refresh act-close" id="excluded-remove-cancel" @onclick="() => removing = null">Renunță</button>
+        </div>
+    </AppDialog>
+}
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private IReadOnlyList<ExcludedIssuer> items = [];
+    private bool loading = true, busy, adding, verified, messageIsError, addIsError;
+    private string? message, addMessage;
+    private string newCui = "", newName = "";
+    private ExcludedIssuer? removing;
+
+    private static readonly IReadOnlyDictionary<string, Func<ExcludedIssuer, IComparable?>> IssuerSorts = new Dictionary<string, Func<ExcludedIssuer, IComparable?>>
+    {
+        ["name"] = item => item.Name, ["cui"] = item => item.Cui, ["state"] = item => item.Verified ? 1 : 0, ["by"] = item => item.CreatedBy, ["date"] = item => item.CreatedUtc
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        loading = false;
+    }
+
+    private async Task LoadAsync()
+    {
+        try { items = await Exclusions.ListAsync(lifetime.Token); }
+        catch (Exception ex) when (ex is AccessDeniedException or ProductOperationException) { message = ex.Message; messageIsError = true; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+    }
+
+    private void OpenAdd() { adding = true; newCui = ""; newName = ""; verified = false; addMessage = null; }
+    private void CloseAdd() => adding = false;
+
+    private async Task VerifyAsync()
+    {
+        addMessage = null; verified = false;
+        var digits = EFacturaRules.NormalizeCif(newCui);
+        if (digits is null) { addMessage = "CUI-ul trebuie să aibă între 2 și 10 cifre (fără RO)."; addIsError = true; return; }
+        busy = true;
+        try
+        {
+            var answer = await Anaf.LookupCompanyAsync(digits, lifetime.Token);
+            if (answer.Company is { } company) { newName = company.Name; verified = true; addMessage = "Emitent găsit la ANAF."; addIsError = false; }
+            else { addMessage = (answer.Error ?? "ANAF nu a găsit CUI-ul.") + " Poți scrie numele manual."; addIsError = true; }
+        }
+        catch (Exception ex) when (ex is AnafException or AccessDeniedException) { addMessage = ex.Message + " Poți scrie numele manual."; addIsError = true; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        busy = true;
+        try
+        {
+            var saved = await Exclusions.ExcludeAsync(newCui, newName, verified, lifetime.Token);
+            adding = false;
+            message = $"Emitentul {saved.Cui} a fost exclus din preluare."; messageIsError = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is ProductOperationException or AccessDeniedException) { addMessage = ex.Message; addIsError = true; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    private async Task RemoveAsync(ExcludedIssuer target)
+    {
+        busy = true;
+        try
+        {
+            await Exclusions.IncludeAsync(target.Cui, lifetime.Token);
+            removing = null;
+            message = $"Emitentul {target.Cui} a fost scos din excluși; facturile lui apar din nou în listă."; messageIsError = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is ProductOperationException or AccessDeniedException) { message = ex.Message; messageIsError = true; removing = null; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

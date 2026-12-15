@@ -179,6 +179,26 @@ public static class InvoiceXmlChecks
         var definition = new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceTemplateDefinition.XmlSourceKind, 0, 0, [], [], null, "", InvoiceXmlMapping.Ubl);
         var roundTrip = InvoiceTemplateJson.Deserialize(InvoiceTemplateJson.Serialize(definition));
         check(roundTrip.IsXml && roundTrip.Xml == InvoiceXmlMapping.Ubl && InvoiceTemplateRules.Describe(roundTrip).StartsWith("sursă: XML"), "XML invoice: the XML template survives saving as JSON and is described as XML");
+        // Fields of the user's own: linked to any element, in the header or in each line; read, described, saved as JSON and refused when the name is wrong.
+        var mine = InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Cod valuta", "DocumentCurrencyCode", false), new("x2", "Nr linie UBL", "ID", true)] };
+        var mineRead = InvoiceXmlReader.Read(document, mine);
+        check(mineRead.Fields.FirstOrDefault(field => field.Id == "x1") is { Found: true, Value: "RON", Name: "Cod valuta" } && mineRead.Columns.Any(column => column.Id == "x2" && column.Label == "Nr linie UBL")
+            && mineRead.Rows.Select(row => row.Cells["x2"]).SequenceEqual(["1", "2"]), "XML custom fields: a header field and a line field are read from the elements they are linked to");
+        check(InvoiceXmlDescription.HeaderOf(mine).Contains("Cod valuta") && InvoiceXmlDescription.LinesOf(mine).Contains("Nr linie UBL") && InvoiceXmlDescription.Problems("<Cod valuta> <Nr linie UBL>", mine).Count == 0
+            && InvoiceXmlDescription.Problems("<Cod valuta>", InvoiceXmlMapping.Ubl).Count == 1
+            && InvoiceXmlDescription.RenderRow("<Cod valuta>/<Nr linie UBL>", mineRead, mineRead.Rows[1].Cells) == "RON/2", "XML custom fields: their names are labels of the description of the stock entry");
+        check(InvoiceXmlTree.TargetsOf(mine).Count == InvoiceXmlTree.Targets.Count + 2 && InvoiceXmlTree.PathOf(mine, "x2") == "ID"
+            && InvoiceXmlTree.With(mine, "x2", "Item/Name").CustomFields[1].Path == "Item/Name" && InvoiceXmlTree.Linked(document, mine).ContainsKey("x2") && InvoiceXmlTree.NewCustomId(mine) == "x3",
+            "XML custom fields: the visual linking sees them as targets and changes their paths");
+        var mineRoundTrip = InvoiceTemplateJson.Deserialize(InvoiceTemplateJson.Serialize(new InvoiceTemplateDefinition(InvoiceTemplateDefinition.CurrentSchema, InvoiceTemplateDefinition.XmlSourceKind, 0, 0, [], [], null, "", mine)));
+        check(mineRoundTrip.Xml!.CustomFields.Count == 2 && mineRoundTrip.Xml.CustomFields[1] == mine.CustomFields[1] && InvoiceXmlRules.Validate(mineRoundTrip.Xml) is null, "XML custom fields: they survive saving as JSON");
+        check(InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", " ", "ID", false)] }) is not null
+            && InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Cantitate", "ID", false)] }) is not null
+            && InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Alt", "ID", false), new("x2", "alt", "ID", true)] }) is not null
+            && InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Cu <marca>", "ID", false)] }) is not null
+            && InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Fara cale", "", false)] }) is not null
+            && InvoiceXmlRules.Validate(InvoiceXmlMapping.Ubl with { Custom = [new("x1", "Cale rea", "a//b", false)] }) is not null,
+            "XML custom fields: an empty, reserved, repeated or marked name and an unlinked or wrong path are refused");
         var info = new InvoiceTemplateInfo(1, "UBL furnizor", "Furnizor Test SRL", "12345678", "xml", true, 0, "t", DateTime.UtcNow, "t", DateTime.UtcNow);
         var record = new InvoiceTemplateRecord(info, definition);
         var emptyDocument = new InvoiceDocument([new InvoicePageData(1, 595, 842, InvoiceSources.Text, [])]);
@@ -275,6 +295,30 @@ public static class InvoiceXmlChecks
             cut.WaitForAssertion(() => cut.Find("details.invoice-section"), TimeSpan.FromSeconds(10));
             var sections = cut.FindAll("details.invoice-section > summary").Select(item => item.TextContent).ToList();
             check(sections.Count == 4 && sections[2].Contains("descriere intrare în stoc") && sections[3].Contains("Salvare"), "XML template editor: the page is split in the sections of the PDF editor (links, preview, description of the stock entry, saving)");
+            // A field of the user's own: named, added, linked by a click in the tree of the file, and read in the preview and offered as a label.
+            // The "in header / on line" switch can be changed before a name is written (the window must stay as it is).
+            cut.Find("#xml-custom-new-line").Change(true);
+            check(cut.FindAll("#xml-custom-fields").Count == 1 && cut.Find("#xml-custom-new-line").HasAttribute("checked") && cut.Markup.Contains("se citește separat din fiecare rând al tabelului de produse"), "XML template editor: the header/line choice works before a name is written and says what it means");
+            cut.Find("#xml-custom-new-line").Change(false);
+            cut.Find("#xml-custom-new-name").Input("Cod valuta");
+            cut.Find("#xml-custom-add").Click();
+            check(cut.FindAll("#xml-custom-path-x1").Count == 1 && cut.FindAll(".xml-target").Any(target => target.TextContent.Contains("Cod valuta") && target.TextContent.Contains("nelegat") && target.TextContent.Contains("deasupra tabelului de produse") && target.TextContent.Contains("Șterge câmpul")), "XML template editor: a new custom field is listed with its place (header or line) and waits for its link");
+            cut.FindAll(".xml-target").First(target => target.TextContent.Contains("Cod valuta")).QuerySelector("button")!.Click();
+            cut.FindAll("button.xml-node-main.pick").First(button => button.TextContent.Contains("DocumentCurrencyCode")).Click();
+            check(cut.Markup.Contains("Cod valuta: RON") && (cut.Find("#xml-custom-path-x1").GetAttribute("value") ?? "") == "DocumentCurrencyCode"
+                && cut.FindAll(".placeholder-chip").Any(chip => chip.TextContent.Contains("<Cod valuta>")), "XML template editor: clicking a value in the tree links the custom field; it is read in the preview and offered as a label");
+            cut.FindAll(".xml-target").First(target => target.TextContent.Contains("Cod valuta")).QuerySelectorAll("button").First(button => button.TextContent.Contains("Șterge câmpul")).Click();
+            check(cut.FindAll("#xml-custom-path-x1").Count == 0 && !cut.Markup.Contains("Cod valuta: RON") && !cut.Markup.Contains("<Cod valuta>"), "XML template editor: a custom field is deleted from the list of elements");
+            // The tree of the file shows only the first line, or the whole file (every repeated element) when asked.
+            var allLines = InvoiceXmlReader.Parse(bytes(Ubl()));
+            static int Named(InvoiceXmlTreeNode node, string name) => (node.Name == name ? 1 : 0) + node.Children.Sum(child => Named(child, name));
+            check(Named(InvoiceXmlTree.Build(allLines, InvoiceXmlMapping.Ubl)!, "InvoiceLine") == 1 && Named(InvoiceXmlTree.Build(allLines, InvoiceXmlMapping.Ubl, true)!, "InvoiceLine") == 2
+                && InvoiceXmlTree.Build(allLines, InvoiceXmlMapping.Ubl, true)!.Children.Where(child => child.Name == "InvoiceLine").All(child => child.Children.Any(inner => inner.Name == "ID" && inner.LinePath == "ID")),
+                "XML tree: the whole file can be shown (every line), and a value of any line gives the path relative to its line");
+            check(cut.FindAll(".xml-name").Count(name => name.TextContent == "InvoiceLine") == 2, "XML template editor: the tree shows every product of the invoice from the start");
+            cut.Find("#xml-tree-all").Change(false);
+            check(cut.FindAll(".xml-name").Count(name => name.TextContent == "InvoiceLine") == 1, "XML template editor: the switch can limit the tree to the first product");
+            cut.Find("#xml-tree-all").Change(true);
             var nameValue = cut.Find("details.invoice-section:last-of-type input").GetAttribute("value") ?? "";
             check(nameValue.StartsWith("Furnizor Test SRL - xml ", StringComparison.Ordinal) || nameValue.StartsWith("xml ", StringComparison.Ordinal) || nameValue.Contains(" - xml " + DateTime.Today.ToString("dd.MM.yyyy")),
                 "XML template editor: the name of a new template is proposed as supplier - xml date");

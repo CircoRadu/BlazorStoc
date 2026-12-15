@@ -38,6 +38,15 @@ public static class DisplayChecks
         check(DisplayRules.ShowTableGear(null) && DisplayRules.ShowTableGear(new DisplaySettings()) && !DisplayRules.ShowTableGear(off) && !off.IsEmpty && DisplayRules.FromJson(DisplayRules.ToJson(off)).TableGear == false
               && DisplayRules.Merge(off, new DisplaySettings(TableText: 150)).TableGear == false && DisplayRules.Merge(off, new DisplaySettings(TableText: 150)).TableText == 150 && DisplayRules.ToStyle(off) == "",
             "Display: the button of the individual style of a table can be turned off globally; the flag is saved, merged and keeps the settings of the tables");
+        // The badge with the pieces in stock on the subcategories of the Produse menu: shown unless turned off; the flag is saved with the global rules.
+        var badgeOff = new DisplaySettings(StockBadge: false);
+        check(DisplayRules.ShowStockBadge(null) && DisplayRules.ShowStockBadge(new DisplaySettings()) && !DisplayRules.ShowStockBadge(badgeOff) && !badgeOff.IsEmpty
+              && !DisplayRules.ShowStockBadge(DisplayRules.FromJson(DisplayRules.ToJson(badgeOff))) && !DisplayRules.ShowStockBadge(DisplayRules.Merge(badgeOff, new DisplaySettings(TableText: 150))),
+            "Display: the stock badge of the Produse menu is on by default, can be turned off, and the flag is saved and merged");
+        var layoutText = SourceFile("Components/Layout/MainLayout.razor") ?? "";
+        var cssText = SourceFile("wwwroot/app.css") ?? "";
+        check(layoutText.Contains("total <= 0 ? \"menu-stock-badge empty\"") && layoutText.Contains("showStockBadge") && cssText.Contains(".menu-stock-badge.empty { background:var(--c-a63a32)"),
+            "Display: the stock badge of a subcategory is red when the stock is 0 or negative and appears only when the setting is on");
         check(DisplayRules.ToStyle(DisplayRules.Preset(100)).Split(';').Length == 12 && !new DisplaySettings(Dialogs: 100).IsEmpty, "Display: a preset sets all twelve fields");
         check(DisplayRules.ToStyle(new DisplaySettings(Images: 250)) == "--ui-images:2.5" && DisplayRules.FromJson(DisplayRules.ToJson(new DisplaySettings(Images: 250))).Images == 250, "Display: a step above 100% reaches the style and the database unchanged");
 

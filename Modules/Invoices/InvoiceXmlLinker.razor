@@ -6,16 +6,20 @@
     <div class="xml-targets" role="list" aria-label="Elementele șablonului">
         <h3>Elementele șablonului</h3>
         <p class="muted small">Apasă „Alege” la un element, apoi apasă în fișierul de probă (în dreapta) valoarea care îi corespunde. Valoarea citită apare imediat sub nume.</p>
-        @foreach (var target in InvoiceXmlTree.Targets)
+        @foreach (var target in Targets)
         {
             var node = linked.GetValueOrDefault(target.Id);
             var isActive = activeId == target.Id;
             <div class="xml-target @(isActive ? "active" : "")" role="listitem">
                 <div class="xml-target-head">
-                    <strong>@target.Label@(target.Required ? " *" : "")</strong>
+                    <strong>@target.Label@(target.Required ? " *" : "")@if (IsCustom(target)) { <span class="xml-custom-tag">@(target.IsLine ? "câmp propriu · din fiecare rând de produs" : "câmp propriu · deasupra tabelului de produse")</span> }</strong>
                     <div class="xml-target-actions">
                         <button type="button" class="refresh act-reload" aria-pressed="@(isActive ? "true" : "false")" @onclick="() => Activate(target.Id)">@(isActive ? "Alege în fișier…" : node is null ? "Alege" : "Schimbă")</button>
-                        @if (node is not null && !target.Required)
+                        @if (IsCustom(target))
+                        {
+                            <button type="button" class="refresh act-close" title="Șterge câmpul propriu „@target.Label”" @onclick="() => RemoveFieldAsync(target.Id)">Șterge câmpul</button>
+                        }
+                        else if (node is not null && !target.Required)
                         {
                             <button type="button" class="refresh act-close" title="Scoate legătura pentru „@target.Label”" @onclick="() => ClearAsync(target.Id)">Scoate</button>
                         }
@@ -28,6 +32,8 @@
     </div>
 
     <div class="xml-tree-box">
+        <div class="xml-tree-all"><ToggleSwitch Id="xml-tree-all" Value="showAll" ValueChanged="SetShowAll" OnText="Toate produsele din factură" OffText="Doar primul produs" AriaLabel="Elementele care se repetă (liniile facturii): se arată doar primul sau tot fișierul" />
+            <span class="muted small">@(showAll ? "Se arată tot fișierul: fiecare produs al facturii, cu valorile lui." : "Se arată doar primul produs; pornește comutatorul ca să vezi toate produsele facturii.")</span></div>
         <label class="xml-tree-search">Caută în fișier
             <input type="search" @bind="filter" @bind:event="oninput" placeholder="o valoare sau un nume de element" autocomplete="off" />
         </label>
@@ -60,7 +66,27 @@
     [Parameter, EditorRequired] public InvoiceXmlMapping Mapping { get; set; } = default!;
     [Parameter] public EventCallback<InvoiceXmlMapping> MappingChanged { get; set; }
 
+    private IReadOnlyList<InvoiceXmlTarget> Targets => InvoiceXmlTree.TargetsOf(Mapping);
+
     private string? activeId, hint;
+    // The whole file is shown from the start: every line of the invoice, not only the first.
+    private bool showAll = true;
+
+    private bool IsCustom(InvoiceXmlTarget target) => Mapping.CustomFields.Any(field => field.Id == target.Id);
+
+    private void SetShowAll(bool value)
+    {
+        showAll = value;
+        tree = InvoiceXmlTree.Build(Document, Mapping, showAll);
+    }
+
+    // A field of the user's own is deleted altogether (the link and the field), unlike "Scoate" that only takes the link of a template element away.
+    private async Task RemoveFieldAsync(string id)
+    {
+        hint = null;
+        if (activeId == id) activeId = null;
+        await MappingChanged.InvokeAsync(Mapping with { Custom = [.. Mapping.CustomFields.Where(field => field.Id != id)] });
+    }
     private string filter = "";
     private readonly HashSet<string> collapsed = [];
     private InvoiceXmlTreeNode? tree;
@@ -69,10 +95,10 @@
 
     protected override void OnParametersSet()
     {
-        tree = InvoiceXmlTree.Build(Document, Mapping);
+        tree = InvoiceXmlTree.Build(Document, Mapping, showAll);
         linked = InvoiceXmlTree.Linked(Document, Mapping);
         labelsOf = [];
-        foreach (var target in InvoiceXmlTree.Targets)
+        foreach (var target in Targets)
             if (linked.TryGetValue(target.Id, out var node))
             {
                 if (!labelsOf.TryGetValue(node, out var list)) labelsOf[node] = list = [];
@@ -116,7 +142,7 @@
     private bool CanPick(InvoiceXmlTreeNode node)
     {
         if (activeId is null) return false;
-        var target = InvoiceXmlTree.Targets.First(item => item.Id == activeId);
+        var target = Targets.First(item => item.Id == activeId);
         if (target.IsContainer) return !node.IsAttribute && node.Children.Any(child => !child.IsAttribute) && node.Path.Length > 0;
         return node.Children.All(child => child.IsAttribute) && node.Value.Length > 0;
     }
@@ -124,7 +150,7 @@
     private async Task PickAsync(InvoiceXmlTreeNode node)
     {
         if (activeId is null) return;
-        var target = InvoiceXmlTree.Targets.First(item => item.Id == activeId);
+        var target = Targets.First(item => item.Id == activeId);
         var path = target.IsLine && !target.IsContainer ? node.LinePath : node.Path;
         if (path is null)
         {
@@ -142,8 +168,8 @@
         await MappingChanged.InvokeAsync(InvoiceXmlTree.With(Mapping, target.Id, InvoiceXmlTree.Link(InvoiceXmlTree.PathOf(Mapping, target.Id), path)));
         if (changing) { activeId = null; return; }
         // The next element of the template waits for its value.
-        var index = InvoiceXmlTree.Targets.ToList().FindIndex(item => item.Id == target.Id);
-        activeId = index + 1 < InvoiceXmlTree.Targets.Count ? InvoiceXmlTree.Targets[index + 1].Id : null;
+        var index = Targets.ToList().FindIndex(item => item.Id == target.Id);
+        activeId = index + 1 < Targets.Count ? Targets[index + 1].Id : null;
     }
 
     private async Task ClearAsync(string id)

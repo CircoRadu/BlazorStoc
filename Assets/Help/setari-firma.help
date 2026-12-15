@@ -1,14 +1,15 @@
-# Setări · Firmă
+# Setări · Date firmă
 Ruta: /setari
-Tab: Firmă
-Cautare: firma nume foaie pontaj antet tiparit
+Tab: Date firmă
+Cautare: firma nume cui foaie pontaj antet tiparit efactura
 
-Secțiune pentru administratori: stabilești numele firmei tipărit în partea de sus a foilor de pontaj.
+Secțiune pentru administratori: stabilești numele firmei (tipărit în partea de sus a foilor de pontaj) și CUI-ul ei (folosit la lista de facturi din e-Factura).
 
 ## Elemente
-### Firmă
+### Date firmă
 - Numele firmei | câmp | Cel mult 200 de caractere; spațiile în plus se strâng la unul. Cât timp nu salvezi un nume, foile folosesc „SC ELECTRIC STANDARD PREST SRL”.
-- Salvează | buton | Păstrează numele; schimbarea se înscrie în Jurnal activitate cu valoarea veche și cea nouă.
+- CUI firmă | câmp | CUI-ul firmei, 2–10 cifre, fără RO (un RO scris în față se ignoră). Rămâne gol dacă nu folosești e-Factura.
+- Salvează | buton | Păstrează numele și CUI-ul; schimbarea se înscrie în Jurnal activitate cu valoarea veche și cea nouă.
 
 ## Flux: Cum schimb numele firmei de pe foile de pontaj
 1. Scrie numele dorit în câmp.

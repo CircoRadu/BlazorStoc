@@ -399,6 +399,7 @@ public static partial class UpdateEngineChecks
         context.Services.AddSingleton<IAccessControl>(new TestAccessControl(true, "admin.test"));
         context.Services.AddSingleton<IAuditTrail>(page.Audit);
         context.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+        context.Services.AddSingleton<IPickupGuard, NoPickupGuard>();
         context.Services.AddScoped(_ => page.Service);
 
         var panel = context.Render<UpdatePanel>();
@@ -483,6 +484,7 @@ public static partial class UpdateEngineChecks
         plain.Services.AddSingleton<IAccessControl>(new TestAccessControl(true, "admin.test"));
         plain.Services.AddSingleton<IAuditTrail>(bare.Audit);
         plain.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+        plain.Services.AddSingleton<IPickupGuard, NoPickupGuard>();
         plain.Services.AddScoped(_ => bare.Service);
         var unmanaged = plain.Render<UpdatePanel>();
         check(unmanaged.FindAll("#update-not-managed").Count == 1 && unmanaged.FindAll("#update-package").Count == 0 && unmanaged.FindAll("#update-history").Count == 0,

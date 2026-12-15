@@ -40,6 +40,7 @@ public static class Permissions
         new("stoc", "Stoc (lista de produse, cantitati, intrari si iesiri)", "Produse", [new(View, "Vizualizare stoc"), new("intrare", "Intrare in stoc"), new("iesire", "Iesire din stoc"), new("modificare", "Modificare / stergere miscare"), new("stornare", "Stornare / returnare"), new("minim", "Setare stoc minim"), new("rezervare", "Rezervare produse pentru proiect")]),
         new("produse", "Produse (adaugare / modificare in lista de stoc)", "Produse", [new(Add, "Adaugare produs"), new(Edit, "Editare produs"), new(Delete, "Stergere produs"), new(Export, "Export")]),
         new("preluare-factura", "Preluare factura", "Produse", [new(View, "Vizualizare"), new(Add, "Preluare in stoc")]),
+        new("efactura", "Preluare RO-eFactura", "Produse", [new(View, "Vizualizare"), new(Add, "Preluare si descarcare facturi")]),
         new("iesire-multipla", "Iesire multipla", "Produse", [new(View, "Vizualizare"), new(Add, "Efectuare iesire")]),
         new("export-consum", "Export consum", "Produse", [new(View, "Vizualizare"), new(Export, "Export")]),
         new("inventar", "Generare situatie inventar", "Inventar", [new(View, "Vizualizare"), new(Export, "Export")]),
@@ -93,6 +94,7 @@ public static class Permissions
     public static readonly IReadOnlyDictionary<string, string[]> Requires = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["preluare-factura.add"] = ["facturi.add"],
+        ["efactura.add"] = ["facturi.add"],
         ["facturi.add"] = ["furnizori.view"],
         // The validation of a ticket records or removes interventions of the register.
         ["mentenanta.validare"] = ["mentenanta.add", "mentenanta.delete"],

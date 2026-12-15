@@ -36,6 +36,7 @@ else if (editing) { <VehicleEditor @key="editorKey" Original="editingVehicle" Sa
     else if (Filtered.Count == 0 && loaded) { <div class="empty-state"><span class="empty-icon">▣</span><h3>Nu există vehicule pentru căutarea curentă</h3><p>Șterge textul din câmpul de căutare pentru a vedea toate vehiculele.</p></div> }
     else if (loaded)
     {
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>NUMĂR DE ÎNMATRICULARE</th><th>DESCRIERE</th><th class="number">MIȘCĂRI</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var vehicle in Filtered)
         {

@@ -40,6 +40,8 @@ data = await new DemoProductRepository().GetProductsAsync();
                 await PickupWizardChecks.RunAsync(Check);
                 await PickupWizardChecks.TemplateFlowAsync(Check);
                 await PickupWizardChecks.LinkButtonAsync(Check);
+                await PickupWizardChecks.XmlEditFromListAsync(Check);
+                await PickupWizardChecks.TemplateTabsAndSearchAsync(Check);
             },
             ["suppliers"] = async () =>
             {
@@ -48,7 +50,7 @@ data = await new DemoProductRepository().GetProductsAsync();
                 await SupplierChecks.PickupAsync(Check);
             },
             ["groups"] = async () => await ProductGroupsChecks.RunAsync(Check),
-            ["reasons"] = () => { ReasonSummaryChecks.Run(Check); return Task.CompletedTask; },
+            ["reasons"] = () => { ReasonSummaryChecks.Run(Check); UserTypeNewRightsChecks.Run(Check); return Task.CompletedTask; },
             ["notes"] = () => ConsumptionNoteChecks.RunAsync(Check),
             ["nas"] = () => NasBackupChecks.RunAsync(Check),
             ["backupdownload"] = async () => { await BackupDownloadChecks.RunAsync(Check); BackupDownloadTableChecks.Run(Check); },
@@ -79,7 +81,9 @@ data = await new DemoProductRepository().GetProductsAsync();
             ["runtracking"] = () => RunTrackingChecks.RunAsync(Check),
             ["appintegrity"] = () => AppIntegrityChecks.RunAsync(Check),
             ["releaseintegrity"] = () => ReleaseIntegrityChecks.RunAsync(Check),
-            ["display"] = () => { DisplayChecks.Run(Check); return Task.CompletedTask; }
+            ["display"] = () => { DisplayChecks.Run(Check); return Task.CompletedTask; },
+            ["themes"] = () => { ThemeChecks.Run(Check); return Task.CompletedTask; },
+            ["efactura"] = async () => { await EFacturaChecks.RunAsync(Check); await EFacturaPickupChecks.RunAsync(Check); }
         };
         var selectedGroups = (Environment.GetEnvironmentVariable("CHECKS_ONLY") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
         if (Environment.GetEnvironmentVariable("INVOICE_CHECKS_ONLY") == "1") selectedGroups.Add("invoices");

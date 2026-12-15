@@ -25,6 +25,8 @@ public static class TestViewChecks
         try
         {
             IReadOnlySet<string> keys = new HashSet<string> { "beta-test.view", "beta-test.add", "stoc.view" };
+            // RO-eFactura was launched live (0.6.62): it is no longer declared in test view, so its keys belong to every account that has them.
+            check(!new BlazorStoc.Modules.EFactura.EFacturaModule().TestView, "Test view: the RO-eFactura module is launched live (not in test view)");
             check(registry.IsTestView("beta-test") && !registry.IsTestView("vehicule"), "Test view: the registry knows which modules are in test view");
             var others = TestView.Apply(keys, developer: false);
             check(!others.Contains("beta-test.view") && !others.Contains("beta-test.add") && others.Contains("stoc.view"), "Test view: an account that is not a developer loses the keys of the module and keeps the others");

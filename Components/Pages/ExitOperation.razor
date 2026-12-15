@@ -61,6 +61,7 @@ else
                 <InputTextArea id="op-description" @bind-Value="common.Description" rows="2" maxlength="@StockMovementRules.MaxDescriptionLength" /></label>
 
             <h2>Produse</h2>
+            <IconLegend />
             <div class="table-scroll"><table class="operation-lines"><thead><tr><th>#</th><th>PRODUS</th><th class="number">CANTITATE</th><th>SURSA</th><th>DESCRIERE (opțional)</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @for (var index = 0; index < lines.Count; index++)
             {

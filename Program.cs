@@ -120,6 +120,15 @@ app.UseAntiforgery();
 app.MapStaticAssets().AllowAnonymous();
 app.MapHelp();
 app.MapSessionPing();
+// The mode (light / dark) of the signed-in user, saved from the button of the top bar; null puts the user back on the global theme. The custom header keeps a page of another site from changing it.
+app.MapPost("/api/tema/mod", async (HttpContext context, ThemeModeRequest body, IUserDisplayService display, CancellationToken token) =>
+{
+    if (context.Request.Headers["X-BlazorStoc-Tema"] != "1") return Results.BadRequest();
+    if (body.Mode is not null && ThemeRules.KnownMode(body.Mode) is null) return Results.BadRequest();
+    var current = (await display.ReloadAsync(token)).Global;
+    await display.SaveAsync(DisplayRules.GlobalScope, current with { Mode = body.Mode }, token);
+    return Results.NoContent();
+}).RequireAuthorization();
 app.MapGet("/api/furnizori/recunoastere.csv", async (ISupplierRecognitionLog log, CancellationToken token) =>
 {
     // While the suppliers module is out the log cannot be read: a clear 503, not an error page.
@@ -361,6 +370,49 @@ app.MapGet(AnafAuthRules.CallbackPath, async (string? code, string? state, strin
     catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("setari-anaf.edit"));
+// The invoices of e-Factura (Setari -> ANAF -> E-Factura): the list of the messages as a CSV and the download of one message (the ZIP of ANAF). Read only.
+app.MapGet("/api/anaf/efactura/lista.csv", async (string? cif, int? zile, string? filtru, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var days = zile ?? EFacturaRules.DefaultDays;
+        var list = await efactura.ListAsync(cif, days, "P", token);
+        return Results.File(System.Text.Encoding.UTF8.GetBytes(EFacturaRules.ToCsv(list)), "text/csv; charset=utf-8", $"efactura-{list.Cif}-{days}z-{DateTime.Now:yyyyMMdd}.csv");
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
+// The invoice as a PDF laid out like the one of ANAF: ?inline=1 opens it in the browser (for print), without it the browser saves it. Made from the copy kept on the server.
+app.MapGet("/api/anaf/efactura/{id}/factura.pdf", async (string id, string? inline, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var file = await efactura.DownloadAsync(id, token);
+        var document = EFacturaDocumentReader.Read(file.Content);
+        var bytes = EFacturaPdfWriter.Write(document);
+        return inline is "1" or "true" ? Results.File(bytes, "application/pdf") : Results.File(bytes, "application/pdf", EFacturaPdfWriter.FileName(document));
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (InvalidDataException) { return Results.Text("Factura nu a putut fi citită din fișierul descărcat.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
+app.MapGet("/api/anaf/efactura/{id}", async (string id, IAnafEFacturaService efactura, CancellationToken token) =>
+{
+    try
+    {
+        var file = await efactura.DownloadAsync(id, token);
+        // Named "efactura-<numar>-<data>-<furnizor>.zip" from what the invoice says; an unreadable file keeps the name of the message.
+        var name = file.FileName;
+        try { name = EFacturaPdfWriter.ZipFileName(EFacturaDocumentReader.Read(file.Content)); }
+        catch (InvalidDataException) { }
+        return Results.File(file.Content, "application/zip", name);
+    }
+    catch (AnafException exception) { return Results.Text(exception.Message, "text/plain; charset=utf-8", statusCode: StatusCodes.Status400BadRequest); }
+    catch (BlazorStoc.Modules.ModuleUnavailableException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("efactura.add"));
 app.MapGet("/api/backup/{fileName}",async (string fileName, IBackupDownloadService downloads, CancellationToken token) =>
 {
     try
@@ -530,6 +582,16 @@ var statusOnly = args.Contains("--schema-status");
             // The projects of the mandatory types (Nomenclator -> Proiecte obligatorii) for the beneficiaries that exist (idempotent: makes only what is missing).
             var mandatoryProjects = await new MariaBeneficiaryProjectTypeRepository(app.Configuration).EnsureProjectsAsync();
             if (mandatoryProjects > 0) app.Logger.LogInformation("Mandatory projects: {Made} project(s) made for the existing beneficiaries.", mandatoryProjects);
+            // 0.6.55: the XML templates made by hand are removed once (the XML templates come from RO-eFactura only).
+            try
+            {
+                var removedXml = await BlazorStoc.Modules.Invoices.LegacyXmlTemplateCleanup.RunOnceAsync(app.Services, app.Configuration);
+                if (removedXml > 0) app.Logger.LogInformation("XML invoice templates: {Removed} template(s) removed (made by hand, before 0.6.55).", removedXml);
+            }
+            catch (Exception cleanupException) when (cleanupException is MySqlConnector.MySqlException or InvalidOperationException or IOException)
+            {
+                app.Logger.LogWarning("XML invoice templates: the removal of the hand-made ones did not run ({ErrorType}: {Reason}); it is tried again at the next start.", cleanupException.GetType().Name, cleanupException.Message);
+            }
         }
         // Exit codes of --migrate-schema (also used by the updater): 0 = schema current, 1 = columns still missing, 3 = an applied migration was edited (drift).
         if (migrateOnly) return report.MissingColumns.Count > 0 ? 1 : report.Drifted.Count > 0 ? 3 : 0;

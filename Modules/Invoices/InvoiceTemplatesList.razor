@@ -9,12 +9,6 @@
 @inject ILogger<InvoiceTemplatesList> Logger
 @implements IDisposable
 
-@if (xmlEditing)
-{
-    <InvoiceXmlTemplateEditor @key="xmlEditorKey" Existing="xmlTarget" Saved="XmlSavedAsync" Closed="CloseXmlEditor" />
-}
-else
-{
 <h2>Șabloane de facturi salvate</h2>
 <p class="muted">Fiecare furnizor poate avea mai multe șabloane (de exemplu pentru un PDF din program și pentru unul scanat). La analiza unei facturi, aplicația propune șabloanele care se potrivesc, după CUI-ul furnizorului și după aspectul facturii. Un șablon se editează cu iconița ✎ (elementele lui, denumirea și furnizorul); fiecare salvare înlocuiește șablonul.</p>
 
@@ -22,14 +16,31 @@ else
 @if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
 @if (FocusTemplateId is { } wanted && !loading && templates.All(item => item.Info.Id != wanted)) { <div class="error-banner" role="status">Șablonul #@wanted nu mai există (a fost șters).</div> }
 
+@if (xmlEditing)
+{
+    <AppDialog PanelClass="template-popup" Label="Editare șablon XML" HelpTopic="setari-facturi-xml" HelpAbout="Șablonul XML de factură" OnClose="CloseXmlEditor">
+        <InvoiceXmlTemplateEditor @key="xmlEditorKey" Existing="xmlTarget" Saved="XmlSavedAsync" Closed="CloseXmlEditor" />
+    </AppDialog>
+}
 <section class="catalog">
     <div class="catalog-heading"><h3>Șabloane <span>@templates.Count</span></h3><div class="editor-actions"><button type="button" class="refresh act-reload" disabled="@loading" @onclick="LoadAsync">Actualizează</button></div></div>
+    @if (!loading && templates.Count > 0)
+    {
+        <div class="filters" id="invoice-templates-search-row">
+            <label class="search-box"><span>⌕</span><input id="invoice-templates-search" type="search" aria-label="Caută șabloane după furnizor" placeholder="Caută după furnizor…" autocomplete="off" @bind="search" @bind:event="oninput" />@if (search.Length > 0) { <button type="button" class="search-clear" id="invoice-templates-search-clear" title="Șterge căutarea" aria-label="Șterge căutarea" @onclick="() => search = string.Empty">✕</button> }</label>
+        </div>
+        <div class="settings-subtabs" role="tablist" aria-label="Tipul șabloanelor">
+            <button type="button" role="tab" id="invoice-templates-tab-ocr" class="settings-subtab @(!xmlTab ? "active" : "")" aria-selected="@(!xmlTab ? "true" : "false")" @onclick="() => xmlTab = false">OCR - PDF <span class="count-badge">@InTab(false).Count</span></button>
+            <button type="button" role="tab" id="invoice-templates-tab-xml" class="settings-subtab @(xmlTab ? "active" : "")" aria-selected="@(xmlTab ? "true" : "false")" @onclick="() => xmlTab = true">RO-eFactura - XML <span class="count-badge">@InTab(true).Count</span></button>
+        </div>
+    }
     @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă șabloanele</h3></div> }
-    else if (templates.Count == 0) { <div class="empty-state"><div class="empty-icon" aria-hidden="true">▤</div><h3>Nu există șabloane salvate</h3><p>Încarcă o factură (PDF sau XML) în pagina „Generare șablon factură” și salvează șablonul creat.</p></div> }
+    else if (templates.Count > 0 && Visible.Count == 0) { <div class="empty-state" id="invoice-templates-empty"><div class="empty-icon" aria-hidden="true">▤</div><h3>@(search.Trim().Length > 0 ? $"Niciun șablon {(xmlTab ? "XML" : "OCR")} nu se potrivește cu „{search.Trim()}”" : xmlTab ? "Nu există șabloane XML salvate" : "Nu există șabloane OCR salvate")</h3>@if (search.Trim().Length > 0) { <p>Căutarea se face în tabul deschis; verifică și celălalt tab.</p> }</div> }
+    else if (templates.Count == 0) { <div class="empty-state"><div class="empty-icon" aria-hidden="true">▤</div><h3>Nu există șabloane salvate</h3><p>Încarcă o factură PDF în pagina „Generare șablon factură OCR - PDF” și salvează șablonul creat.</p></div> }
     else
     {
-        <Paged Items="templates" Id="invoice-templates-size" Context="pageRows" Sorts="Sorts">
-        <div class="table-scroll"><table><thead><tr><SortTh Key="active">ACTIV</SortTh><SortTh Key="name">ȘABLON</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="cui">CUI</SortTh><SortTh Key="format">FORMAT</SortTh><th>CONȚINUT</th><SortTh Key="updated">ACTUALIZAT</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        <Paged Items="Visible" ResetKey="@((xmlTab ? "x" : "o") + "|" + search.Trim())" Id="invoice-templates-size" Context="pageRows" Sorts="Sorts">
+        <div class="table-scroll"><table><thead><tr><SortTh Key="active">ACTIV</SortTh><SortTh Key="name">ȘABLON</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="cui">CUI</SortTh><SortTh Key="format">SURSĂ</SortTh><th>CONȚINUT</th><SortTh Key="updated">ACTUALIZAT</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var template in pageRows)
         {
             var info = template.Info;
@@ -40,7 +51,7 @@ else
                 <td><strong>@info.Name</strong></td>
                 <td>@(info.SupplierName.Length > 0 ? info.SupplierName : "—")@if (info.SupplierId is null) { <br /><span class="notification-state">nelegat de un furnizor</span> }</td>
                 <td>@(info.SupplierCui.Length > 0 ? info.SupplierCui : "—")</td>
-                <td><strong>@(template.Definition.IsXml ? "XML" : "PDF")</strong>@if (!template.Definition.IsXml) { <br /><small>@(info.SourceKind == InvoiceSources.Ocr ? "scanat (OCR)" : "cu text")</small> }</td>
+                <td>@if (template.Definition.IsXml) { <span class="source-badge xml" title="Șablon XML, făcut din Preluare RO-eFactura">RO-eFactura XML</span> } else { <span class="source-badge ocr" title="Șablon făcut pe o factură PDF (scanată sau cu text), în Șablonare factură">OCR</span> }</td>
                 <td><small>@(template.Definition.IsXml ? "căi XML: " + template.Definition.Xml!.Lines : $"{template.Definition.UsedFieldCount} câmpuri · {template.Definition.UsedColumnCount} coloane")</small></td>
                 <td><small>@Stamp(info.UpdatedUtc)<br />@info.UpdatedBy</small></td>
                 <td class="row-actions">
@@ -83,7 +94,6 @@ else
         </Paged>
     }
 </section>
-}
 
 @if (deleting is not null)
 {
@@ -106,6 +116,19 @@ else
 
     private readonly CancellationTokenSource lifetime = new();
     private IReadOnlyList<InvoiceTemplateRecord> templates = [];
+    private bool xmlTab;
+    private string search = string.Empty;
+    private IReadOnlyList<InvoiceTemplateRecord> InTab(bool xml) => templates.Where(item => item.Definition.IsXml == xml && Matches(item)).ToList();
+    private IReadOnlyList<InvoiceTemplateRecord> Visible => InTab(xmlTab);
+    // The search is by supplier (name or CUI), without regard to case or diacritics.
+    private bool Matches(InvoiceTemplateRecord item)
+    {
+        var query = search.Trim();
+        if (query.Length == 0) return true;
+        const System.Globalization.CompareOptions options = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace | System.Globalization.CompareOptions.IgnoreWidth;
+        var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+        return compare.IndexOf(item.Info.SupplierName, query, options) >= 0 || compare.IndexOf(item.Info.SupplierCui, query, options) >= 0;
+    }
     private static readonly IReadOnlyDictionary<string, Func<InvoiceTemplateRecord, IComparable?>> Sorts = new Dictionary<string, Func<InvoiceTemplateRecord, IComparable?>> { ["active"] = item => item.Info.Active ? 0 : 1, ["name"] = item => item.Info.Name, ["supplier"] = item => item.Info.SupplierName, ["cui"] = item => item.Info.SupplierCui, ["format"] = item => item.Definition.IsXml ? "XML" : "PDF", ["updated"] = item => item.Info.UpdatedUtc };
     private InvoiceTemplateInfo? deleting;
     private string? error, notice, deleteError;
@@ -132,7 +155,7 @@ else
     private async Task LoadAsync()
     {
         loading = true; error = null;
-        try { templates = await Service.GetAllAsync(lifetime.Token); }
+        try { templates = await Service.GetAllAsync(lifetime.Token); if (FocusTemplateId is { } focus && templates.FirstOrDefault(item => item.Info.Id == focus) is { } target) xmlTab = target.Definition.IsXml; }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (Exception exception)
         {
@@ -188,25 +211,23 @@ else
         await LoadAsync();
     }
 
-    // ---- XML templates have their own window (the paths of the values); the others are edited on their model in the template workbench ----
-
     private bool xmlEditing;
     private int xmlEditorKey;
     private InvoiceTemplateRecord? xmlTarget;
 
+    // XML templates are only made from the RO-eFactura pickup; here an existing one is edited (the change applies to the next pickups only).
     private Task EditAsync(InvoiceTemplateRecord template)
     {
-        if (template.Definition.IsXml) { OpenXmlEditor(template); return Task.CompletedTask; }
+        if (template.Definition.IsXml) { xmlTarget = template; xmlEditorKey++; xmlEditing = true; error = notice = null; return Task.CompletedTask; }
         return OnEditWithFile.InvokeAsync(template);
     }
 
-    private void OpenXmlEditor(InvoiceTemplateRecord? template) { xmlTarget = template; xmlEditorKey++; xmlEditing = true; error = notice = null; }
-    private Task CloseXmlEditor() { xmlEditing = false; return Task.CompletedTask; }
+    private Task CloseXmlEditor() { xmlEditing = false; xmlTarget = null; return Task.CompletedTask; }
 
     private async Task XmlSavedAsync(InvoiceTemplateRecord saved)
     {
-        xmlEditing = false;
-        notice = $"Șablonul XML „{saved.Info.Name}” a fost salvat.";
+        xmlEditing = false; xmlTarget = null;
+        notice = $"Șablonul „{saved.Info.Name}” a fost salvat; modificările se aplică preluărilor viitoare.";
         await LoadAsync();
     }
 

@@ -31,6 +31,7 @@
         }
         @if (PreviewSheet is { } preview)
         {
+            <IconLegend />
             <div class="table-scroll offer-preview"><table><thead><tr><th>#</th>@for (var column = 1; column <= PreviewColumns(preview); column++) { <th class="@MappedClass(column)">@XlsxReader.ColumnLetter(column)</th> }</tr></thead><tbody>
             @for (var row = 1; row <= Math.Min(preview.LastRow, 80); row++)
             {
@@ -51,6 +52,7 @@
 
         <h3>Coloanele tabelului</h3>
         <p class="muted">Tabelul se găsește după etichetele din antetul lui (repetat în fiecare secțiune); scrie eticheta așa cum apare în fișier.</p>
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>CÂMP</th><th>COLOANA</th><th>ETICHETA DIN ANTET</th></tr></thead><tbody>
         @foreach (var key in OfferRules.ColumnKeys)
         {
@@ -68,6 +70,7 @@
         </tbody></table></div>
 
         <h3>Antetul ofertei</h3>
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>CÂMP</th><th>ETICHETA</th><th>VALOAREA ESTE</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var field in definition.HeaderFields.ToList())
         {
@@ -93,6 +96,7 @@
         </div>
 
         <h3>Secțiuni</h3>
+        <IconLegend />
         <div class="table-scroll"><table><thead><tr><th>SECȚIUNE</th><th>SE IMPORTĂ</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
         @foreach (var section in definition.Sections.ToList())
         {
@@ -140,6 +144,7 @@ else
         else if (templates.Count == 0) { <div class="empty-state"><span class="empty-icon">▤</span><h3>Nu există șabloane</h3><p>Creează primul șablon pornind de la un deviz-ofertă .xlsx.</p></div> }
         else
         {
+            <IconLegend />
             <div class="table-scroll"><table><thead><tr><th>DENUMIRE</th><th>FOAIA</th><th>COLOANE</th><th>SECȚIUNI IMPORTATE</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var template in templates)
             {

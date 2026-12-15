@@ -97,9 +97,6 @@ public partial class InvoiceTemplateWorkbench
     }
 
     private int loadedRequest;
-    private byte[]? xmlSample;
-    private string xmlSampleName = "";
-    private int xmlSampleKey;
 
     // True once the file has been analysed. A new template starts from the analysis of its file; editing a saved template does NOT analyse the
     // file (the template is shown exactly as saved, on its model or on the file uploaded for it): the analysis runs only when the user asks

@@ -12,6 +12,15 @@ public static class CompanySettingsRules
     public static readonly string TooLongMessage = $"Numele firmei poate avea cel mult {MaximumLength} de caractere.";
 
     // Spaces inside are collapsed to one; the text is kept as typed otherwise (capitals, SC, SRL).
+    public const string CuiMessage = "CUI-ul firmei trebuie să aibă între 2 și 10 cifre (fără RO).";
+    /// <summary>The tax id as digits (a leading RO and spaces are dropped); null when it is not 2-10 digits.</summary>
+    public static string? NormalizeCui(string? text)
+    {
+        var value = (text ?? "").Trim().Replace(" ", "");
+        if (value.StartsWith("RO", StringComparison.OrdinalIgnoreCase)) value = value[2..];
+        return value.Length is >= 2 and <= 10 && value.All(char.IsAsciiDigit) ? value : null;
+    }
+
     public static string Normalize(string? name) => string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     public static string? ValidationError(string normalized) => normalized.Length == 0 ? EmptyMessage : normalized.Length > MaximumLength ? TooLongMessage : null;
 
@@ -37,6 +46,10 @@ public interface ICompanySettings
     Task<string?> GetSavedNameAsync(CancellationToken cancellationToken = default);
     /// <summary>Administrator only; returns the name as saved.</summary>
     Task<string> SaveNameAsync(string name, CancellationToken cancellationToken = default);
+    /// <summary>The tax id of the firm as digits (no RO); empty while none is saved. Readable by every signed-in user.</summary>
+    Task<string> GetCuiAsync(CancellationToken cancellationToken = default);
+    /// <summary>Administrator only; empty text clears it. Returns the digits as saved.</summary>
+    Task<string> SaveCuiAsync(string? cui, CancellationToken cancellationToken = default);
 }
 
 public sealed class MariaCompanySettings(IConfiguration configuration, IAccessControl? access = null, IAuditTrail? audit = null) : ICompanySettings
@@ -58,6 +71,37 @@ public sealed class MariaCompanySettings(IConfiguration configuration, IAccessCo
     {
         await using var command = Command(connection, transaction, "SELECT name FROM company_settings WHERE id=1");
         return await command.ExecuteScalarAsync(token).ConfigureAwait(false) is string { Length: > 0 } name ? name : CompanySettingsRules.DefaultName;
+    }
+
+    public async Task<string> GetCuiAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
+        await using var command = Command(connection, null, "SELECT cui FROM company_settings WHERE id=1");
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string { Length: > 0 } cui ? cui : "";
+    }
+
+    public async Task<string> SaveCuiAsync(string? cui, CancellationToken cancellationToken = default)
+    {
+        if (access is not null) await access.EnsureAdministratorAsync(cancellationToken).ConfigureAwait(false);
+        var text = (cui ?? "").Trim();
+        var value = text.Length == 0 ? "" : CompanySettingsRules.NormalizeCui(text) ?? throw new ProductOperationException(CompanySettingsRules.CuiMessage);
+        var by = access is null ? "" : await access.GetUsernameAsync(cancellationToken).ConfigureAwait(false) ?? "";
+        var old = await MariaDb.WriteAsync(configuration, async (connection, transaction) =>
+        {
+            await using var read = Command(connection, transaction, "SELECT cui FROM company_settings WHERE id=1");
+            var before = await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string { Length: > 0 } stored ? stored : "";
+            await using var save = Command(connection, transaction, """
+                INSERT INTO company_settings(id,name,cui,updated_by,updated_utc) VALUES(1,'',@cui,@by,@now)
+                ON DUPLICATE KEY UPDATE cui=@cui,updated_by=@by,updated_utc=@now
+                """, ("@cui", value), ("@by", by), ("@now", MariaTimeText.Format(DateTime.UtcNow)));
+            await save.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return before;
+        }, message => new ProductOperationException(message), cancellationToken,
+            "Modificările sunt permise numai în baza BlazorStoc. Verifică numele bazei configurate.").ConfigureAwait(false);
+        if (old != value)
+            await AuditRecorder.RecordActionAsync(audit, access, AuditEntities.CompanySettings, AuditActions.EditCompanyCui, "", "Setări firmă",
+                AuditDetails.Changes([new AuditChange("CUI firmă", old.Length == 0 ? "(necompletat)" : old, value.Length == 0 ? "(necompletat)" : value)]), "", cancellationToken).ConfigureAwait(false);
+        return value;
     }
 
     public async Task<string> SaveNameAsync(string name, CancellationToken cancellationToken = default)

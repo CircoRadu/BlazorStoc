@@ -10,14 +10,16 @@ namespace BlazorStoc.Components.Pages;
 
 public partial class InvoicePickup
 {
-    private static readonly string[] StepTitles = ["Citirea facturii", "Potrivirea produselor", "Confirmare"];
+    private static readonly string[] StepTitles = ["Citirea facturii", "Potrivirea produselor", "Tip preluare", "Confirmare"];
     private int step = 1;
+    // Step 3: the user says explicitly whether the invoice is taken in full or in part; the choice is kept on the invoice.
+    private string pickupType = "";
     private bool showBlockers, showFinalizeBlockers;
-    private bool NextBlocked => (step == 1 && !CanLeaveStep1) || (step == 2 && !CanLeaveStep2);
+    private bool NextBlocked => (step == 1 && !CanLeaveStep1) || (step == 2 && !CanLeaveStep2) || (step == 3 && SupplierInvoicePickupTypes.Normalize(pickupType).Length == 0);
     private bool CanLeaveStep1 => session is not null && reading is not null && rows.Count - excluded.Count > 0;
     private bool CanLeaveStep2 => !step2Loading && step2Error is null && TakenRows.Any(item => item.ProductId is not null || item.Staged is not null) && HeaderConfirmed;
 
-    // ---- step 3: summary of the choices, then the only place where anything is saved ----
+    // ---- step 4: summary of the choices, then the only place where anything is saved ----
     private DateOnly? newDate = StockMovementRules.Today, existingDate = StockMovementRules.Today;
 
     private bool finalizing, finished;
@@ -159,7 +161,7 @@ public partial class InvoicePickup
     private int newProductKey;
 
     // The invoice itself, in a window of its own (opened by the link of step 2): the pages of the file under pickup.
-    private string ViewerUrl => $"/produse/preluare-factura/factura/{session!.Id}";
+    private string ViewerUrl => $"/facturi/preluare-pdf/factura/{session!.Id}";
 
     // The decimal separator the invoice uses for its own numbers, found once per file.
     private char? numberHint;

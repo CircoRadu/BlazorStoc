@@ -28,8 +28,10 @@ public static class PagedChecks
         var sorts = new Dictionary<string, Func<string, IComparable?>> { ["name"] = item => item, ["len"] = item => item.Length };
         RenderFragment<IReadOnlyList<string>> sortable = page => builder =>
         {
+            builder.OpenElement(20, "table"); builder.OpenElement(21, "thead"); builder.OpenElement(22, "tr");
             builder.OpenComponent<SortTh>(0); builder.AddAttribute(1, "Key", "name"); builder.AddAttribute(2, "ChildContent", (RenderFragment)(inner => inner.AddContent(0, "NUME"))); builder.CloseComponent();
             builder.OpenComponent<SortTh>(3); builder.AddAttribute(4, "Key", "none"); builder.AddAttribute(5, "ChildContent", (RenderFragment)(inner => inner.AddContent(0, "FARA"))); builder.CloseComponent();
+            builder.CloseElement(); builder.CloseElement(); builder.CloseElement();
             foreach (var item in page) { builder.OpenElement(6, "p"); builder.AddAttribute(7, "class", "row"); builder.AddContent(8, item); builder.CloseElement(); }
         };
         string Order(IRenderedComponent<Paged<string>> view) => string.Join("|", view.FindAll("p.row").Select(row => row.TextContent));

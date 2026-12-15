@@ -1,3 +1,119 @@
+## 0.6.65 | 15.12.2026
+### Diverse
+- Fereastra unei facturi preluate arată, sub furnizor, cine a preluat-o (utilizatorul) și când.
+- Editarea unui șablon XML de factură se face acum într-o fereastră (popup) deasupra listei de șabloane.
+- Șabloanele salvate sunt împărțite în două taburi, „OCR - PDF” și „RO-eFactura - XML”, cu un câmp de căutare după furnizor deasupra taburilor (căutarea se face în tabul deschis); tabul de generare se numește acum „Generare șablon factură OCR - PDF”.
+
+## 0.6.64 | 15.12.2026
+### Funcționalități noi
+- PROP-0073: la editarea unui tip de utilizator apare lista „Drepturi noi disponibile” cu funcțiile existente, potrivite pentru un utilizator obișnuit, pe care tipul nu le are încă; le adaugi pe cele dorite (sau pe toate) și salvezi. Nimic nu se acordă singur.
+
+### Diverse
+- Fereastra de vizualizare a unei facturi RO-eFactura arată în titlu, după numărul facturii, și numele furnizorului.
+- Lista RO-eFactura: titlul arată numele firmei din setări în loc de CUI; comutatorul emitenților excluși stă deasupra câmpului de căutare, iar câmpul e mai scurt; coloana „Data” se numește „Data încărcării în RO-eFactura”; coloana „Preluată” arată insigna Total sau Parțial înaintea glifei și, dedesubt, data și ora preluării.
+- Lista facturilor preluate: coloana „Sursă” arată insigne text (OCR, RO-eFactura, Manual) în loc de glife.
+- Tabul „Intrări fără factură” nu mai afișează intrările din punctul zero al importului din ESPStoc (descrierea începe cu „Punct zero - preluare din ESPStoc”).
+
+## 0.6.63 | 15.12.2026
+### Functionalități noi
+- PROP-0072: șabloanele XML se pot edita din Setări → Șabloane facturi → Șabloane salvate (iconița creion): legături, căi, câmpuri proprii, denumire, furnizor și descrierea intrării în stoc; modificările se aplică doar preluărilor viitoare.
+- Preluare din RO-eFactura: câmp de căutare deasupra listei facturilor descărcate, după furnizor, număr factură sau CUI emitent (fără majuscule și fără diacritice), cu potrivirea evidențiată.
+### Diverse
+- Fișierul ZIP descărcat din lista RO-eFactura se numește acum efactura-număr factură-data-furnizor (de exemplu efactura-SS867596-14.12.2026-Furnizor.zip), nu după numărul mesajului ANAF.
+- Textul precompletat pentru intrarea în stoc spune acum „preluată din RO-eFactura” în loc de „preluată din XML”.
+
+## 0.6.62 | 14.12.2026
+### Functionalități noi
+- Preluarea din RO-eFactura (Facturi → Preluare din RO-eFactura) este lansată: o văd și o pot folosi toți utilizatorii care au permisiunile ei, nu doar conturile marcate ca dezvoltator.
+
+## 0.6.61 | 14.12.2026
+### Diverse
+- Lista din Preluare RO-eFactura arată toate facturile descărcate pe server și la deschiderea paginii (nu doar cele din ultima preluare).
+- Facturi înregistrate: numărul facturii, furnizorul și data stau pe un singur rând, afișate integral.
+
+## 0.6.60 | 14.12.2026
+### Functionalități noi
+- PROP-0071: la „Salvează PDF” din vizualizarea facturii RO-eFactura, numele fișierului conține denumirea furnizorului, fără forma juridică (SRL, SA), înaintea numărului facturii (de exemplu factura-TELESYSTEM-111106021.pdf).
+### Bugs
+- BUG-0062: în Setări → Teme, cu modul Întunecat ales, paletele întunecate arătau toate la fel; acum fiecare card se vede cu culorile paletei lui.
+### Diverse
+- Lista din Preluare RO-eFactura arată toate facturile descărcate pe server (titlul „Facturi descărcate pe server”), și la deschiderea paginii, nu doar intervalul ales; intervalul decide numai ce se cere de la ANAF și se descarcă.
+- Facturi înregistrate: coloanele de date (data emiterii, tip preluare, intrări în stoc, preluată de) sunt centrate și au lățimea conținutului (numărul facturii, furnizorul și data stau pe un singur rând, afișate integral), coloana de iconițe are antetul „Acțiuni”, iar tipul preluării este un badge verde (Totală) sau roz (Parțială).
+
+## 0.6.59 | 14.12.2026
+### Functionalități noi
+- Insignă cu numărul total de bucăți aflate pe stoc la fiecare categorie și subcategorie din meniul Produse (suma subcategoriilor la un părinte); are fundal roșu când stocul este 0 sau negativ. Se poate ascunde din Setări afișare, cu comutatorul „Arată număr total de produse pe stoc” (implicit pornit).
+- Retenție pentru facturile descărcate din RO-eFactura (Setări → RO-eFactura, secțiunea 4): perioadă de 90–365 de zile de la descărcare. Înainte de o modificare care șterge facturi apare o fereastră cu numărul lor și avertizarea că ștergerea este ireversibilă și că ele nu mai pot fi redescărcate de la ANAF. Curățarea rulează și zilnic, odată cu cea a backup-urilor vechi.
+- Retenție pentru fișierele Elcomtur preluate și păstrate pe server (Setări → Preluare Elcomtur), cu aceeași schemă: 90–365 de zile, avertizare înainte de ștergere, curățare zilnică.
+- În lista din Preluare RO-eFactura, coloana „CUI emitent” este înlocuită cu numărul facturii (CUI-ul se vede la trecerea mouse-ului peste numele emitentului); când factura a fost preluată, total sau parțial, numărul este un link care arată ce s-a preluat din ea, ca în Facturi înregistrate.
+- Facturile preluate parțial primesc o iconiță proprie (cerc umplut pe jumătate), în tabelul Facturi înregistrate și în lista RO-eFactura, cu intrare nouă în legendă.
+### Bugs
+- BUG-0059: în fereastra „Descrierea iconițelor” din Pontaj, coșul de gunoi și creionul aveau altă înălțime decât celelalte iconițe; acum au toate aceeași înălțime.
+### Diverse
+- Legendă unitară a iconițelor deasupra tabelelor din toată aplicația (în afară de Pontaj lunar, care își păstrează legenda): arată doar iconițele pe care tabelul le are, în aceeași casetă ca la preluarea din RO-eFactura. La Categorii și subcategorii legenda acoperă întreaga listă.
+- Meniul Administrare rămâne deschis pe pagina Bonuri de consum.
+- Setări → Baza de date → Spațiu: defalcarea arată și RO-eFactura, Elcomtur și ActivityApp (datele din baza de date, fără dublare la total); coloana TIP este mai îngustă, dimensiunea și numărul de fișiere sunt înguste, iar căile din UNDE sunt câte una pe rând.
+- Setări → RO-eFactura: toate secțiunile pornesc colapsate. Setări → Preluare Elcomtur: câmpurile sunt aliniate pe aceeași linie, iar lista firmelor este destul de lată ca să se vadă tot numele.
+
+## 0.6.58 | 14.12.2026
+### Diverse
+- Pe tile-urile din Facturi și din Dashboard insigna TEST a modulelor aflate în test view nu mai este tăiată când titlul e lung (de exemplu „Preluare din RO-eFactura”); titlul se scurtează, insigna rămâne vizibilă.
+- Preluarea din RO-eFactura rămâne în test view: o văd și o pot folosi doar conturile marcate ca dezvoltator, indiferent de tipul contului (verificat cu un administrator fără marca de dezvoltator: tile-ul, meniul și pagina nu apar, iar adresa directă dă „Acces refuzat”).
+
+## 0.6.57 | 14.12.2026
+### Functionalități noi
+- PROP-0070: temele de afișare sunt împărțite în Luminos și Întunecat; tema întunecată de până acum rămâne ca „Verde original”, iar lângă ea apar 8 palete întunecate noi (Albastru noapte, Indigo noapte, Violet închis, Ardezie, Chihlimbar, Bordo, Pădure, Grafit). Lista de palete din Setări → Teme și din Setări afișare → Tema mea se schimbă după modul ales.
+- Meniul Facturi: PDF, preluare manuală, RO-eFactura și Facturi înregistrate (mutat din Administrare). Preluarea manuală a unei facturi noi are pagină proprie, cu tip de preluare total sau parțial și jurnal dedicat.
+### Bugs
+- BUG-0059: în Pontaj lunar, iconița de radieră (coș de gunoi) din legendă avea altă înălțime decât celelalte iconițe; acum sunt toate egale.
+- BUG-0060: la deschiderea paginii Taskuri utilizator din meniu, secțiunea Administrare se închidea; acum rămâne deschisă ca la celelalte pagini din Administrare.
+- BUG-0061: filtrele listelor de propuneri și de rapoarte (Setări → Dezvoltare) sunt rearanjate: etichetele deasupra câmpurilor, spațiu interior corect, „De la” și „Până la” aliniate în grila de filtre.
+### Diverse
+- Pe pagina produsului rămân opțiunile Intrare liberă, Factură existentă și Retur.
+- Câmpul „Categorie și subcategorie” este o listă cu filtrare și alege frunza abia creată.
+- Decorul de Crăciun se vede în prim-plan.
+
+## 0.6.56 | 10.12.2026
+### Functionalități noi
+- Lista RO-eFactura: X-ul roșu din coloana „Șablon” deschide fereastra de șablonare XML pe factura respectivă, fără preluarea facturii; după salvare rămâi în listă, iar iconița devine bifă verde.
+
+## 0.6.55 | 10.12.2026
+### Functionalități noi
+- Șablonarea facturilor se face doar pe PDF (OCR): XML-ul nu se mai încarcă manual în Setări → Facturi, ci se șablonează din Preluare RO-eFactura. Lista șabloanelor are insigna OCR sau RO-eFactura XML.
+- Lista RO-eFactura are coloana „Șablon”: bifă verde dacă emitentul are șablon XML activ, X roșu dacă nu; un clic pe ea nu deschide nimic.
+- La prima pornire după actualizare se șterg o singură dată șabloanele XML făcute manual (cu versiunile și fișierele model XML), fiecare cu o intrare în jurnal; șabloanele PDF/OCR rămân, iar cele XML nu se mai fac decât din Preluare RO-eFactura.
+### Bugs
+- Lista RO-eFactura: după ce excludeai un emitent, comutatorul rândului următor rămânea pe „Excluse” deși emitentul era afișat; la renunțarea din fereastra de confirmare comutatorul rămânea tot pe „Excluse”.
+### Diverse
+- Modulele aflate în test view au insigna TEST în meniul principal și pe tile-urile din Dashboard; ce ține de ele rămâne vizibil doar dezvoltatorilor.
+- Valoarea totală din lista RO-eFactura este aliniată la stânga, sub antet.
+- Decorul de Crăciun: pe un dashboard personalizat ninsoarea se vede acum și peste zonele albe.
+- Decorul de Crăciun: dacă mouse-ul trece peste fereastra browserului din altă aplicație, fără ca browserul să fie activ, ninsoarea nu se mai oprește.
+
+## 0.6.54 | 10.12.2026
+### Functionalități noi
+- Preluarea facturilor din RO-eFactura (SPV) este un modul separat, aflat deocamdată în test view: îl văd doar conturile marcate ca dezvoltator; îl poți scoate din test view din Setări → Module.
+- Lista RO-eFactura se afișează din arhiva locală și când aplicația nu este autentificată în ANAF, cu un mesaj; facturile deja descărcate rămân vizibile.
+- Pagina de preluare are alegere între „Ultimele zile” și „Interval de date”, cu perioade rapide, iar butonul se numește „Preia din RO-eFactura”.
+### Diverse
+- Iconițele de pe rândurile tabelelor care nu încap pe o linie se aliniază pe mai multe rânduri, cu distanță între ele.
+
+## 0.6.53 | 09.12.2026
+### Diverse
+- Decorul de Crăciun: dacă muți mouse-ul în altă aplicație sau treci pe alt tab și revii, animațiile (moș, brad, ghirlande, zăpadă) nu se mai opresc singure; contează doar mișcarea făcută în aplicație.
+
+## 0.6.52 | 09.12.2026
+### Diverse
+- Decorul de Crăciun nu mai este în testare: administratorul îl poate aplica tuturor utilizatorilor din Setări → Teme, iar fiecare utilizator îl poate opri sau alege din Setări afișare → Tema mea.
+
+## 0.6.51 | 09.12.2026
+### Diverse
+- Setări → Teme (administrator): tema globală a aplicației are trei alegeri independente, modul (luminos / întunecat), paleta de culori și decorul. Se aplică tuturor utilizatorilor care nu și-au ales una proprie.
+- Setări afișare → „Tema mea”: fiecare utilizator își poate alege modul, paleta și decorul; prima opțiune a fiecărui strat, „Ca în aplicație”, readuce la tema globală.
+- Butonul de mod din bara de sus (luminos / întunecat) se salvează acum pe cont, nu doar în browser, și te urmărește pe orice calculator.
+- Decorul de Crăciun (zăpadă cu troiene, moș, brad cu luminițe, cadou, ghirlande, căciulă pe litera numelui firmei) este în testare și se vede doar conturilor marcate ca dezvoltatori.
+- Jurnal activitate: schimbarea temei globale se înscrie ca „Modificare temă globală”, cu valorile vechi și noi.
+
 ## 0.6.50 | 08.12.2026
 ### Diverse
 - Fereastra angajatului: „Zile de concediu pe anul curent” se introduc cu pasul 1, ca numere întregi (nu mai din jumătate în jumătate).

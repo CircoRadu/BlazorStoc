@@ -25,7 +25,7 @@
                 <ToggleSwitch Id="elcomtur-auto-password-show" @bind-Value="showPassword" OnText="Parola se vede" OffText="Parola este ascunsă">Arată parola</ToggleSwitch>
             </div>
             <label>Mască nume fișier<input id="elcomtur-auto-mask" @bind="mask" maxlength="200" autocomplete="off" placeholder="*elcomtur*" /><small class="muted">* înlocuiește orice text, ? un caracter. Se alege cel mai recent fișier care corespunde.</small></label>
-            <label>Firma de preluat
+            <label class="elcomtur-firm">Firma de preluat
                 <select id="elcomtur-auto-firm" value="@firmFolder" @onchange="FirmChanged" disabled="@busy">
                     @if (FirmOptions.Count == 0) { <option value="">— citește firmele din backup —</option> }
                     @foreach (var firm in FirmOptions) { <option value="@firm.Folder">@firm.Label</option> }
@@ -66,9 +66,36 @@
                 <small class="muted">Model needitabil: textul propriu-zis se editează în Setări → Notificări → Sistem. Notificările acestei preluări (backup lipsă, preluare eșuată, backup preluat) apar numai cât „Preluare automată” este Activ.</small>
             </div>
         }
+        <details class="anaf-section anaf-collapse" id="elcomtur-retention-section"><summary class="ui-scale-title">Retenție fișiere preluate</summary>
+            <p class="muted"><small>Backup-urile Elcomtur preluate rămân pe server (cel mult ultimele două). Cu această perioadă se șterg și cele preluate cu mai mult de atâtea zile în urmă, o dată pe zi, odată cu curățarea backup-urilor vechi. Ștergerea nu poate fi anulată; backup-ul se poate lua din nou din directorul Elcomtur, dacă mai există acolo. Până când salvezi o perioadă, nu se șterge nimic.</small></p>
+            @if (retentionError is not null) { <div class="error-banner" role="alert">@retentionError</div> }
+            @if (retentionInfo is not null) { <p class="muted" id="elcomtur-retention-info"><small>@retentionInfo</small></p> }
+            <div class="anaf-grid anaf-limit">
+                <label>Perioadă de păstrare, în zile (@ElcomturRetention.MinDays–@ElcomturRetention.MaxDays)<input id="elcomtur-retention-days" type="number" min="@ElcomturRetention.MinDays" max="@ElcomturRetention.MaxDays" @bind="retentionDays" /></label>
+            </div>
+            <div class="editor-actions">
+                <button type="button" class="refresh act-confirm" id="elcomtur-retention-save" disabled="@busy" @onclick="SaveRetentionAsync">Salvează perioada</button>
+            </div>
+        </details>
     }
     </div>
 </section>
+
+@if (retentionPending is { } pending)
+{
+    <AppDialog TitleId="elcomtur-retention-title" PanelClass="template-popup" Size="AppDialogSize.S" Alert="true" Tone="danger" OnClose="() => retentionPending = null">
+        <TitleContent><span id="elcomtur-retention-title">Modifici perioada de retenție?</span></TitleContent>
+        <ChildContent>
+            <p id="elcomtur-retention-warning">Cu perioada de <strong>@pending.Days zile</strong> se vor șterge <strong>@pending.Preview.Count</strong> fișiere de backup Elcomtur de pe server (@DatabaseStatusText.Size(pending.Preview.Bytes)).</p>
+            <p><strong>Ștergerea este ireversibilă.</strong> Fișierele șterse nu se mai pot recupera de pe server; backup-ul se poate lua din nou doar dacă mai există în directorul Elcomtur.</p>
+            <p class="muted"><small>Operația va fi înregistrată în jurnal.</small></p>
+        </ChildContent>
+        <Footer><div class="editor-actions">
+            <button type="button" class="danger" id="elcomtur-retention-confirm" disabled="@busy" @onclick="ConfirmRetentionAsync">Modifică limita de retenție</button>
+            <button type="button" class="refresh act-close" id="elcomtur-retention-cancel" @onclick="() => retentionPending = null">Anulează</button>
+        </div></Footer>
+    </AppDialog>
+}
 
 @code {
     private readonly CancellationTokenSource lifetime = new();
@@ -80,6 +107,9 @@
     private ElcomturAutoSettings current = ElcomturAutoSettings.Empty;
     private List<ElcomturFirmChoice> firms = [];
     private (string Subject, string Body)? model;
+    private int retentionDays = ElcomturRetention.DefaultDays;
+    private string? retentionError, retentionInfo;
+    private (int Days, ElcomturRetentionPreview Preview)? retentionPending;
 
     // The firms read from the newest backup; the saved firm stays selectable before they are read.
     private List<ElcomturFirmChoice> FirmOptions
@@ -92,9 +122,65 @@
         }
     }
 
+    // The retention of the kept backup files: the saved period (0 = never set) and how many files are outside it now.
+    private async Task LoadRetentionAsync()
+    {
+        retentionError = null;
+        try
+        {
+            var saved = await Auto.GetRetentionDaysAsync(lifetime.Token);
+            if (saved > 0) retentionDays = saved;
+            var expired = saved > 0 ? await Auto.PreviewRetentionAsync(saved, lifetime.Token) : new ElcomturRetentionPreview(0, 0);
+            retentionInfo = saved > 0 ? $"Perioada salvată: {saved} zile. Fișiere aflate acum în afara ei (de șters la următoarea curățare): {expired.Count}." : "Nicio perioadă salvată: nu se șterge nimic.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (AccessDeniedException ex) { retentionError = ex.Message; }
+        catch (BlazorStoc.Modules.ModuleUnavailableException) { retentionError = "Modulul Elcomtur este oprit: retenția nu poate fi citită sau modificată."; }
+        catch (Exception) { retentionError = "Perioada de retenție nu a putut fi citită."; }
+    }
+
+    private async Task SaveRetentionAsync()
+    {
+        if (busy) return;
+        busy = true;
+        retentionError = null;
+        try
+        {
+            if (ElcomturRetention.Validate(retentionDays) is { } problem) { retentionError = problem; return; }
+            var preview = await Auto.PreviewRetentionAsync(retentionDays, lifetime.Token);
+            if (preview.Count > 0) { retentionPending = (retentionDays, preview); return; }
+            await Auto.ApplyRetentionAsync(retentionDays, lifetime.Token);
+            await LoadRetentionAsync();
+            notice = "Perioada de retenție a fost salvată; nu s-a șters niciun fișier."; noticeOk = true;
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ElcomturAutoException or AccessDeniedException) { retentionError = ex.Message; }
+        catch (Exception) { retentionError = "Perioada de retenție nu a putut fi salvată."; }
+        finally { busy = false; }
+    }
+
+    private async Task ConfirmRetentionAsync()
+    {
+        if (busy || retentionPending is not { } pending) return;
+        busy = true;
+        retentionError = null;
+        try
+        {
+            var result = await Auto.ApplyRetentionAsync(pending.Days, lifetime.Token);
+            retentionPending = null;
+            await LoadRetentionAsync();
+            notice = result.Failed > 0 ? $"Perioada a fost salvată; {result.Removed} fișiere au fost șterse, {result.Failed} nu au putut fi șterse." : $"Perioada a fost salvată; {result.Removed} fișiere au fost șterse.";
+            noticeOk = result.Failed == 0;
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is ElcomturAutoException or AccessDeniedException) { retentionPending = null; retentionError = ex.Message; }
+        catch (Exception) { retentionPending = null; retentionError = "Perioada de retenție nu a putut fi salvată."; }
+        finally { busy = false; }
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        try { Apply(await Auto.GetAsync(lifetime.Token)); await LoadModelAsync(); }
+        try { Apply(await Auto.GetAsync(lifetime.Token)); await LoadModelAsync(); await LoadRetentionAsync(); }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
         catch (AccessDeniedException ex) { error = ex.Message; }
         catch (Exception ex) { Logger.LogError("Elcomtur automatic import settings loading failed ({ErrorType}).", ex.GetType().Name); error = "Setările nu au putut fi încărcate. Verifică conexiunea la baza de date."; }

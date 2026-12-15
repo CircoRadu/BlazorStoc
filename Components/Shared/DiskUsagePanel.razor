@@ -40,8 +40,8 @@
                                 <tr>
                                     <th scope="row">@category.Title<br /><small class="muted">@category.Note</small></th>
                                     <td>@(category.Bytes is { } bytes ? DatabaseStatusText.Size(bytes) : "indisponibil")</td>
-                                    <td>@category.Files</td>
-                                    <td><small>@string.Join(" · ", category.Paths)</small></td>
+                                    <td>@(category.InDatabase ? $"{category.Files} tabele" : category.Files.ToString())</td>
+                                    <td><small>@foreach (var place in category.Paths) { <span class="disk-path">@place</span> }</small></td>
                                 </tr>
                             }
                         </tbody>

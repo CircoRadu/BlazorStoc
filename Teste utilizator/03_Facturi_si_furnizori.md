@@ -4,6 +4,31 @@ Fluxul: Administrare -> Furnizori (registru dupa CUI) -> facturile se inregistre
 
 ## Modificari de testat
 
+### 15.12.2026 - Lista RO-eFactura, fereastra facturii, intrari fara factura
+
+**Ce s-a adaugat:** cautare dupa furnizor/numar in lista RO-eFactura, titlu cu numele firmei, coloana "Preluata" cu insigna Total/Partial si data preluarii, coloana "Sursa" cu insigne text, "Preluata de" in fereastra facturii, ZIP cu nume efactura-numar-data-furnizor, intrarile "Punct zero - preluare din ESPStoc" ascunse din Intrari fara factura.
+
+**Ce face acum:**
+1. Preluare din RO-eFactura: deasupra tabelului apare campul de cautare (furnizor sau numar factura, fara diferenta de majuscule/diacritice); "N din M", butonul de stergere si mesajul "Nicio factura nu se potriveste" functioneaza. Comutatorul "Arata si emitentii exclusi" sta deasupra campului, aliniat la stanga cu el.
+2. Titlul listei arata numele firmei din Setari -> Date firma (CUI doar daca numele nu e setat); coloana "Data" se numeste "Data incarcarii in RO-eFactura".
+3. Coloana "Preluata": o factura preluata are insigna Total sau Partial inaintea glifei si, dedesubt, data si ora preluarii; "Posibil preluata"/"Nepreluata" raman doar cu glifa. Legenda iconitelor explica insigna.
+4. Facturi inregistrate: coloana "Sursa" arata OCR / RO-eFactura / Manual (insigne). Fereastra unei facturi arata sub furnizor "Preluata de <utilizator> la <data ora>"; titlul ferestrei de vizualizare RO-eFactura contine si furnizorul.
+5. ZIP-ul descarcat din lista se numeste efactura-<numar>-<dd.MM.yyyy>-<furnizor>.zip.
+6. Tabul "Intrari fara factura" nu mai listeaza intrarile cu descrierea "Punct zero - preluare din ESPStoc (...)", nici la filtrul "Nespecificat".
+
+### 14.12.2026 - Facturi inregistrate si lista RO-eFactura
+
+**Ce s-a adaugat:** coloane compacte si centrate in Facturi inregistrate (antet "Actiuni", badge verde Totala / roz Partiala, numar, furnizor si data pe un singur rand); in Preluare din RO-eFactura tabelul arata toate facturile descarcate pe server, cu numarul facturii in locul CUI-ului emitent (link spre ce s-a preluat); PDF-ul salvat porneste cu furnizorul.
+**Ce face acum:** tabelul RO-eFactura nu mai depinde de intervalul ales (acesta decide doar ce se descarca); numarul unei facturi preluate deschide fereastra cu produsele preluate.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Facturi inregistrate | Coloanele sunt cat continutul, patru centrate, ultima "Actiuni" cu iconitele la dreapta | |
+| 2 | Tip preluare | Badge verde "Totala", roz "Partiala" | |
+| 3 | Preluare din RO-eFactura, interval "azi" | Raman si facturile descarcate mai demult | |
+| 4 | Numarul unei facturi preluate | Link; se deschide lista produselor preluate | |
+| 5 | Vizualizeaza factura, Salveaza PDF | Numele fisierului: factura-<furnizor fara SRL/SA>-<numar>.pdf | |
+
 ### 16.10.2026 - Furnizorii si facturile de furnizor ca modul
 
 **Verificat de agent 19.10.2026** (pe instanta de test, baza de test; vezi `docs/TESTE_RAMASE.md`, „Verificare completa a modulelor”).
@@ -98,3 +123,20 @@ Pasi:
 | 2 | Scrie ceva si apasa "Inchide" | Intrebarea "Parasesti editarea?" | |
 | 3 | Salveaza | furnizor apare in lista | |
 | 4 | Creion pe un rand existent | Editarea se deschide in pagina (nu in popup) | |
+
+## Modificari de testat - flux nou de preluare factura (12.12.2026)
+
+**Ce s-a adaugat:** meniul Facturi (sub Produse) cu Preluare din PDF, Preluare manuala factura noua, Preluare din RO-eFactura (in test) si Facturi inregistrate (mutat din Administrare); pagina de preluare manuala; alegerea Total/Partial la preluare; campul Categorie si subcategorie ca lista cu filtrare la tastare.
+**Ce face acum:** pe un produs raman doar originile Intrare libera, Factura existenta, Retur; o factura noua se preia din meniul Facturi.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Deschide un produs, Intrare noua | Doar 3 taburi de origine; fara "Factura noua" si fara "Preia din PDF" | |
+| 2 | Meniu Facturi | 4 intrari; Facturi inregistrate nu mai e in Administrare | |
+| 3 | Preluare manuala: alege furnizor, numar, data, moneda; adauga un rand cu produs, cantitate, pret | Descrierea intrarii se completeaza singura (pret, moneda, descriere comuna) | |
+| 4 | Sterge un rand completat | Popup de avertizare; Continua il elimina, Anuleaza il pastreaza | |
+| 5 | Preia factura | Popup Total/Partial obligatoriu; apoi intrarile apar in stoc, pagina se goleste | |
+| 6 | Facturi inregistrate | Coloana "Tip preluare" (facturile vechi: Totala) | |
+| 7 | Preluare din PDF | 4 pasi; pasul 3 cere Total/Partial | |
+| 8 | Produs nou: scrie in campul Categorie si subcategorie | Lista se filtreaza la tastare | |
+| 9 | Produs nou: Adauga categorie / subcategorie, creeaza o frunza, inchide fereastra | Frunza noua este selectata pentru produs | |
