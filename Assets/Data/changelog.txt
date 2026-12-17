@@ -2,7 +2,7 @@
 ### Diverse
 - Formulare: dacă lipsește ceva, se deschide un singur popup „Completează formularul” cu toate elementele necompletate sau greșite, grupate pe secțiuni, în loc de mesaje pe rând sau un singur mesaj de eroare
 - Popupul este în preluarea manuală și din PDF/XML a facturii (pași, rânduri, data intrării, stoc negativ), furnizor, produs, beneficiar, proiect, punct de lucru, utilizator, observație de proiect, vehicul, mișcare de stoc (intrare, ieșire, modificare) și în ferestrele de intrare pe factură, legare la factură, transfer între vehicule și intrări libere
-- Popup de validare și la denumirile alternative ale furnizorului și la restaurarea parametrilor (butonul „Restaurează” nu mai e dezactivat de erori)
+- Popup de validare și la denumirile alternative ale furnizorului și la restaurarea parametrilor (butonul „Restaurează” nu mai e dezactivat de erori) și la salvarea șabloanelor de factură
 - Mesajele care apar lângă câmp în timp ce scrii (format de dată, lungime) rămân neschimbate
 ## 0.6.69 | 17.12.2026
 ### Diverse
