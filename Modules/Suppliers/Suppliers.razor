@@ -49,7 +49,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
         @if (Unresolved(summary).Count > 0)
         {
             <p class="muted">Ultimele corecții nerezolvate (citit din factură → furnizorul ales):</p>
-            @if (aliasError is not null) { <div class="validation-message" role="alert">@aliasError</div> }
+            @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
             <ul>
                 @foreach (var fix in Unresolved(summary)) { <li>@StockMovementRules.DisplayDate(DateOnly.FromDateTime(fix.Utc)) · factura @fix.InvoiceNumber · „@(fix.ReadName.Length > 0 ? fix.ReadName : "—")” (CUI @(fix.ReadCui.Length > 0 ? fix.ReadCui : "—")) → <strong>@(fix.ChosenName.Length > 0 ? fix.ChosenName : "—")</strong>@(fix.RecognizedName.Length > 0 ? $" (propus: {fix.RecognizedName})" : " (nimic propus)") <button type="button" class="refresh act-confirm" disabled="@(aliasBusy || fix.ReadName.Trim().Length == 0)" @onclick="() => RememberAliasAsync(fix)">Ține minte ca denumire alternativă</button></li> }
             </ul>
@@ -124,7 +124,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
     // A "high" confidence that is corrected too often (at least 20 invoices, over 5%): the thresholds of the recognition need another look.
     private static bool Suspect(SupplierRecognitionCount row) => row.Confidence == "high" && row.Total >= 20 && row.Corrected * 100 > row.Total * 5;
 
-    private string? aliasError;
+    private IReadOnlyList<ValidationItem>? validation;   // why the alias was refused: shown in the validation popup
     private bool aliasBusy;
 
     // Corrections whose read name is not yet a name or alias of the supplier the user chose (the others are resolved), at most 10.
@@ -135,7 +135,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
     private async Task RememberAliasAsync(SupplierRecognitionCorrection fix)
     {
         if (aliasBusy || suppliers.FirstOrDefault(item => item.Id == fix.ChosenSupplierId) is not { } chosen) return;
-        aliasBusy = true; aliasError = null;
+        aliasBusy = true;
         try
         {
             await Repository.AddAliasAsync(chosen, fix.ReadName, lifetime.Token);
@@ -143,7 +143,7 @@ else if (editing) { <SupplierEditor @key="editorKey" Original="editingSupplier" 
             await LoadAsync(false);
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { aliasError = exception.Message; }
+        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { validation = [new ValidationItem("Denumiri alternative", exception.Message)]; }
         finally { aliasBusy = false; }
     }
 

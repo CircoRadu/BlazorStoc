@@ -1554,8 +1554,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.8.0",
-                                      "hash":  "101051ad7556f21359d64edf59d55902cc17fcb60a54b827983b74f757bc2819",
+                                      "version":  "1.8.1",
+                                      "hash":  "aebe3731b6fec78cf77de2d5c1abc6ad8653c8ab1cb197c29bfb928be82ff6e8",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1666,6 +1666,11 @@
                                                           "version":  "1.8.0",
                                                           "date":  "17.12.2026",
                                                           "note":  "Formular furnizor: problemele (date si motivare) se arata toate odata in popupul de validare; SupplierInput.Problems"
+                                                      },
+                                                      {
+                                                          "version":  "1.8.1",
+                                                          "date":  "17.12.2026",
+                                                          "note":  "Denumiri alternative: refuzurile se arata in popupul de validare"
                                                       }
                                                   ]
                                   },

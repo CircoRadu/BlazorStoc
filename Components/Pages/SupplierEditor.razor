@@ -75,7 +75,6 @@
                     <div class="editor-grid">
                         <label for="supplier-alias-input">Denumire alternativă nouă<input id="supplier-alias-input" maxlength="@SupplierRules.MaxAliasLength" value="@aliasText" @oninput="args => aliasText = args.Value?.ToString() ?? string.Empty" autocomplete="off" /></label>
                     </div>
-                    @if (aliasError.Length > 0) { <div class="validation-message" role="alert">@aliasError</div> }
                     <button type="button" class="refresh act-confirm" disabled="@(saving || aliasBusy || aliasText.Trim().Length == 0)" @onclick="AddAliasAsync">+ Adaugă denumirea</button>
                 </div>
             }
@@ -124,13 +123,13 @@
 
     // Aliases are saved at once by their own operations (they do not wait for "Salvează furnizorul" and do not change the supplier's version).
     private List<string> aliases = [];
-    private string aliasText = "", aliasError = "";
+    private string aliasText = "";
     private bool aliasBusy;
 
     private async Task AddAliasAsync()
     {
         if (Original is null || aliasBusy) return;
-        aliasBusy = true; aliasError = "";
+        aliasBusy = true;
         try
         {
             var updated = await Repository.AddAliasAsync(Original with { Aliases = aliases }, aliasText, lifetime.Token);
@@ -138,17 +137,17 @@
             aliasText = "";
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { aliasError = exception.Message; }
+        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { validation = [new ValidationItem("Denumiri alternative", exception.Message)]; }
         finally { aliasBusy = false; }
     }
 
     private async Task RemoveAliasAsync(string alias)
     {
         if (Original is null || aliasBusy) return;
-        aliasBusy = true; aliasError = "";
+        aliasBusy = true;
         try { aliases = [.. (await Repository.RemoveAliasAsync(Original with { Aliases = aliases }, alias, lifetime.Token)).AliasList]; }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { aliasError = exception.Message; }
+        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { validation = [new ValidationItem("Denumiri alternative", exception.Message)]; }
         finally { aliasBusy = false; }
     }
 
