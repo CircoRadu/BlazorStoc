@@ -9,7 +9,7 @@
     <div class="catalog-heading"><h2 id="beneficiary-editor-title">@(Original is null ? "Adaugă beneficiar" : $"Editează beneficiarul {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="beneficiari-editor" About="Formularul de beneficiar" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
     @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="beneficiary-editor">
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="beneficiary-editor">
         <DataAnnotationsValidator />
         <fieldset disabled="@saving">
             <fieldset class="beneficiary-kind" disabled="@(saving || Original is not null)">

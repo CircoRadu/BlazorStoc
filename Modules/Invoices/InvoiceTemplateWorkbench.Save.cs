@@ -17,7 +17,6 @@ public partial class InvoiceTemplateWorkbench
         Refresh();
         if (problems.Count > 0) { validation = ProblemItems(); return; }
         saveAsName = templateName;
-        saveAsError = "";
         showSaveAs = true;
     }
 

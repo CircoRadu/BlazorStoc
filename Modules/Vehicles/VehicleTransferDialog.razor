@@ -5,7 +5,7 @@
    product) and the target vehicle (for a move) are chosen here; the page performs the operation. *@
 <AppDialog OnClose="() => Cancelled.InvokeAsync()" TitleId="transfer-title" HelpTopic="vehicule-transfer" HelpAbout="Mutarea sau restituirea produselor" PanelClass="movement-dialog" OnKeyDown="KeyAsync"><TitleContent>@Title</TitleContent><ChildContent>
         @if (!string.IsNullOrWhiteSpace(Summary)) { <p class="muted">@Summary</p> }
-        <EditForm Model="this" OnSubmit="SubmitAsync" FormName="vehicle-transfer">
+        <EditForm novalidate Model="this" OnSubmit="SubmitAsync" FormName="vehicle-transfer">
             <fieldset disabled="@Busy">
                 <div class="editor-grid">
                     @if (ShowQuantity)
@@ -66,7 +66,7 @@
         if (Busy) return;
         localError = null;
         var items = new List<ValidationItem>();
-        if (ShowQuantity && (quantity is null || quantity < 1 || quantity > MaxQuantity)) items.Add(new ValidationItem("Transfer", $"Introdu o cantitate între 1 și {MaxQuantity}."));
+        if (ShowQuantity && (quantity is null || quantity < 1 || quantity > MaxQuantity)) items.Add(new ValidationItem("Transfer", (MaxQuantity == 1 ? "Introdu cantitatea 1." : $"Introdu o cantitate între 1 și {MaxQuantity}.")));
         if (ShowTarget && targetId is null) items.Add(new ValidationItem("Transfer", "Alege mașina destinație."));
         if (items.Count > 0) { validation = items; return; }
         await Confirmed.InvokeAsync(new VehicleTransferChoice(quantity ?? 0, targetId));

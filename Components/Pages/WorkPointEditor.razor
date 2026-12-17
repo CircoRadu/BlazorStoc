@@ -10,7 +10,7 @@
     <div class="catalog-heading"><h2 id="work-point-editor-title">@(Original is null ? "Adaugă punct de lucru" : IsPrimary ? "Editează punctul de lucru principal" : $"Editează punctul de lucru «{Original!.Name}»")</h2><span class="heading-actions"><HelpButton Topic="puncte-de-lucru-editor" About="Formularul punctului de lucru" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
     @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="work-point-editor">
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="work-point-editor">
         <DataAnnotationsValidator />
         <fieldset disabled="@saving">
             <div class="editor-grid">

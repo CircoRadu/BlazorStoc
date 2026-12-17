@@ -191,5 +191,5 @@ public partial class InvoiceTemplateWorkbench
     // ---- "Salvează ca șablon nou": the name of the new template must differ from the one being edited ----
     private bool showSaveAs;
 
-    private string saveAsName = "", saveAsError = "";
+    private string saveAsName = "";
 }

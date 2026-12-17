@@ -520,8 +520,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.16.1",
-                                     "hash":  "fba1a508d3460c8364c87a4dd22ebac6d0cd84b6a747053f20149b4ada1fe082",
+                                     "version":  "1.16.2",
+                                     "hash":  "46f9d2ba009daa931774e14b364e6650e96b3db55ce870954696a33e103219d0",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -707,6 +707,11 @@
                                                          "version":  "1.16.1",
                                                          "date":  "17.12.2026",
                                                          "note":  "Editor sablon: problemele si numele sablonului nou se arata in popupul de validare"
+                                                     },
+                                                     {
+                                                         "version":  "1.16.2",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Curatenie in editorul de sabloane (camp nefolosit dupa popupul de validare)"
                                                      }
                                                  ]
                                  },
@@ -1401,8 +1406,8 @@
                                                ]
                                },
                     "ProjectObservations":  {
-                                                "version":  "1.1.0",
-                                                "hash":  "d7c2dc4a3367e5425af3f9e9ff54e5bcc4cf5a9f53228f87f41dd90e99433095",
+                                                "version":  "1.1.1",
+                                                "hash":  "b83c423261fa6be05719884d7f9591b78342e52f2c6f2dcba141df0d008028de",
                                                 "history":  [
                                                                 {
                                                                     "version":  "1.0.0",
@@ -1428,6 +1433,11 @@
                                                                     "version":  "1.1.0",
                                                                     "date":  "17.12.2026",
                                                                     "note":  "Formular: problemele se arata toate odata in popupul de validare"
+                                                                },
+                                                                {
+                                                                    "version":  "1.1.1",
+                                                                    "date":  "17.12.2026",
+                                                                    "note":  "Formularul nu mai foloseste validarea nativa a browserului (novalidate)"
                                                                 }
                                                             ]
                                             },
@@ -1680,8 +1690,8 @@
                                                   ]
                                   },
                     "Vehicles":  {
-                                     "version":  "1.2.1",
-                                     "hash":  "5e9b98d86ecdfa5e171e83eaa7e28b7d34dc01e3d8492865be6037cfd88e8fba",
+                                     "version":  "1.2.3",
+                                     "hash":  "ac43498aa95e49c8897a1448ec68808a54bc9deaaeaad786eaff9831e10f4898",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -1737,6 +1747,16 @@
                                                          "version":  "1.2.1",
                                                          "date":  "17.12.2026",
                                                          "note":  "Fereastra de transfer: lipsurile se arata in popupul de validare"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.2",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Formularele nu mai folosesc validarea nativa a browserului (novalidate): erorile ajung in popupul de validare"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.3",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Mesaj de cantitate mai clar la transfer cand exista o singura bucata"
                                                      }
                                                  ]
                                  },

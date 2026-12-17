@@ -98,7 +98,7 @@ else
                     <NegativeStockPanel Resolution="negResolution" Stock="stock" Disabled="saving" Changed="() => formError = null" />
                     <div class="editor-actions"><button type="button" class="primary" disabled="@(saving || !negResolution.IsResolved)" @onclick="RegularizeAsync">Regularizează stocul acum</button></div>
                 }
-                <EditForm Model="form" OnSubmit="AddAsync" FormName="stock-movement-add">
+                <EditForm novalidate Model="form" OnSubmit="AddAsync" FormName="stock-movement-add">
                     <fieldset disabled="@saving">
                         <div class="movement-form-top">
                             <label class="movement-date" for="movement-date">Data mișcării *
@@ -365,7 +365,7 @@ else
 {
     <UnsavedChangesTracker @key="editing.Id" @ref="editTracker" Subject="@(BlazorStoc.Services.PopupSubject.Of("mișcare de stoc", product.Name))" Snapshot="EditSnapshot" Discard="DiscardEditAsync" />
     <AppDialog TitleId="movement-edit-title" HelpTopic="produse-miscare-editare" HelpAbout="Editarea unei mișcări" PanelClass="movement-dialog" OnKeyDown="EditKeyAsync" OnClose="RequestCloseEditAsync"><TitleContent>Editează @StockMovementRules.KindLabel(editing.Kind).ToLowerInvariant()a din @StockMovementRules.DisplayDate(editing.Date)</TitleContent><ChildContent>
-            <EditForm Model="editForm" OnSubmit="SaveEditAsync" FormName="stock-movement-edit">
+            <EditForm novalidate Model="editForm" OnSubmit="SaveEditAsync" FormName="stock-movement-edit">
                 <fieldset disabled="@editSaving">
                     <div class="editor-grid">
                         <label for="edit-date">Data mișcării *<PickOnlyDate Id="edit-date" @bind-Value="editForm.Date" Min="@StockMovementRules.StorageDate(StockMovementRules.EarliestDate)" Max="@StockMovementRules.StorageDate(StockMovementRules.Today)" /></label>
