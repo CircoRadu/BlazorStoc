@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using BlazorStoc.Components.Shared;
 using BlazorStoc.Services;
 using Bunit;
@@ -39,6 +40,15 @@ public static class ParameterArchiveUiChecks
         check(panel.FindAll("button.row-icon.delete").All(button => !(button.GetAttribute("aria-label") ?? "").StartsWith("Șterge parametrul", StringComparison.Ordinal))
               && panel.FindAll("button.row-icon.archive").Count == 4,
             "Parameters panel: parameters and tags have an archive icon instead of a delete icon");
+
+        // BUG-0063: the round close icon of the window closes the panel like the "Închide" button (it used to do nothing visible).
+        {
+            var closedCount = 0;
+            var closable = context.Render<SubcategoryParametersPanel>(builder => builder.Add(item => item.Group, group).Add(item => item.Closed, EventCallback.Factory.Create(new object(), () => closedCount++)));
+            closable.WaitForAssertion(() => Expect(closable.FindAll("button.popup-close-icon").Count == 1), TimeSpan.FromSeconds(10));
+            closable.Find("button.popup-close-icon").Click();
+            check(closedCount == 1, "Parameters panel: the round close icon closes the panel");
+        }
 
         // A used parameter: the dialog lists the products renamed, offers no deletion, and asks for the reason.
         panel.Find("button[aria-label='Arhivează parametrul Lentila']").Click();

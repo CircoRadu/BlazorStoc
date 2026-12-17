@@ -104,8 +104,13 @@ public partial class ProductMovements
     private async Task AddAsync()
     {
         if (saving || product is null) return;
-        formError = form.Kind == StockMovementKind.Exit ? addPicker?.ValidationError() : originPicker?.ValidationError();
-        if (formError is not null) return;
+        // Everything the form lacks is collected first (the fields and the origin or destination), then shown at once in the validation popup.
+        var group = form.Kind == StockMovementKind.Exit ? "Ieșire" : "Intrare";
+        var items = StockMovementRules.Problems(form, form.Kind, false).Select(problem => new ValidationItem(group, problem)).ToList();
+        if ((form.Kind == StockMovementKind.Exit ? addPicker?.ValidationError() : originPicker?.ValidationError()) is { } pickerProblem && items.All(item => item.Text != pickerProblem))
+            items.Add(new ValidationItem(group, pickerProblem));
+        formError = null;
+        if (items.Count > 0) { validation = items; return; }
         saving = true; notice = null;
         try
         {

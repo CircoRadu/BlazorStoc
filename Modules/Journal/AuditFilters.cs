@@ -27,7 +27,7 @@ public static class AuditFilterOptions
         (AuditEntities.UserTask, "Taskuri utilizatori"), (AuditEntities.Proposal, "Propuneri"), (AuditEntities.Announcement, "Anunțuri"),
         (AuditEntities.Journal, "Jurnalul (exporturi)"), (AuditEntities.MapEngine, "Furnizor hartă"), (AuditEntities.MapPinType, "Tipuri de pinuri hartă"),
         (AuditEntities.InvoiceTemplate, "Șabloane facturi"), (AuditEntities.Supplier, "Furnizori"), (AuditEntities.SupplierInvoice, "Facturi furnizori"),
-        (AuditEntities.SystemType, "Tipuri de sisteme"), (AuditEntities.BeneficiaryProjectType, "Proiecte obligatorii"), (AuditEntities.ConsumptionNote, "Bonuri de consum"), (AuditEntities.RiskAnalyzer, "Analizori de risc"), (AuditEntities.OfferTemplate, "Șabloane oferte"),
+        (AuditEntities.SystemType, "Tipuri de sisteme"), (AuditEntities.Currency, "Monede"), (AuditEntities.BeneficiaryProjectType, "Proiecte obligatorii"), (AuditEntities.ConsumptionNote, "Bonuri de consum"), (AuditEntities.RiskAnalyzer, "Analizori de risc"), (AuditEntities.OfferTemplate, "Șabloane oferte"),
         (AuditEntities.UserType, "Tipuri de utilizatori"), (AuditEntities.Module, "Module"), (AuditEntities.Application, "Aplicație"),
         (AuditEntities.Database, "Baza de date (conexiune, port, conturi)"), (AuditEntities.ActivityImport, "Preluare ActivityApp"), (AuditEntities.Elcomtur, "Preluare Elcomtur")
     ];
@@ -176,11 +176,14 @@ public static class AuditFilterOptions
         (AuditActions.ActivateSystemType, AuditActions.ActivateSystemType), (AuditActions.DeactivateSystemType, AuditActions.DeactivateSystemType),
         (AuditActions.MoveSystemType, AuditActions.MoveSystemType), (AuditActions.AddSystemTypeAlias, AuditActions.AddSystemTypeAlias),
         (AuditActions.RemoveSystemTypeAlias, AuditActions.RemoveSystemTypeAlias),
+        (AuditActions.AddCurrency, AuditActions.AddCurrency), (AuditActions.EditCurrency, AuditActions.EditCurrency), (AuditActions.ActivateCurrency, AuditActions.ActivateCurrency),
+        (AuditActions.DeactivateCurrency, AuditActions.DeactivateCurrency), (AuditActions.SetDefaultCurrency, AuditActions.SetDefaultCurrency), (AuditActions.MoveCurrency, AuditActions.MoveCurrency),
+        (AuditActions.DeleteCurrency, AuditActions.DeleteCurrency), (AuditActions.SetInvoiceCurrencies, AuditActions.SetInvoiceCurrencies),
         (AuditActions.DeleteAnafVersion, AuditActions.DeleteAnafVersion), (AuditActions.ActivateAnafVersion, AuditActions.ActivateAnafVersion),
         (AuditActions.EditAnafAuthSettings, AuditActions.EditAnafAuthSettings), (AuditActions.ConnectAnafAuth, AuditActions.ConnectAnafAuth),
         (AuditActions.EFacturaRetentionSet, AuditActions.EFacturaRetentionSet), (AuditActions.EFacturaRetentionDelete, AuditActions.EFacturaRetentionDelete),
         (AuditActions.ElcomturRetentionSet, AuditActions.ElcomturRetentionSet), (AuditActions.ElcomturRetentionDelete, AuditActions.ElcomturRetentionDelete),
-        (AuditActions.RefreshAnafAuth, AuditActions.RefreshAnafAuth), (AuditActions.DisconnectAnafAuth, AuditActions.DisconnectAnafAuth)
+        (AuditActions.RefreshAnafAuth, AuditActions.RefreshAnafAuth), (AuditActions.DisconnectAnafAuth, AuditActions.DisconnectAnafAuth), (AuditActions.RefreshAnafAuthRefused, AuditActions.RefreshAnafAuthRefused)
     ];
 }
 

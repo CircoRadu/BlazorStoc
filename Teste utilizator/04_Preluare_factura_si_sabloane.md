@@ -4,6 +4,29 @@ Fluxul: Stoc -> Preluare factura -> incarci PDF/scanare -> pas 1 (tabelul si col
 
 ## Modificari de testat
 
+## Modificari de testat - avertizare la parasirea preluarii (16.12.2026, Invoices 1.12.0)
+
+**Ce s-a adaugat:** o fereastra de avertizare cand parasesti fluxul de preluare a unei facturi (PDF/OCR sau RO-eFactura XML) dupa ce a inceput.
+
+**Ce face acum:**
+1. Deschide o factura la pasul 1 (alege un PDF sau preia una din lista RO-eFactura). Din acest moment, orice parasire a fluxului (un link sau o intrare din meniu, butonul Inapoi al browserului) deschide fereastra "Parasesti preluarea facturii?".
+2. Fereastra spune factura (numar, furnizor, sursa), pasul ("Pasul 2 din 4 - Potrivirea produselor"), cu bara de progres, si ce se pierde la acel pas (corectii, produse alese sau pregatite, tip preluare).
+3. "Raman in preluare" (verde, primul, cu focus; Escape = raman) te lasa unde erai. "Parasesc preluarea fara salvare" renunta la factura citita si continua spre destinatia aleasa; nimic nu se salveaza in stoc.
+4. "Pasul precedent", "Pasul urmator" si "Finalizeaza" NU sunt parasire si nu deschid fereastra. Dupa finalizare, nu se mai cere acord.
+5. La inchiderea sau reincarcarea tabului, browserul arata doar fereastra lui proprie ("Parasesti site-ul?").
+6. Cu produse noi pregatite ("+ Pregateste un produs nou"), fereastra le listeaza si apare un al treilea buton, "Parasesc fluxul, dar creez produsele pregatite": le creeaza in catalog fara cantitate (nicio intrare in stoc) si apoi parasesti fluxul. Daca o creare esueaza (de ex. cod existent), fereastra ramane deschisa si arata motivul; produsele deja create raman in catalog. Fara produse pregatite, butonul nu apare (raman doar "Raman in preluare" si "Parasesc fluxul cu pierderea modificarilor").
+
+## Modificari de testat - cod produs inexistent la pasul 2 (16.12.2026, Invoices 1.11.0)
+
+**Ce s-a adaugat:** coloana "Cod" mai lata, mesaj rosu sub campurile unui rand al carui cod nu exista in gestiune, glifa de bifare si numarul randului aliniate pe campul vecin.
+
+**Ce face acum:**
+1. Preia o factura (PDF sau XML) cu cel putin un cod care nu este in catalog. La pasul 2, campul "Cod" afiseaza intregul cod (pana la ~28 de caractere; codul complet apare si la trecerea mouse-ului).
+2. Sub campurile randului apare, in rosu, "Produsul cu codul ... nu exista in gestiune. Alege un produs apropiat sau pregateste unul nou."; campul de cod are contur rosu. Mesajul incepe de sub campul de cod si se intinde spre dreapta.
+3. Apasa "+ Pregateste un produs nou" si salveaza: mesajul dispare de pe rand. Daca alegi un produs apropiat, mesajul ramane si spune "produs ales: ...".
+4. Un rand fara cod in factura arata nota gri "Randul nu are cod; produsul se alege dupa denumire." Un rand debifat nu are mesaj.
+5. Glifa de bifare si numarul randului stau pe mijlocul campului de editare, nu pe mijlocul randului inalt.
+
 ### 15.12.2026 - Sabloane XML editabile, taburi OCR/XML, cautare dupa furnizor
 
 **Ce s-a adaugat:** editarea sabloanelor XML existente (popup), textul precompletat "preluata din RO-eFactura", lista de sabloane salvate in doua taburi cu cautare dupa furnizor, tabul "Generare sablon factura OCR - PDF".
@@ -198,3 +221,61 @@ Pasi:
 2. La fel `387041` pentru `BVRSFV26 387041` si `958108` pentru `ATU958108`.
 3. `90`, `0900` sau `26` NU se potrivesc cu `EMPTM26 900` (se creeaza factura noua).
 4. Formulari sablon XML: in sablonul unei facturi RO-eFactura, "antet" = deasupra tabelului de produse, "linie" = randurile tabelului (vezi sectiunea campuri proprii de mai sus).
+
+## Modificari de testat - cod cu valoare de parametru si etichete din descriere (16.12.2026)
+
+**Ce s-a adaugat:** la pregatirea unui produs nou (Preluare factura OCR si RO-eFactura XML, preluare manuala, oferte, Adauga produs) aplicatia recunoaste singura valoarea de parametru scrisa la finalul codului si etichetele din descriere, si le arata intr-un panou cu revenire.
+
+**Ce face acum:**
+1. Pregateste un produs nou cu codul "DS-2CD1021-I 2,8mm" (sau "DS-2CD1021-I-2.8mm") si alege o subcategorie cu parametri care are valoarea 2,8 (ex. Camere IP, familia Lentila, parametrul Fixa): campul devine Model "DS-2CD1021-I", valoarea 2.8 mm este preselectata, iar sub cod apare panoul galben "Modificari automate ale codului" cu inainte -> dupa.
+2. "Revino la codul inițial": modelul redevine codul intreg, valoarea preselectata se sterge, iar panoul arata ca s-a pastrat codul initial; "Aplică din nou" repune separarea.
+3. Daca o valoare din cod nu exista in lista parametrului (ex. 6 mm), nu se separa nimic.
+4. Schimba subcategoria: intre doua subcategorii cu parametri recunoasterea se reia pentru noua subcategorie; intr-o subcategorie fara parametri campul revine exact la codul din factura, fara valori ramase.
+5. Daca descrierea contine numele unei etichete a subcategoriei (ex. ColorVu), eticheta este bifata si apare nota "Etichete bifate dupa descriere"; produsul pregatit isi pastreaza etichetele pana la creare.
+
+## Modificari de testat - Preluare manuala: intrari libere (17.12.2026)
+
+**Ce s-a adaugat:** pe pagina Preluare manuala factura noua, tabelul de produse porneste gol si are deasupra doua butoane: "Intrare noua" si "Preia intrari libere"; wizard cu 2 pasi pentru intrarile libere, cu popup separat pe produs; rand cu intrari libere in tabel (creion si cos).
+**Ce face acum:** "Intrare noua" adauga randul editabil de dinainte. "Preia intrari libere" deschide wizardul: alegi un produs (filtrare la tastare), "Arata intrari libere" deschide popupul cu intrarile lui libere (bifezi una sau mai multe), "Adauga la lista"; repeti pentru alte produse; "Continua" arata verificarea, "Preia in factura" adauga in tabel cate un rand pentru fiecare cod de produs. Intrarile se leaga de factura la "Preia factura" (stocul nu se modifica).
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Deschide Preluare manuala | Tabelul este gol, cu mesaj; "Preia factura" este dezactivat; deasupra: Intrare noua, Preia intrari libere | |
+| 2 | Intrare noua | Apare randul editabil de dinainte | |
+| 3 | Preia intrari libere, apasa Arata intrari libere fara produs | "Alege un produs din lista." | |
+| 4 | Scrie un cod de produs, alege-l, Arata intrari libere | Popup cu intrarile libere ale produsului (si cele vechi, fara motiv); cele ale furnizorului facturii primele | |
+| 5 | Adauga la lista fara nicio bifa | "Bifeaza cel putin o intrare." | |
+| 6 | Bifeaza doua intrari (sau Selecteaza tot), Adauga la lista | Produsul apare in lista wizardului cu numarul de intrari si cantitatea | |
+| 7 | Scrie alt cod, alege intrari, Adauga la lista | Al doilea produs in lista; jos totalul (produse, intrari, buc.) | |
+| 8 | Continua | Pasul 2: pentru fiecare produs intrarile (data, buc., furnizor); mesaj "se vor genera N randuri"; avertisment daca o intrare e de alt furnizor | |
+| 9 | Preia in factura | Cate un rand pentru fiecare cod de produs, cu insigna "Intrari libere (N)" si cantitatea insumata | |
+| 10 | Creionul unui rand | Popup cu intrarile produsului, cele alese bifate; "Salveaza alegerea" actualizeaza cantitatea | |
+| 11 | Preia intrari libere cu acelasi produs | Intrarile deja pe factura nu mai apar; ce alegi se adauga la randul existent | |
+| 12 | Cosul unui rand cu intrari libere | Fereastra de confirmare; Continua scoate randul, intrarile raman libere | |
+| 13 | Preia factura, alege Total sau Partial | Mesajul spune ca N randuri cu intrari libere se leaga de factura; la final mesaj cu numarul de intrari; pagina se goleste | |
+| 14 | Intrari fara factura / pagina produsului | Intrarile preluate nu mai sunt libere, au factura; stocul este neschimbat | |
+| 15 | Jurnal | Cate un rand "Atasare intrare la factura" pentru fiecare intrare | |
+| 16 | Cu randuri in tabel, incearca sa parasesti pagina | Avertizare ca datele nu sunt salvate | |
+
+## Modificari de testat - popup de validare la preluarea manuala (17.12.2026)
+
+**Ce s-a adaugat:** fereastra „Completeaza formularul" pentru elementele necompletate ale facturii.
+**Ce face acum:** la „Preia factura" cu date lipsa, in loc de banner, apare un popup care listeaza toate elementele necompletate deodata: antetul (furnizor, numar, data) si, pe fiecare rand, ce lipseste (produs, cantitate, pret). „Am inteles" inchide fereastra.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Preluare manuala factura noua -> Intrare noua, lasa totul gol -> Preia factura | Popup cu furnizor, numar, data si, pentru rand, produs, cantitate, pret; rezumat cu numarul de elemente | |
+| 2 | Completeaza tot, mai putin data | Popup cu 1 element | |
+| 3 | Fara niciun rand in tabel | Popup cu „Adauga cel putin un produs." | |
+
+## Modificari de testat - popup de validare la preluarea din PDF/XML (17.12.2026)
+
+**Ce s-a adaugat:** acelasi popup „Completeaza formularul" in fluxul de preluare din PDF/XML.
+**Ce face acum:** daca „Pasul urmator" sau „Finalizeaza preluarea" nu pot continua, un popup listeaza deodata tot ce lipseste (fisier, produs ales, numar, furnizor, data, cantitati invalide, data intrarii, stoc negativ), in loc de avertismente sub buton.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Preluare din PDF, pasul 1 fara fisier -> Pasul urmator | Popup cu „Alege fisierul facturii." | |
+| 2 | Pasul 2 fara produs, numar, furnizor, data -> Pasul urmator | Popup cu toate elementele lipsa deodata | |
+| 3 | Pasul 3 fara tip de preluare | Popup „Alege daca factura se preia total sau partial." | |
+| 4 | Finalizeaza preluarea cu cantitate invalida si fara data intrarii | Popup cu randul si cantitatea, plus data intrarii | |

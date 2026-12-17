@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: butonul Ataseaza la factura deasupra tabelului</title>
+<style>
+:root{--green:#13796a;--green-d:#0f665a;--line:#e4eae8;--muted:#60766c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+h1{font-size:15px;margin:0 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:1300px;margin-bottom:32px}
+h2{margin:0 0 4px;font-size:18px}.count{display:inline-block;background:#eef3ef;color:#748a7e;font-size:11px;font-weight:700;padding:5px 11px;border-radius:5px;margin-left:6px}
+small{color:var(--muted)}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:16px 0 14px}
+.filters div{border:1px solid #c9d6d2;border-radius:8px;height:40px;padding:0 12px;display:flex;align-items:center;color:var(--muted)}
+.primary{height:40px;padding:0 16px;border:1px solid var(--green);border-radius:8px;background:var(--green);color:#fff;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.primary:hover{background:var(--green-d);border-color:var(--green-d)}
+.primary[disabled]{opacity:.45;cursor:not-allowed}
+.actions{margin:0 0 18px}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;letter-spacing:.06em;text-align:left;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:14px 12px;border-bottom:1px solid var(--line);font-size:12px}
+td a{color:var(--green);font-weight:700;text-decoration:underline}
+th.n,td.n{text-align:right}
+.sel{width:20px;height:20px;border-radius:50%;border:1.5px solid #b8c4be;display:inline-block;vertical-align:middle;cursor:pointer}
+.sel.on{background:var(--green);border-color:var(--green);position:relative}
+.sel.on::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:11px}
+.tag{display:inline-block;background:#fff4d6;color:#7a5a00;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;margin-bottom:8px}
+</style></head><body>
+
+<h1>Dupa (propus): butonul sta deasupra tabelului, in locul marcat cu X</h1>
+<div class="card">
+  <h2>Intrări fără factură <span class="count">149</span></h2>
+  <small>Alege intrările și leagă-le de factura primită; stocul nu se modifică</small>
+  <div class="filters"><div>Toate cu motiv</div><div>Toți furnizorii</div><div>Oricât</div></div>
+  <div class="actions"><button class="primary" id="btn-after">Atașează la factură (1)</button></div>
+  <table>
+    <thead><tr><th></th><th>DATA</th><th>PRODUS</th><th class="n">BUC.</th><th>MOTIV</th><th>FURNIZOR</th><th>REFERINȚĂ</th><th>DESCRIERE</th><th>OPERATOR</th></tr></thead>
+    <tbody id="rows-after"></tbody>
+  </table>
+  <div class="pager"><span>Rânduri pe pagină &nbsp; 10 &nbsp; 1–10 din 149 rezultate</span><span>Pagina 1 din 15</span></div>
+</div>
+
+<h1>Inainte (actual): butonul era sub tabel si sub paginare</h1>
+<div class="card">
+  <h2>Intrări fără factură <span class="count">149</span></h2>
+  <small>Alege intrările și leagă-le de factura primită; stocul nu se modifică</small>
+  <div class="filters"><div>Toate cu motiv</div><div>Toți furnizorii</div><div>Oricât</div></div>
+  <table>
+    <thead><tr><th></th><th>DATA</th><th>PRODUS</th><th class="n">BUC.</th><th>MOTIV</th><th>FURNIZOR</th><th>REFERINȚĂ</th><th>DESCRIERE</th><th>OPERATOR</th></tr></thead>
+    <tbody id="rows-before"></tbody>
+  </table>
+  <div class="pager"><span>Rânduri pe pagină &nbsp; 10 &nbsp; 1–10 din 149 rezultate</span><span>Pagina 1 din 15</span></div>
+  <div class="actions" style="margin-top:18px"><button class="primary" id="btn-before">Atașează la factură (1)</button></div>
+</div>
+
+<script>
+const data=[["16.11.2026","DS-UPS1000-R",1,"TELESYSTEM SRL","Corectie in plus stoc - 1 buc","elena"],["17.11.2026","REM25",3,"","Corectie stoc - 3 pe raft","elena"],["17.11.2026","B10-X1-C",1,"","Inventar depozit","mihaela"],["17.11.2026","REM25M",1,"","Corectie stoc","elena"],["17.11.2026","RPT1",2,"","Corectie stoc","elena"],["17.11.2026","DHI-NVR5216-4KS2",1,"","Inventar depozit","mihaela"]];
+const selected=new Set([0]);
+function render(){
+  for(const id of ["after","before"]){
+    document.getElementById("rows-"+id).innerHTML=data.map((r,i)=>`<tr><td><span class="sel ${selected.has(i)?"on":""}" data-i="${i}"></span></td><td>${r[0]}</td><td><a>${r[1]}</a></td><td class="n">${r[2]}</td><td>Inventar / corecție în plus</td><td>${r[3]?"<a>"+r[3]+"</a>":"—"}</td><td>—</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join("");
+    const b=document.getElementById("btn-"+id);b.textContent="Atașează la factură ("+selected.size+")";b.disabled=selected.size===0;
+  }
+}
+document.addEventListener("click",e=>{const s=e.target.closest(".sel");if(!s)return;const i=+s.dataset.i;selected.has(i)?selected.delete(i):selected.add(i);render()});
+render();
+</script>
+</body></html>

@@ -70,3 +70,20 @@ Decizie: tipurile nu se sterg niciodata (se dezactiveaza), ca sa nu se piarda le
 |----|-----|-------------------|----------|
 | 1 | Nomenclator -> Analizor de risc -> adauga un analizor | Apare in lista; jurnalul il noteaza | |
 | 2 | Editeaza / sterge analizorul | Jurnalul noteaza operatia | |
+
+## Modificari de testat - tabul Monede (17.12.2026)
+
+**Ce s-a adaugat:** tab nou „Monede" in Nomenclator (denumire, cod ISO completat automat pentru monedele cunoscute, ordine, implicita, activa, numar de facturi care o folosesc); coloana „Moneda" in Facturi inregistrate; selectul „Moneda" din preluarea manuala a facturii ia valorile din nomenclator.
+**Ce face acum:** la prima pornire se adauga Lei (RON, implicita), EURO (EUR) si USD; facturile manuale vechi primesc moneda numai cand toate intrarile ei numesc aceeasi moneda (restul raman cu „-"). O moneda folosita de facturi nu se poate sterge (doar dezactiva); modificarea ei arata intai un avertisment, apoi cere motivare. Jurnalul noteaza fiecare operatie (adaugare, modificare, activare, dezactivare, implicita, ordine, stergere).
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Nomenclator -> Monede | Se vad Lei, EURO, USD cu codurile RON, EUR, USD; Lei este implicita | |
+| 2 | Scrie „Lire sterline" in campul de denumire | Codul ISO se completeaza GBP; il poti corecta | |
+| 3 | Adauga moneda cu un cod de 2 litere | Refuzata: codul are exact 3 litere | |
+| 4 | Pe o moneda folosita de facturi: coș de sters | Dezactivat, cu motivul in titlu (nr. de facturi) | |
+| 5 | Pe o moneda folosita: creion | Avertisment cu nr. de facturi, apoi editorul cu Motivare obligatorie | |
+| 6 | Pe o moneda nefolosita: creion, apoi coș | Editor fara motivare; stergerea cere confirmare | |
+| 7 | Dezactiveaza EURO | Dispare din selectul „Moneda" de la preluarea manuala; facturile vechi o pastreaza | |
+| 8 | Preluare manuala factura | Selectul „Moneda" are monedele active, cea implicita preselectata; factura salvata o arata in Facturi inregistrate | |
+| 9 | Jurnal | Fiecare operatie are actiunea ei (ex. „Modificare monedă" cu motivul) | |

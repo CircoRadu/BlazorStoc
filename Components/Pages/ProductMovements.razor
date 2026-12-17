@@ -43,6 +43,7 @@ else
         <div><p class="eyebrow">INTRĂRI / IEȘIRI</p><h1>@product.Name</h1><p class="muted">Mișcările de stoc ale produsului. Stocul se modifică numai prin intrări și ieșiri.</p></div>
     </div>
     @if (error is not null) { <div class="error-banner" role="alert">@error <button class="primary" @onclick="LoadPageAsync">Reîncearcă</button></div> }
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
     @if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
     @if (restoreMessage is not null) { <div class="info-banner" role="status">@restoreMessage</div> }
     <LiveChangeNotice Visible="live?.HasPendingChange == true" Reload="ReloadLiveAsync" />

@@ -11,7 +11,14 @@
 <NavigationLock OnBeforeInternalNavigation="BeforeNavigationAsync" ConfirmExternalNavigation="@confirmExternal" />
 @if (Guard.Pending is not null)
 {
-    <UnsavedChangesDialog Adding="@(Guard.Pending?.Adding == true)" Subject="@(Guard.Pending?.Subject ?? "")" BackToEditing="BackToEditingAsync" Leave="LeaveAsync" />
+    @if (Guard.Pending is { Notice: { } flowNotice })
+    {
+        <LeaveFlowDialog Notice="flowNotice" Error="Guard.LeaveError" Stay="BackToEditingAsync" Leave="LeaveAsync" LeaveAndSave="LeaveAndSaveAsync" />
+    }
+    else
+    {
+        <UnsavedChangesDialog Adding="@(Guard.Pending?.Adding == true)" Subject="@(Guard.Pending?.Subject ?? "")" BackToEditing="BackToEditingAsync" Leave="LeaveAsync" />
+    }
 }
 
 @code {
@@ -121,6 +128,7 @@
     }
 
     private Task LeaveAsync() => Guard.ConfirmAsync();
+    private Task LeaveAndSaveAsync() => Guard.ConfirmAsync(saveFirst: true);
 
     public async ValueTask DisposeAsync()
     {

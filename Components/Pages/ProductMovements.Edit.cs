@@ -29,10 +29,14 @@ public partial class ProductMovements
     private Task SaveEditAsync()
     {
         if (editSaving || editing is null) return Task.CompletedTask;
-        editError = editing.Kind == StockMovementKind.Exit && !editing.IsVehicleTransfer ? editPicker?.ValidationError() : null;
-        if (editError is not null) return Task.CompletedTask;
+        editError = null;
         if (editReasonAuto && EditAutoSummary.Length == 0) { editError = ChangeReasonSummary.NoChangesMessage; return Task.CompletedTask; }
         editForm.Reason = ChangeReasonSummary.Chosen(editReasonAuto, EditAutoSummary, editCustomReason);
+        // Everything the edit lacks is collected first (the fields, the destination and the reason), then shown at once in the validation popup.
+        var items = StockMovementRules.Problems(editForm, editing.Kind, true, allowVehicleTransfer: editing.IsVehicleTransfer).Select(problem => new ValidationItem("Modificare mișcare", problem)).ToList();
+        if (editing.Kind == StockMovementKind.Exit && !editing.IsVehicleTransfer && editPicker?.ValidationError() is { } pickerProblem && items.All(item => item.Text != pickerProblem))
+            items.Add(new ValidationItem("Modificare mișcare", pickerProblem));
+        if (items.Count > 0) { validation = items; return Task.CompletedTask; }
         try
         {
             var value = StockMovementRules.Validated(editForm, editing.Kind, true, allowVehicleTransfer: editing.IsVehicleTransfer);

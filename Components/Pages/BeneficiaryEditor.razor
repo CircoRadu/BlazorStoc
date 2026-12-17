@@ -8,9 +8,9 @@
 <section class="product-editor" aria-labelledby="beneficiary-editor-title">
     <div class="catalog-heading"><h2 id="beneficiary-editor-title">@(Original is null ? "Adaugă beneficiar" : $"Editează beneficiarul {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="beneficiari-editor" About="Formularul de beneficiar" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="beneficiary-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="beneficiary-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <fieldset class="beneficiary-kind" disabled="@(saving || Original is not null)">
                 <legend>Tip beneficiar</legend>
@@ -89,6 +89,7 @@
         new Beneficiary(Original.Id, input.Name, input.Cui, Original.Version, input.Kind, input.Address, input.Phone, input.RegistryNumber, input.PostalCode, input.CaenCode, FromAnaf)));
     private bool saving, fetching, anafMessageIsError;
     private IReadOnlyList<AuditChange>? pendingChanges;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, reasonError, anafMessage, anafWarning;
     // The company data as ANAF returned it (or as stored, for a record saved earlier from ANAF): the data counts as
     // "preluate din ANAF" only while every value ANAF supplied is still unchanged in the form.
@@ -206,12 +207,23 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form and the reason of a change are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Beneficiar", message)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Beneficiar", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        if (reasonError is not null) { validation = [new ValidationItem("Beneficiar", reasonError)]; return; }
         input.AnafVerified = FromAnaf;
         if (Original is not null)
         {

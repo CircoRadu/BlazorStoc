@@ -64,6 +64,13 @@ public static class ComponentChecks
         check(Options(created, "product-subcategory").Contains("Generice") && Selected(created, "product-subcategory") == "Generice",
             "Product form of the invoice pickup offers the subcategory of a category created after the page read its list");
 
+        // A form sent without its required data shows everything it lacks at once in the validation popup (not a summary on the page).
+        created.Find("form").Submit();
+        check(created.FindAll("#validation-title").Count == 1 && created.FindAll(".validation-list li").Count >= 1 && created.FindAll(".validation-summary-errors").Count == 0,
+            "Product form: a form sent incomplete opens the validation popup with what is missing");
+        created.Find("#validation-ok").Click();
+        check(created.FindAll("#validation-title").Count == 0, "Product form: \"Am înțeles\" closes the validation popup");
+
         // A product already prepared, edited again: its category and subcategory stay chosen.
         var edited = context.Render<ProductEditor>(parameters => parameters
             .Add(p => p.Staging, true).Add(p => p.Groups, stale)

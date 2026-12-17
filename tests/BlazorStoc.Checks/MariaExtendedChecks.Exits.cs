@@ -58,6 +58,11 @@ public static partial class MariaExtendedChecks
             var pointZero = await movements.CreateAsync(pZero.Id, pointZeroInput);
             Check((await movements.GetFreeEntriesAsync(new FreeEntryQuery(FreeEntryType.Donation))).All(item => item.MovementId != pointZero.Movement.Id) && (await movements.GetFreeEntriesAsync(new FreeEntryQuery(Unspecified: true))).All(item => item.MovementId != pointZero.Movement.Id),
                 "The entries of the point zero import from ESPStoc are not listed among the entries without an invoice");
+            var ofProduct = await movements.GetFreeEntriesAsync(new FreeEntryQuery(ProductId: p1.Id));
+            var ofOther = await movements.GetFreeEntriesAsync(new FreeEntryQuery(ProductId: pZero.Id));
+            Check(ofProduct.Any(item => item.MovementId == awaited.Movement.Id) && ofProduct.All(item => item.ProductId == p1.Id) && ofOther.All(item => item.ProductId == pZero.Id && item.MovementId != awaited.Movement.Id)
+                  && (await movements.GetFreeEntriesAsync(new FreeEntryQuery(FreeEntryType.AwaitedInvoice, ProductId: p1.Id))).Count == 1,
+                "Free entries can be limited to one product (the manual invoice pickup picks them product by product), also together with the other filters");
 
             // Notification: one per group (supplier + date), the object closes when the group is tied to an invoice.
             var reader = new MariaAwaitedEntryReader(configuration);

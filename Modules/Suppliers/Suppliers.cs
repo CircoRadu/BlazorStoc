@@ -118,10 +118,19 @@ public sealed class SupplierInput : IValidatableObject
         if (!SupplierSources.IsValid(Source)) yield return new("Sursa datelor nu este validă.", [nameof(Source)]);
     }
 
-    public SupplierInput Validated(bool requiresReason = false)
+    /// <summary>Everything wrong with the form, all at once (empty = complete): the list the editor shows in the validation popup.</summary>
+    public IReadOnlyList<string> Problems()
+    {
+        var results = new List<ValidationResult>();
+        var normalized = Normalized();
+        Validator.TryValidateObject(normalized, new ValidationContext(normalized), results, true);
+        return [.. results.Select(result => result.ErrorMessage ?? "").Where(message => message.Length > 0).Distinct()];
+    }
+
+    private SupplierInput Normalized()
     {
         var external = IsExternal;
-        var normalized = new SupplierInput
+        return new SupplierInput
         {
             Country = Country,
             Name = TextNormalization.ForObjectNameOrCode(Name),
@@ -136,6 +145,11 @@ public sealed class SupplierInput : IValidatableObject
             AnafRecheck = !external && AnafRecheck,
             Reason = ChangeReasonRules.Normalize(Reason)
         };
+    }
+
+    public SupplierInput Validated(bool requiresReason = false)
+    {
+        var normalized = Normalized();
         var results = new List<ValidationResult>();
         if (!Validator.TryValidateObject(normalized, new ValidationContext(normalized), results, true))
             throw new SupplierOperationException(string.Join(" ", results.Select(result => result.ErrorMessage)));

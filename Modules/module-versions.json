@@ -182,8 +182,8 @@
                                                        ]
                                        },
                     "Anaf":  {
-                                 "version":  "1.15.0",
-                                 "hash":  "9466bb185f7df492954f6414c3cfd1afab23025d459eca062dac50e5f1a14043",
+                                 "version":  "1.16.1",
+                                 "hash":  "ee46a5c3662fb82dc78e1857a414c63ad9d1bbe424f15631d36ac4f4ee1f9135",
                                  "history":  [
                                                  {
                                                      "version":  "1.0.0",
@@ -434,6 +434,16 @@
                                                      "version":  "1.15.0",
                                                      "date":  "14.12.2026",
                                                      "note":  "Sectiune Retentie facturi descarcate in setarile RO-eFactura; sectiunile pornesc colapsate"
+                                                 },
+                                                 {
+                                                     "version":  "1.16.0",
+                                                     "date":  "16.12.2026",
+                                                     "note":  "Avertizare pentru toti utilizatorii cand autentificarea ANAF se pierde; reinnoire anticipata a tokenului in fundal"
+                                                 },
+                                                 {
+                                                     "version":  "1.16.1",
+                                                     "date":  "16.12.2026",
+                                                     "note":  "Jurnal si notificare pentru reinnoirea ANAF refuzata"
                                                  }
                                              ]
                              },
@@ -510,8 +520,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.10.0",
-                                     "hash":  "268c14f5104ca92d3988e192cd975836edc1f3bd4696e2d3a31ab21455d63e8e",
+                                     "version":  "1.16.0",
+                                     "hash":  "1e6e457ecc7b058f959c21fc9b6b089bdc721a2dc33d99cfcf60d32cda5faa4a",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -647,12 +657,57 @@
                                                          "version":  "1.10.0",
                                                          "date":  "15.12.2026",
                                                          "note":  "Sabloanele salvate in doua taburi (OCR - PDF, RO-eFactura - XML) cu cautare dupa furnizor; tab Generare sablon factura OCR - PDF"
+                                                     },
+                                                     {
+                                                         "version":  "1.11.0",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Preluare factura: coloana de cod mai lata, mesaj rosu cand produsul cu acel cod nu exista in gestiune, glifa si numarul aliniate pe campul vecin"
+                                                     },
+                                                     {
+                                                         "version":  "1.12.0",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Avertizare la parasirea fluxului de preluare a facturii dupa pasul 1 (PDF/OCR si XML), cu pasul si ce se pierde"
+                                                     },
+                                                     {
+                                                         "version":  "1.12.1",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Parasirea preluarii cu produse pregatite: optiunea de a le crea in catalog fara cantitate"
+                                                     },
+                                                     {
+                                                         "version":  "1.12.2",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Recunoastere valori de parametri din cod, etichete din descriere, panou modificari automate cu revenire"
+                                                     },
+                                                     {
+                                                         "version":  "1.13.0",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Preluare manuala: Preia intrari libere (wizard pe produse, popup cu intrarile unui produs), tabel gol la inceput"
+                                                     },
+                                                     {
+                                                         "version":  "1.14.0",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Moneda din preluarea manuala vine din nomenclatorul Monede; PDF/XML leaga moneda documentului dupa codul ISO"
+                                                     },
+                                                     {
+                                                         "version":  "1.15.0",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Preluare manuala: elementele necompletate ale facturii si ale fiecarui rand se arata toate odata intr-un popup unic (ValidationPopup)"
+                                                     },
+                                                     {
+                                                         "version":  "1.15.1",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Popup de validare: text de rezumat fara acord gresit"
+                                                     },
+                                                     {
+                                                         "version":  "1.16.0",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Preluare PDF/XML: blocajele pasilor si ale finalizarii (furnizor, numar, data, cantitati, date de intrare, stoc negativ) se arata toate odata in popupul de validare"
                                                      }
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.11.5",
-                                    "hash":  "ff2eb599661bd3c761ddc2c7d6f7759c2bc4c8cff8a6dbe6cc4e913ef646c66d",
+                                    "version":  "1.11.7",
+                                    "hash":  "775c4cef71c2afb2082c72cd3a196150e5d94c8c24511ff115b314c70ab88f90",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -1003,6 +1058,16 @@
                                                         "version":  "1.11.5",
                                                         "date":  "14.12.2026",
                                                         "note":  "Actiuni de jurnal pentru retentia fisierelor Elcomtur"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.6",
+                                                        "date":  "16.12.2026",
+                                                        "note":  "Filtru pentru actiunea Reinnoire token ANAF refuzata"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.7",
+                                                        "date":  "17.12.2026",
+                                                        "note":  "Filtru jurnal: entitatea Monede si actiunile nomenclatorului de monede"
                                                     }
                                                 ]
                                 },
@@ -1331,8 +1396,8 @@
                                                ]
                                },
                     "ProjectObservations":  {
-                                                "version":  "1.0.3",
-                                                "hash":  "a3921d8f82d8359de5a4e6fc05994382b0391e50f14c69dc507f6a3aa79a63bf",
+                                                "version":  "1.1.0",
+                                                "hash":  "d7c2dc4a3367e5425af3f9e9ff54e5bcc4cf5a9f53228f87f41dd90e99433095",
                                                 "history":  [
                                                                 {
                                                                     "version":  "1.0.0",
@@ -1353,12 +1418,17 @@
                                                                     "version":  "1.0.3",
                                                                     "date":  "14.12.2026",
                                                                     "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                                },
+                                                                {
+                                                                    "version":  "1.1.0",
+                                                                    "date":  "17.12.2026",
+                                                                    "note":  "Formular: problemele se arata toate odata in popupul de validare"
                                                                 }
                                                             ]
                                             },
                     "ProjectReports":  {
-                                           "version":  "1.1.5",
-                                           "hash":  "02c7af4d7e7751cb135255ffdd6c4710d473b58be2fcef7eec1273e369ddf878",
+                                           "version":  "1.1.6",
+                                           "hash":  "6a5ba01702ac1a9fd1a86d9662c88ed8099be98255242f4d70f90f61335a9a10",
                                            "history":  [
                                                            {
                                                                "version":  "1.0.0",
@@ -1394,6 +1464,11 @@
                                                                "version":  "1.1.5",
                                                                "date":  "14.12.2026",
                                                                "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                           },
+                                                           {
+                                                               "version":  "1.1.6",
+                                                               "date":  "17.12.2026",
+                                                               "note":  "Export consum: Beneficiar pe jumatate de latime cu butonul Preia din ActivityApp langa el, Proiect/De la/Pana la pe un rand"
                                                            }
                                                        ]
                                        },
@@ -1479,8 +1554,8 @@
                                                      ]
                                      },
                     "Suppliers":  {
-                                      "version":  "1.6.1",
-                                      "hash":  "3f7fef71f0fd1413b5e564d9bfb92e2630b91f0ebbce1004109ddd38400fcd91",
+                                      "version":  "1.8.0",
+                                      "hash":  "101051ad7556f21359d64edf59d55902cc17fcb60a54b827983b74f757bc2819",
                                       "history":  [
                                                       {
                                                           "version":  "1.0.0",
@@ -1571,12 +1646,32 @@
                                                           "version":  "1.6.1",
                                                           "date":  "15.12.2026",
                                                           "note":  "Fereastra facturii arata cine si cand a preluat-o"
+                                                      },
+                                                      {
+                                                          "version":  "1.6.2",
+                                                          "date":  "17.12.2026",
+                                                          "note":  "Numarul facturii se compara fara zerourile de la inceput (118184 = TSS.00118184.FC)"
+                                                      },
+                                                      {
+                                                          "version":  "1.7.0",
+                                                          "date":  "17.12.2026",
+                                                          "note":  "Moneda facturii (Nomenclator Monede): coloana Moneda in Facturi inregistrate, currency_id pe factura"
+                                                      },
+                                                      {
+                                                          "version":  "1.7.1",
+                                                          "date":  "17.12.2026",
+                                                          "note":  "SupplierInvoiceRules.Problems: lista completa a problemelor antetului facturii (pentru popupul de validare)"
+                                                      },
+                                                      {
+                                                          "version":  "1.8.0",
+                                                          "date":  "17.12.2026",
+                                                          "note":  "Formular furnizor: problemele (date si motivare) se arata toate odata in popupul de validare; SupplierInput.Problems"
                                                       }
                                                   ]
                                   },
                     "Vehicles":  {
-                                     "version":  "1.1.2",
-                                     "hash":  "047269451bf9dc57c483c9590ff54e39334259ab5f19171498e5d62c2745bcc5",
+                                     "version":  "1.2.1",
+                                     "hash":  "5e9b98d86ecdfa5e171e83eaa7e28b7d34dc01e3d8492865be6037cfd88e8fba",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -1622,6 +1717,16 @@
                                                          "version":  "1.1.2",
                                                          "date":  "14.12.2026",
                                                          "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.0",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Formular: problemele se arata toate odata in popupul de validare"
+                                                     },
+                                                     {
+                                                         "version":  "1.2.1",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Fereastra de transfer: lipsurile se arata in popupul de validare"
                                                      }
                                                  ]
                                  },
@@ -2353,8 +2458,8 @@
                                                ]
                                },
                     "EFactura":  {
-                                     "version":  "1.7.1",
-                                     "hash":  "d8197f833aa7d6751fe7b67191fae6ec445f7ccbddfb8290e7241118c58445f1",
+                                     "version":  "1.8.1",
+                                     "hash":  "18b5b480de901100ca981aeb7c513151ed32389ec6f0f0fa38d3f6613205008e",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -2485,6 +2590,21 @@
                                                          "version":  "1.7.1",
                                                          "date":  "15.12.2026",
                                                          "note":  "Legenda iconitelor explica insigna Total/Partial si data preluarii"
+                                                     },
+                                                     {
+                                                         "version":  "1.7.2",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Numele emitentului se reincarca din ZIP-uri si cand sfarsitul preluarii e vazut inainte ca pagina sa stie ca ruleaza"
+                                                     },
+                                                     {
+                                                         "version":  "1.8.0",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Facturile ilizibile sau esuate apar in tabel cu insigna Problema si cauza in popup; mesajele ANAF de tip eroare au popup; intrarea apare in tabel doar dupa citirea ZIP"
+                                                     },
+                                                     {
+                                                         "version":  "1.8.1",
+                                                         "date":  "16.12.2026",
+                                                         "note":  "Antet CUI in fereastra facturilor cu probleme"
                                                      }
                                                  ]
                                  }

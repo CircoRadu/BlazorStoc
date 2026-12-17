@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: Inventar, sectiuni compacte</title>
+<style>
+:root{--line:#e4eae8;--bar:#f7faf8;--muted:#748387;--ink:#192d31}
+body{font-family:Segoe UI,Arial,sans-serif;background:#f5f7f6;color:var(--ink);margin:0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:26px 0 8px}
+.note{color:var(--muted);font-size:12px;margin:0 0 10px;max-width:860px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px}
+.bad{background:#fde2e2;color:#8a1c1c}.good{background:#d9f3e8;color:#0b5a46}
+.list{max-width:900px;display:grid;gap:5px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.head{display:flex;align-items:center}
+.bar{display:flex;align-items:center;gap:14px;flex:1;background:var(--bar);border-radius:7px;padding:10px 12px}
+.circle{width:18px;height:18px;border:1.5px solid #9aa8a3;border-radius:50%;flex:none}
+.title{font-weight:800;font-size:17px;line-height:1}.small{font-size:12px;color:var(--muted);line-height:1}
+.after .bar{align-items:center}.before .small{align-self:flex-end;padding-bottom:1px}
+.before .head{padding:23px 24px 18px}
+.after .head{padding:6px 24px}
+.after .bar{padding:6px 12px}
+</style></head><body>
+<h1>Inventar: secțiunile de categorie sunt prea înalte</h1>
+<p class="note">Cardul are 23 px deasupra și 18 px sub bara categoriei, deci o categorie ocupă ~135 px. Propunere: același antet compact ca la Administrare → Categorii (6 px sus și jos, bară de ~46 px), cu 5 px între carduri. Bifa rotundă este mai mică (18 px în loc de 26 px), iar textele mici (număr de subcategorii, produse, selecție) sunt centrate vertical pe mijlocul titlului, nu pe linia de jos. Aceeași regulă se aplică și la Preluare inventar.</p>
+
+<h2><span class="tag bad">Acum</span></h2>
+<div class="list before">
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Supraveghere Video</span><span class="small">26 subcategorii</span><span class="small">175 produse asociate</span><span class="small">0 din 26 subcategorii selectate</span></div></div><div style="height:60px"></div></div>
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Retelistica</span><span class="small">12 subcategorii</span><span class="small">68 produse asociate</span><span class="small">0 din 12 subcategorii selectate</span></div></div><div style="height:60px"></div></div>
+</div>
+
+<h2><span class="tag good">Propus</span></h2>
+<div class="list after">
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Supraveghere Video</span><span class="small">26 subcategorii</span><span class="small">175 produse asociate</span><span class="small">0 din 26 subcategorii selectate</span></div></div></div>
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Retelistica</span><span class="small">12 subcategorii</span><span class="small">68 produse asociate</span><span class="small">0 din 12 subcategorii selectate</span></div></div></div>
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Efractie</span><span class="small">17 subcategorii</span><span class="small">66 produse asociate</span><span class="small">0 din 17 subcategorii selectate</span></div></div></div>
+  <div class="card"><div class="head"><div class="bar"><span class="circle"></span><span class="title">Incendiu</span><span class="small">12 subcategorii</span><span class="small">71 produse asociate</span><span class="small">0 din 12 subcategorii selectate</span></div></div></div>
+</div>
+</body></html>

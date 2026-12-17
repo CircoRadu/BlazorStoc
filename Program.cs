@@ -576,6 +576,13 @@ var statusOnly = args.Contains("--schema-status");
             await MariaBackupSettingsStore.CopyFromNasSettingsAsync(app.Configuration);
             // The main work point of the beneficiaries that existed before migration 7 (idempotent: creates only what is missing).
             await UserTypeSeeder.EnsureAsync(app.Configuration);
+            // Nomenclator -> Monede: the first currencies and the currency of the invoices taken by hand (idempotent; the migrator account has no data rights).
+            {
+                using var currencyScope = app.Services.CreateScope();
+                var currencySeed = await CurrencySeeder.EnsureAsync(app.Configuration, currencyScope.ServiceProvider.GetService<IAuditTrail>());
+                if (currencySeed.Seeded > 0 || currencySeed.Completed > 0 || currencySeed.Skipped > 0)
+                    app.Logger.LogInformation("Currencies: {Seeded} currency(ies) added, {Completed} invoice(s) taken by hand completed with their currency, {Skipped} left without (not certain).", currencySeed.Seeded, currencySeed.Completed, currencySeed.Skipped);
+            }
             var backfill = await WorkPointBackfill.EnsurePrimariesAsync(app.Configuration);
             if (backfill.Created + backfill.Promoted > 0 || backfill.EmptyAddress > 0)
                 app.Logger.LogInformation("Main work points: {Created} created, {Promoted} promoted from an additional point, {Empty} beneficiary(ies) without an address.", backfill.Created, backfill.Promoted, backfill.EmptyAddress);

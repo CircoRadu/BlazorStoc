@@ -8,9 +8,9 @@
 <section class="product-editor" aria-labelledby="user-editor-title">
     <div class="catalog-heading"><h2 id="user-editor-title">@(Original is null ? "Adaugă utilizator" : $"Editează utilizatorul {Original.Username}")</h2><span class="heading-actions"><HelpButton Topic="utilizatori-editor" About="Formularul de utilizator" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="user-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="user-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 <label for="user-username">Nume utilizator *<InputText id="user-username" @bind-Value="input.Username" maxlength="100" autocomplete="off" /><ValidationMessage For="() => input.Username" /></label>
@@ -57,6 +57,7 @@
     ]);
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, reasonError, confirmationError;
     private bool showPassword;
 
@@ -88,13 +89,30 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form, the password confirmation and the reason of a change are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        confirmationError = input.PasswordConfirmationError();
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Utilizator", message)).ToList();
+        if (confirmationError is not null) items.Add(new ValidationItem("Utilizator", confirmationError));
+        if (reasonError is not null) items.Add(new ValidationItem("Utilizator", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
         confirmationError = input.PasswordConfirmationError();
-        if (reasonError is not null || confirmationError is not null) return;
+        if (reasonError is not null || confirmationError is not null)
+        {
+            validation = [.. new[] { confirmationError, reasonError }.Where(message => message is not null).Select(message => new ValidationItem("Utilizator", message!))];
+            return;
+        }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation of the changed fields (never the password itself).

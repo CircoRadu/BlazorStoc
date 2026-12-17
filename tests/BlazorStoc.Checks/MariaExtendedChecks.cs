@@ -107,6 +107,7 @@ public static partial class MariaExtendedChecks
             await Section("Project components: add, state, archive, reactivate", () => ProjectComponentsAsync(configuration, admin, audit, probe));
             await Section("Mandatory beneficiary projects", () => MandatoryProjectsAsync(configuration, admin, audit, probe));
             await Section("System types: uniqueness, alternative names, deactivation, journal", () => SystemTypesAsync(configuration, admin, audit, probe));
+            await Section("Currencies: uniqueness, default, used currency (no delete, reason), order, seeding, journal", () => CurrenciesAsync(configuration, admin, audit, probe));
             await Section("Storno, return, net consumption, consumption note", () => StornoReturnNoteAsync(configuration, admin, audit, probe));
             await Section("Exit operation: grouping, all or nothing, preview, repeated line", () => ExitOperationAsync(configuration, admin, audit, probe));
             await Section("To regularize: cause, list, notification, regularization", () => ToRegularizeAsync(configuration, admin, audit, probe));

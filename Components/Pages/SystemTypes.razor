@@ -89,7 +89,13 @@ else if (tab == ProjectsTab)
 <div role="tabpanel" id="panel-@ProjectsTab" aria-labelledby="tab-@ProjectsTab">
     <BeneficiaryProjectTypesPanel />
 </div>
-}else if (tab == ComponentsTab)
+}else if (tab == CurrenciesTab)
+{
+<div role="tabpanel" id="panel-@CurrenciesTab" aria-labelledby="tab-@CurrenciesTab">
+    <CurrenciesPanel />
+</div>
+}
+else if (tab == ComponentsTab)
 {
 <div role="tabpanel" id="panel-@ComponentsTab" aria-labelledby="tab-@ComponentsTab">
     <MaintenanceComponentsPanel />
@@ -122,8 +128,9 @@ else
     private const string AnalyzerTab = "analizor-risc";
     private const string ExcludedTab = "emitenti-exclusi";
     private const string ComponentsTab = "componente-mentenanta";
+    private const string CurrenciesTab = "monede";
     private const string ProjectsTab = "proiecte-obligatorii";
-    private static readonly (string Id, string Title)[] Tabs = [(SystemsTab, "Tipuri de sisteme"), (KeywordsTab, "Cuvinte cheie mentenanță"), (ProjectsTab, "Proiecte obligatorii"), (ComponentsTab, "Componente mentenanță"), (AnalyzerTab, "Analizor de risc"), (ExcludedTab, "Emitenți excluși RO-eFactura")];
+    private static readonly (string Id, string Title)[] Tabs = [(SystemsTab, "Tipuri de sisteme"), (KeywordsTab, "Cuvinte cheie mentenanță"), (ProjectsTab, "Proiecte obligatorii"), (CurrenciesTab, "Monede"), (ComponentsTab, "Componente mentenanță"), (AnalyzerTab, "Analizor de risc"), (ExcludedTab, "Emitenți excluși RO-eFactura")];
     private string tab = SystemsTab;
 
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }

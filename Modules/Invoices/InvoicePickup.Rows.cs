@@ -20,6 +20,11 @@ public partial class InvoicePickup
     private int? NegativeStock(PickRow line) =>
         line.Staged is null && !line.Regularized && catalog.FirstOrDefault(product => product.Id == line.ProductId) is { Quantity: < 0 } found ? found.Quantity : null;
 
+    // How a row is named in the validation popup: its new or existing product, else its code on the invoice.
+    private string LineLabel(PickRow line) =>
+        line.Staged is not null ? NewProductName(line)
+        : catalog.FirstOrDefault(product => product.Id == line.ProductId)?.Name is { Length: > 0 } name ? name : line.Match.Code;
+
     private bool Skipped(PickRow line) => !line.Done && !line.RetakeAnyway && TakenQuantity(line) is not null;
 
     // The quantity of a row (a whole number, as stock is counted in pieces) or why it cannot be used.
@@ -85,6 +90,19 @@ public partial class InvoicePickup
     private static int NameRows(string text) => Math.Clamp((text.Length + 39) / 40, 1, 8);
 
     // The name gets the room; the code a medium field; the unit is the shortest; quantity, prices and taxes are short.
+    // The red note under the fields of a row whose code is not in stock: (text, true) when the product with that code is not in the catalog (the row is taken, has a code, no exact match,
+    // no new product prepared); (text, false) is the neutral note of a row without a code. Null when there is nothing to say.
+    private (string Text, bool Missing)? CodeNoteOf(PickRow item)
+    {
+        if (IsOff(item) || item.Staged is not null || item.Match.Exact is not null || item.Match.Variants is not null) return null;
+        var codeColumn = ShownColumns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Code);
+        var code = codeColumn is null ? item.Match.Code : item.Cells.GetValueOrDefault(codeColumn.Id, "").Trim();
+        if (code.Length == 0) return ("Rândul nu are cod; produsul se alege după denumire.", false);
+        var chosen = item.ProductId is { } id ? item.Match.Alternatives.FirstOrDefault(candidate => candidate.Product.Id == id)?.Product.Name : null;
+        if (chosen is not null) return ($"Codul „{code}” nu există în gestiune; produs ales: {chosen}.", true);
+        return ($"Produsul cu codul „{code}” nu există în gestiune. " + (item.Match.Alternatives.Count > 0 ? "Alege un produs apropiat sau pregătește unul nou." : "Pregătește un produs nou."), true);
+    }
+
     private static string ColumnClass(ShownColumn column) => column.Meaning switch
     {
         InvoiceColumnMeanings.Name => "pickup-col-name",

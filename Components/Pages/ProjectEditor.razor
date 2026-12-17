@@ -8,9 +8,9 @@
 <section class="product-editor" aria-labelledby="project-editor-title">
     <div class="catalog-heading"><h2 id="project-editor-title">@(Original is null ? "Adaugă proiect" : $"Editează proiectul {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="proiecte-editor" About="Formularul de proiect" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="project-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="project-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 @if (Original is null && FixedBeneficiaryId is not null)
@@ -64,6 +64,7 @@
     private string AutoSummary => Original is null ? "" : ChangeReasonSummary.Build([new("Denumire proiect", Original.Name, input.Name), new("Observații", Original.Observations, input.Observations)]);
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, reasonError;
     private readonly CancellationTokenSource lifetime = new();
 
@@ -73,13 +74,25 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form and the reason of a change are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        if (Original is null && FixedBeneficiaryId is { } fixedId) input.BeneficiaryId = fixedId;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Proiect", message)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Proiect", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
         if (Original is null && FixedBeneficiaryId is { } fixedId) input.BeneficiaryId = fixedId;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        if (reasonError is not null) { validation = [new ValidationItem("Proiect", reasonError)]; return; }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation of the changed fields.

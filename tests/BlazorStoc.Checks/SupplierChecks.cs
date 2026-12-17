@@ -389,6 +389,12 @@ public static class SupplierChecks
             check(cut.Markup.Contains("cifra de control") && repository.Items.Count == 0 && anaf.Calls.Count == 0, "Supplier form: a CUI with a wrong control digit is refused (nothing is saved, ANAF is not asked)");
             var empty = context.Render<SupplierEditor>();
             check(empty.FindAll("button").First(button => button.TextContent.Contains("Preia date din ANAF")).HasAttribute("disabled"), "Supplier form: the ANAF button waits for a CUI");
+            // An invalid form shows everything it lacks at once in the validation popup (not a summary on the page).
+            empty.Find("form").Submit();
+            check(empty.FindAll("#validation-title").Count == 1 && empty.FindAll(".validation-list li").Count >= 2 && repository.Items.Count == 0,
+                "Supplier form: a form without CUI and name opens the validation popup with all that is missing");
+            empty.Find("#validation-ok").Click();
+            check(empty.FindAll("#validation-title").Count == 0, "Supplier form: \"Am înțeles\" closes the validation popup");
         }
 
         // A duplicate is refused with the name of the stored supplier.
@@ -528,8 +534,10 @@ public static class SupplierChecks
         var cut = context.Render<InvoiceManualPickup>();
         cut.WaitForAssertion(() => cut.Find("#manual-number"), TimeSpan.FromSeconds(10));
         AngleSharp.Dom.IElement Option(string label) => cut.Find($"ul[aria-label='{label}'] li[role=option]");
-        check(cut.Find("#manual-currency").GetAttribute("value") == "Lei" && cut.FindAll("#manual-currency option").Select(option => option.TextContent).SequenceEqual(["Lei", "EURO", "USD"]) && cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1,
-            "Manual pickup: the currency is Lei by default (Lei, EURO, USD) and the table starts with one row");
+        check(cut.Find("#manual-currency").GetAttribute("value") == "Lei" && cut.FindAll("#manual-currency option").Select(option => option.TextContent).SequenceEqual(["Lei", "EURO", "USD"]) && cut.FindAll("tbody tr.manual-row").Count == 0 && cut.FindAll("#manual-empty").Count == 1 && cut.Find("#manual-pickup").HasAttribute("disabled"),
+            "Manual pickup: the currency is Lei by default (Lei, EURO, USD) and the table starts empty, with the pickup disabled");
+        cut.Find("#manual-add-row").Click();
+        check(cut.FindAll("tbody tr.manual-row").Count == 1 && cut.FindAll("#manual-empty").Count == 0, "Manual pickup: \"Intrare nouă\" adds the editable row");
 
         cut.Find("#manual-supplier").Click();
         Option("Furnizor").MouseDown();
@@ -546,20 +554,24 @@ public static class SupplierChecks
         // A row with nothing typed is removed without any window; a row with data first shows a warning: "Continuă ștergerea" removes it, "Anulează" keeps it.
         cut.Find("#manual-add-row").Click();
         cut.FindAll("button.row-icon.delete")[1].Click();
-        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: an empty row is removed without a window");
+        check(cut.FindAll("tbody tr.manual-row").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: an empty row is removed without a window");
         cut.Find("#manual-add-row").Click();
         cut.Find("#manual-quantity-3").Change("4");
         cut.FindAll("button.row-icon.delete")[1].Click();
-        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 2 && cut.FindAll("#manual-removed-title").Count == 1, "Manual pickup: a row that holds data is not removed before the warning window is answered");
+        check(cut.FindAll("tbody tr.manual-row").Count == 2 && cut.FindAll("#manual-removed-title").Count == 1, "Manual pickup: a row that holds data is not removed before the warning window is answered");
         cut.Find("#manual-removed-cancel").Click();
-        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 2 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Anulează keeps the row and returns to the page");
+        check(cut.FindAll("tbody tr.manual-row").Count == 2 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Anulează keeps the row and returns to the page");
         cut.FindAll("button.row-icon.delete")[1].Click();
         cut.Find("#manual-removed-continue").Click();
-        check(cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Continuă ștergerea removes the row, without typing any word");
+        check(cut.FindAll("tbody tr.manual-row").Count == 1 && cut.FindAll("#manual-removed-title").Count == 0, "Manual pickup: Continuă ștergerea removes the row, without typing any word");
 
         // Incomplete rows are refused before any window; a complete one opens the choice total/partial, which is required.
         cut.Find("#manual-pickup").Click();
-        check(cut.FindAll("#manual-pickup-title").Count == 0 && cut.Markup.Contains("Alege produsul."), "Manual pickup: a row without a product is refused before the window opens");
+        check(cut.FindAll("#manual-pickup-title").Count == 0 && cut.FindAll("#validation-title").Count == 1 && cut.Find("#validation-summary").TextContent.Contains("elemente") && cut.Markup.Contains("Rândul 1: alege produsul.") && cut.Markup.Contains("Rândul 1: cantitatea trebuie") && cut.FindAll(".validation-list li").Count == 2,
+            "Manual pickup: an incomplete invoice opens the validation popup with everything missing at once (the invoice and every missing element of the row)");
+        var listed = cut.FindAll(".validation-list li").Count;
+        cut.Find("#validation-ok").Click();
+        check(cut.FindAll("#validation-title").Count == 0 && listed == 2, "Manual pickup: \"Am înțeles\" closes the validation popup");
         cut.Find("#manual-product-1").Click();
         cut.Find("ul[aria-label='Cod produs, rândul 1'] li[role=option]").MouseDown();
         cut.Find("#manual-quantity-1").Change("3");
@@ -578,8 +590,85 @@ public static class SupplierChecks
         check(recorded.Number == "FT 77" && recorded.Source == SupplierInvoiceSources.Manual && recorded.PickupType == SupplierInvoicePickupTypes.Partial
               && movements.Created.Count == 1 && movements.Created[0].Input.InvoiceId == recorded.Id && movements.Created[0].Input.Quantity == 3 && movements.Created[0].Input.Description.StartsWith("12,5 EURO, Factura nr. FT 77"),
             "Manual pickup: the invoice is recorded once with the declared type (partial), and the row becomes an entry tied to it with the generated description");
-        check(cut.Find("#manual-number").GetAttribute("value") == "" && cut.FindAll("tbody tr:not(.manual-add-row)").Count == 1 && cut.Find("#manual-currency").GetAttribute("value") == "Lei",
+        check(cut.Find("#manual-number").GetAttribute("value") == "" && cut.FindAll("tbody tr.manual-row").Count == 0 && cut.Find("#manual-currency").GetAttribute("value") == "Lei",
             "Manual pickup: the page starts again after a finished pickup");
+
+        // ---- free entries: a wizard of two steps, one row for each product, tied to the invoice at the pickup ----
+        var byName = catalog.OrderBy(product => product.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var first = byName[0]; var second = byName[1];
+        FreeEntry Free(int id, Product product, int quantity, string day, FreeEntryType? type, int? supplier = null, string? supplierName = null) =>
+            new(id, product.Id, product.Name, quantity, DateOnly.Parse(day), type, supplier, supplierName, null, "Intrare liberă de test", "test");
+        movements.FreeEntries.AddRange([Free(101, first, 4, "2026-11-03", FreeEntryType.AwaitedInvoice, 1, "Furnizor Test SRL"), Free(102, first, 6, "2026-11-17", FreeEntryType.AwaitedInvoice),
+            Free(103, first, 2, "2026-11-20", null), Free(201, second, 3, "2026-11-05", FreeEntryType.AwaitedInvoice)]);
+        cut.Find("#manual-supplier").Click();
+        Option("Furnizor").MouseDown();
+        cut.Find("#manual-number").Input("FT 88");
+        cut.Find("input.pick-date-native").Change("2026-12-05");
+        cut.Find("#manual-free-entries").Click();
+        check(cut.FindAll("#free-wizard-next").Count == 1 && cut.FindAll("#free-wizard-empty").Count == 1, "Free entries: the wizard opens on step 1 with an empty list");
+        cut.Find("#free-wizard-next").Click();
+        check(cut.Markup.Contains("Adaugă cel puțin un produs cu intrări libere.") && cut.FindAll("#free-wizard-summary").Count == 0, "Free entries: step 2 is not reached with an empty list");
+        cut.Find("#free-wizard-show").Click();
+        check(cut.Markup.Contains("Alege un produs din listă.") && cut.FindAll("#free-pick-confirm").Count == 0, "Free entries: the entries window needs a product");
+
+        cut.Find("#free-wizard-product").Click();
+        cut.Find("ul[aria-label='Produs'] li[role=option]").MouseDown();
+        cut.Find("#free-wizard-show").Click();
+        cut.WaitForAssertion(() => { if (cut.FindAll(".free-pick-table tbody tr").Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        var pickRows = cut.FindAll(".free-pick-table tbody tr");
+        check(pickRows.Count == 3 && pickRows[0].TextContent.Contains("furnizorul facturii"), "Free entries: all the free entries of the product are listed (with and without a recorded reason), those of the supplier of the invoice first");
+        cut.Find("#free-pick-confirm").Click();
+        check(cut.Markup.Contains("Bifează cel puțin o intrare.") && cut.FindAll("#free-pick-confirm").Count == 1, "Free entries: at least one entry has to be ticked");
+        cut.FindAll(".free-pick-table tbody tr")[0].Click();
+        cut.FindAll(".free-pick-table tbody tr")[2].Click();
+        check(cut.Find("#free-pick-total").TextContent.Contains("2 intrări · 6 buc."), "Free entries: the ticked entries and their quantity are counted");
+        cut.Find("#free-pick-confirm").Click();
+        check(cut.FindAll("#free-pick-confirm").Count == 0 && cut.FindAll(".free-wizard-table tbody tr").Count == 1, "Free entries: the choice goes to the list of the wizard");
+
+        cut.Find("#free-wizard-product").Click();
+        cut.FindAll("ul[aria-label='Produs'] li[role=option]")[1].MouseDown();
+        cut.Find("#free-wizard-show").Click();
+        cut.WaitForAssertion(() => { if (cut.FindAll(".free-pick-table tbody tr").Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        cut.FindAll(".free-pick-table tbody tr")[0].Click();
+        cut.Find("#free-pick-confirm").Click();
+        check(cut.FindAll(".free-wizard-table tbody tr").Count == 2, "Free entries: a second product is added to the list of the wizard");
+
+        cut.Find("#free-wizard-next").Click();
+        check(cut.Find("#free-wizard-summary").TextContent.Contains("2 rânduri") && movements.Attached.Count == 0, "Free entries: step 2 says how many rows are generated and nothing is written yet");
+        cut.Find("#free-wizard-done").Click();
+        var freeRows = cut.FindAll("tbody tr.manual-free-row");
+        check(freeRows.Count == 2 && cut.FindAll("#free-wizard-done").Count == 0 && freeRows[0].TextContent.Contains(first.Name) && freeRows[0].TextContent.Contains("Intrări libere (2)")
+              && freeRows[0].QuerySelector("td.number")!.TextContent.Trim() == "6" && freeRows[1].QuerySelector("td.number")!.TextContent.Trim() == "3",
+            "Free entries: one row for each product, with the summed quantity");
+
+        // The pencil of a row opens the entries of its product with the chosen ones ticked.
+        cut.FindAll("tbody tr.manual-free-row")[0].QuerySelector("button.row-icon.edit")!.Click();
+        cut.WaitForAssertion(() => { if (cut.FindAll(".free-pick-table tbody tr").Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        check(cut.Find("#free-pick-total").TextContent.Contains("2 intrări") && cut.Find("#free-pick-confirm").TextContent.Contains("Salvează alegerea"), "Free entries: editing a row shows its entries already ticked");
+        cut.Find("#free-pick-cancel").Click();
+
+        // The same product chosen again in a new wizard completes its row; the entries already on the invoice are not offered again.
+        cut.Find("#manual-free-entries").Click();
+        cut.Find("#free-wizard-product").Click();
+        cut.Find("ul[aria-label='Produs'] li[role=option]").MouseDown();
+        cut.Find("#free-wizard-show").Click();
+        cut.WaitForAssertion(() => { if (cut.FindAll(".free-pick-table tbody tr").Count == 0) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        check(cut.FindAll(".free-pick-table tbody tr").Count == 1, "Free entries: the entries already chosen on the invoice are not offered again");
+        cut.Find("#free-pick-cancel").Click();
+        cut.Find("#free-wizard-cancel").Click();
+        check(cut.FindAll("#free-wizard-next").Count == 0 && cut.FindAll("tbody tr.manual-free-row").Count == 2, "Free entries: Anulează closes the wizard and keeps the rows");
+
+        var invoicesBefore = invoices.Items.Count;
+        cut.Find("#manual-pickup").Click();
+        check(cut.FindAll("#manual-pickup-title").Count == 1 && cut.Markup.Contains("2 rânduri cu intrări libere se leagă de factură"), "Free entries: the window total/partial says what is tied to the invoice");
+        cut.Find("#manual-type-total").Change(true);
+        cut.Find("#manual-pickup-confirm").Click();
+        cut.WaitForAssertion(() => { if (!cut.Markup.Contains("a fost preluată total")) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
+        var tied = invoices.Items.Last();
+        check(invoices.Items.Count == invoicesBefore + 1 && tied.Number == "FT 88" && tied.PickupType == SupplierInvoicePickupTypes.Total && movements.Attached.Count == 2
+              && movements.Attached.All(item => item.InvoiceId == tied.Id && item.ViaPickup && item.Reason.StartsWith("Preluare manuală factură")) && movements.Attached[0].Entries.Select(entry => entry.Id).Order().SequenceEqual([101, 103])
+              && movements.Created.Count == 1 && cut.FindAll("tbody tr.manual-row").Count == 0,
+            "Free entries: at the pickup the invoice is recorded once and the entries of each row are tied to it through the pickup (no new entry, stock unchanged), then the page starts again");
     }
 
     public static async Task PickupAsync(Action<bool, string> check)
@@ -755,6 +844,7 @@ internal static class SupplierTestServices
         services.AddSingleton<ISupplierRepository>(suppliers);
         services.AddSingleton<ISupplierInvoiceRepository>(invoices ?? new MemorySupplierInvoiceRepository(suppliers));
         services.AddSingleton<IAnafService>(new ScriptedAnaf(_ => new(null, "ANAF indisponibil (test)", null, AnafLookupOutcome.Unavailable)));
+        services.AddSingleton<ICurrencyRepository>(new MemoryCurrencyRepository());
         return services;
     }
 }

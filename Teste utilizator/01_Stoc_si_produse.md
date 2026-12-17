@@ -4,6 +4,15 @@ Fluxul: meniul Stoc -> lista de produse (cautare, categorii in stanga) -> adaugi
 
 ## Modificari de testat
 
+## Modificari de testat - copiere cod produs (16.12.2026)
+
+**Ce s-a adaugat:** o glifa de copiere langa campul "Cod produs" din fereastra de creare produs (Adauga produs si Pregateste produs nou din Preluare factura).
+
+**Ce face acum:**
+1. Deschide "+ Adauga produs" si scrie un cod (cu spatii la capete, nu conteaza). Glifa din dreapta campului devine activa; cu campul gol este dezactivata.
+2. Apasa glifa: devine o bifa verde cca 1,6 secunde, iar indicatia spune "Cod copiat". In clipboard ajunge codul fara spatiile de la capete: lipeste-l intr-un alt camp ca sa verifici.
+3. La editarea unui produs existent glifa nu apare.
+
 ### 17.11.2026 - Categorii si subcategorii noi direct din editarea produsului
 **Ce s-a adaugat:** butonul "Adauga categorie / subcategorie" din formularul de produs apare si la editarea unui produs existent (inainte apare numai la produs nou; la editare exista doar un link spre pagina Categorii, care te scotea din editare).
 **Ce face acum:** butonul deschide fereastra de categorii peste formular; creezi categoria sau subcategoria, apesi "Gata, inapoi la produs" si formularul ramane exact cum era (ce ai scris nu se pierde), cu lista de categorii reimprospatata, deci noua subcategorie se poate alege imediat.
@@ -390,3 +399,24 @@ Pasi:
 1. Deschide Produse, alege o subcategorie: apare butonul cu iconita +; apasa-l: formularul vine cu subcategoria completata.
 2. Meniul contului -> Setari afisare -> Culori: alege o paleta, apasa "Aplica modificarile": culorile se schimba imediat, iar dupa refresh raman.
 3. Categorii: deschide o categorie si apas-o din nou: iconitele subcategoriilor nu mai raman pe ecran o secunda.
+
+## Modificari de testat - popup de validare la formularul de produs (17.12.2026)
+
+**Ce s-a adaugat:** popupul „Completeaza formularul" la formularul de produs.
+**Ce face acum:** la salvare cu date lipsa, parametri obligatorii necompletati sau fara motivare (la modificare) apar toate odata intr-un popup.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Produs nou, lasa campurile obligatorii goale -> Salveaza | Popup cu tot ce lipseste | |
+| 2 | Subcategorie cu parametri obligatorii, fara valori -> Salveaza | Popup cu parametrii lipsa | |
+
+## Modificari de testat - popup de validare la formularele de editare (17.12.2026)
+
+**Ce s-a adaugat:** popupul „Completeaza formularul" la beneficiar, proiect, punct de lucru, utilizator, observatie, vehicul si miscare de stoc.
+**Ce face acum:** la salvare incompleta apar toate lipsurile odata intr-un popup; mesajele de langa camp la scriere raman.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Beneficiari/Proiecte/Vehicule/Utilizatori: formular gol -> Salveaza | Popup cu toate campurile lipsa | |
+| 2 | Pagina produsului: iesire fara destinatie, cantitate si descriere -> Salveaza | Popup cu toate lipsurile | |
+| 3 | Editeaza o miscare, sterge descrierea -> Salveaza | Popup cu descrierea | |

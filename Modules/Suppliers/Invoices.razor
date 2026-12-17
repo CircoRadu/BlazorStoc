@@ -65,7 +65,7 @@ else
     else
     {
         <Paged Items="Filtered" Id="supplier-invoices-size" Context="pageRows" Sorts="Sorts">
-        <div class="table-scroll"><table class="invoices-compact"><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="source">SURSĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date" Class="center">DATA EMITERII</SortTh><SortTh Key="pickup" Class="center">TIP PRELUARE</SortTh><SortTh Key="entries" Class="center">INTRĂRI ÎN STOC</SortTh><SortTh Key="by" Class="center">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th class="actions-col">ACȚIUNI</th></tr></thead><tbody>
+        <div class="table-scroll"><table class="invoices-compact"><thead><tr><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="source">SURSĂ</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="date" Class="center">DATA EMITERII</SortTh><SortTh Key="pickup" Class="center">TIP PRELUARE</SortTh><SortTh Key="currency" Class="center">MONEDĂ</SortTh><SortTh Key="entries" Class="center">INTRĂRI ÎN STOC</SortTh><SortTh Key="by" Class="center">PRELUATĂ DE</SortTh><SortTh Key="at">LA DATA</SortTh><th class="actions-col">ACȚIUNI</th></tr></thead><tbody>
         @foreach (var invoice in pageRows)
         {
             <tr @key="invoice.Id">
@@ -74,6 +74,7 @@ else
                 <td><a class="category-table-link" href="@SupplierNavigation.SupplierUrl(invoice.SupplierId)">@invoice.SupplierName</a></td>
                 <td class="center">@StockMovementRules.DisplayDate(invoice.Date)</td>
                 <td class="center"><span class="pickup-badge @(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "partial" : "total")" title="@(invoice.PickupType == SupplierInvoicePickupTypes.Partial ? "Factură preluată parțial" : "Factură preluată total")">@SupplierInvoicePickupTypes.Name(invoice.PickupType)</span></td>
+                <td class="center">@(invoice.Currency.Length > 0 ? invoice.Currency : "—")</td>
                 <td class="center">@invoice.MovementCount</td>
                 <td class="center">@invoice.CreatedBy</td>
                 <td>@SupplierRules.DisplayTime(invoice.CreatedUtc)</td>
@@ -224,7 +225,7 @@ else
         finally { deleteBusy = false; }
     }
 
-    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["source"] = item => item.Source, ["pickup"] = item => item.PickupType, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
+    private static readonly IReadOnlyDictionary<string, Func<SupplierInvoice, IComparable?>> Sorts = new Dictionary<string, Func<SupplierInvoice, IComparable?>> { ["number"] = item => item.Number, ["source"] = item => item.Source, ["currency"] = item => item.Currency, ["pickup"] = item => item.PickupType, ["supplier"] = item => item.SupplierName, ["date"] = item => item.Date, ["entries"] = item => item.MovementCount, ["by"] = item => item.CreatedBy, ["at"] = item => item.CreatedUtc };
     private List<SupplierInvoice> Filtered => SupplierInvoiceSearch.Filter(invoices, query, supplierId, fromDate, toDate, withoutEntries).ToList();
 
     protected override async Task OnInitializedAsync()

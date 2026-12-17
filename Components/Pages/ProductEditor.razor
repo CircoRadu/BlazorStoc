@@ -1,4 +1,4 @@
-@using BlazorStoc.Services
+﻿@using BlazorStoc.Services
 @inject IProductRepository Repository
 @inject ISubcategoryTree Tree
 @inject IStockMovementRepository Movements
@@ -13,13 +13,33 @@
 <section class="product-editor" aria-labelledby="editor-title">
     <div class="catalog-heading"><h2 id="editor-title">@(Original is null ? (Staging ? "Pregătește produs nou" : "Adaugă produs") : $"Editează produsul {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="produse-editor" About="Formularul de produs" /><button type="button" class="danger" disabled="@saving" @onclick="Close" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="product-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="product-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
-                <label class="full-width" for="product-code">@(HasParameters ? "Model" : ProductCode.Label) *<input id="product-code" value="@CodeText" @oninput="args => CodeText = args.Value?.ToString() ?? string.Empty" maxlength="100" autocomplete="off" aria-describedby="product-code-note" />@if (HasParameters) { <small id="product-code-note" class="form-note">Introdu modelul stabilit de producător, fără variantă (aceasta se alege mai jos). Codul produsului se compune din model și valorile alese.</small> } else { <small id="product-code-note" class="form-note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</small> }<ValidationMessage For="() => input.Name" /></label>
+                <label class="full-width" for="product-code">@(HasParameters ? "Model" : ProductCode.Label) *<span class="code-field"><input id="product-code" value="@CodeText" @oninput="args => CodeText = args.Value?.ToString() ?? string.Empty" maxlength="100" autocomplete="off" aria-describedby="product-code-note" />@if (Original is null) { <button type="button" id="product-code-copy" class="row-icon @(codeCopied ? "copied" : "copy")" disabled="@(CodeText.Trim().Length == 0)" aria-label="Copiază codul în clipboard" title="@(codeCopied ? "Cod copiat" : "Copiază codul în clipboard")" @onclick="CopyCodeAsync" @onclick:preventDefault></button><span class="sr-only" role="status">@(codeCopied ? "Codul a fost copiat în clipboard." : "")</span> }</span>@if (HasParameters) { <small id="product-code-note" class="form-note">Introdu modelul stabilit de producător, fără variantă (aceasta se alege mai jos). Codul produsului se compune din model și valorile alese.</small> } else { <small id="product-code-note" class="form-note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</small> }<ValidationMessage For="() => input.Name" /></label>
                 @if (InvoiceAmbiguity.Found(CodeText) is { Length: > 0 } codeDoubt) { <p class="uncertain-note full-width" id="product-code-doubt" role="status"><span class="uncertain-badge">⚠ caractere nesigure: @codeDoubt</span> Codul conține caractere care se confundă ușor cu litere sau cifre (o liniuță verticală în loc de I, l sau 1 etc.). Verifică-l: căutarea imaginii folosește exact acest cod.</p> }
+                @if (Original is null && (cleanedFrom is not null || recognizedOriginal is not null || rejectedCode is not null))
+                {
+                    <div class="auto-changes full-width" id="product-code-auto" role="status">
+                        <strong>⚙ Modificări automate ale codului</strong>
+                        @if (cleanedFrom is not null)
+                        {
+                            <div class="auto-change" id="product-code-cleaned"><div><span>Spațiile de la capete și cele duble au fost curățate; codul se salvează oricum fără spații în plus.</span><br /><code class="auto-diff"><del>@Visible(cleanedFrom)</del> → <ins>@TextNormalization.ForObjectNameOrCode(cleanedFrom)</ins></code></div></div>
+                        }
+                        @if (recognizedOriginal is not null)
+                        {
+                            <div class="auto-change" id="product-code-recognized"><div><span>@recognizedNote</span><br /><code class="auto-diff"><del>@recognizedOriginal</del> → <ins>@input.BaseModel</ins> @foreach (var item in recognizedItems) { <ins>+ @item</ins> }</code></div>
+                                <button type="button" class="refresh act-edit" id="product-code-revert" @onclick="RevertRecognition">↩ Revino la codul inițial</button></div>
+                        }
+                        @if (rejectedCode is not null)
+                        {
+                            <div class="auto-change reverted" id="product-code-reverted"><div><span>Codul inițial a fost păstrat: valoarea din cod nu a mai fost separată de model. Alege valorile mai jos.</span></div>
+                                <button type="button" class="refresh act-confirm" id="product-code-reapply" @onclick="ReapplyRecognition">Aplică din nou</button></div>
+                        }
+                    </div>
+                }
                 <GroupSelect Id="product-group" Categories="Categories" Nodes="treeNodes" Flat="CurrentGroups" Category="@input.Category" Subcategory="@input.Subcategory" Disabled="saving" Picked="GroupPickedAsync" />
                 <ValidationMessage class="full-width" For="() => input.Subcategory" />
                 <p class="form-note full-width">Selectează o categorie și o subcategorie existente sau <button type="button" class="refresh act-confirm" @onclick="OpenCategories">Adaugă categorie / subcategorie</button> (se deschide într-o fereastră separată, fără să pierzi ce ai completat).</p>
@@ -51,7 +71,7 @@
                 }
                 <label class="full-width" for="product-description">Descriere<InputTextArea id="product-description" @bind-Value="input.Description" @oninput="args => input.Description = args.Value?.ToString() ?? string.Empty" maxlength="1000" rows="3" /><ValidationMessage For="() => input.Description" /></label>
                 @if (InvoiceAmbiguity.Found(input.Description) is { Length: > 0 } descriptionDoubt) { <p class="uncertain-note full-width" id="product-description-doubt" role="status"><span class="uncertain-badge">⚠ caractere nesigure: @descriptionDoubt</span> Descrierea conține caractere care se confundă ușor cu litere sau cifre. Verifică-o.</p> }
-                @if (!Staging && CurrentTags.Count > 0)
+                @if (CurrentTags.Count > 0)
                 {
                     <fieldset class="parameter-kind product-tags full-width" aria-describedby="product-tags-note">
                         <legend>Etichete (opționale)</legend>
@@ -59,6 +79,7 @@
                         {
                             <ToggleSwitch @key="tag.Id" Value="@tagsOn.Contains(tag.Id)" ValueChanged="on => SetTag(tag.Id, on)" AriaLabel="@($"Etichetă: {tag.Name}")">@tag.Name</ToggleSwitch>
                         }
+                        @if (suggestedTagsNote is not null) { <small class="form-note recognized-note" id="product-tags-suggested" role="status">@suggestedTagsNote</small> }
                         <small id="product-tags-note" class="form-note">Etichetele active devin filtre în catalogul de produse; nu fac parte din cod și nu sunt obligatorii.</small>
                     </fieldset>
                 }
@@ -115,6 +136,27 @@
 }
 
 @code {
+    // The copy glyph next to the code of a new product: puts the proposed code on the clipboard (a tick shows for a moment).
+    private bool codeCopied;
+    private IJSObjectReference? copyModule;
+
+    private async Task CopyCodeAsync()
+    {
+        var text = CodeText.Trim();
+        if (text.Length == 0) return;
+        try
+        {
+            copyModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./copy-text.js");
+            if (!await copyModule.InvokeAsync<bool>("copy", text)) return;
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException) { return; }
+        codeCopied = true;
+        StateHasChanged();
+        await Task.Delay(1600);
+        codeCopied = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
     [Parameter] public Product? Original { get; set; }
     [Parameter] public string InitialCategory { get; set; } = "";
     [Parameter] public string InitialSubcategory { get; set; } = "";
@@ -134,6 +176,7 @@
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
     private string? error, reasonError, imageError, imageFileName, imagePreviewUrl;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
 
     // The reason of an edit: the summary of the changes made in the form (rebuilt at every render, so it follows the form and drops a change
     // that was put back to the original value), or a text the user writes; the choice is made with radio buttons.
@@ -304,7 +347,7 @@
     private string CodeText
     {
         get => HasParameters ? input.BaseModel : input.Name;
-        set { if (HasParameters) input.BaseModel = value; else input.Name = value; SyncName(); }
+        set { recognizedOriginal = null; recognizedNote = null; cleanedFrom = null; rejectedCode = null; if (HasParameters) input.BaseModel = value; else input.Name = value; SyncName(); }
     }
     private string ComposedPreview
     {
@@ -330,6 +373,59 @@
         input.Parameters = CurrentChoices.ToList();
     }
 
+    // New product: a value of a parameter written at the end of the code is split off from the model and preselected (the user can change it).
+    private string? recognizedNote, recognizedOriginal, rejectedCode, cleanedFrom;
+    private List<string> recognizedItems = [];
+    private static string Visible(string text) => "\"" + text + "\"";
+    private void RecognizeFromCode()
+    {
+        recognizedNote = null;
+        if (Original is not null || !HasParameters || chosen.Count > 0 || string.Equals(rejectedCode, input.BaseModel, StringComparison.OrdinalIgnoreCase)) return;
+        var result = ProductCodeRecognition.Recognize(input.BaseModel, CurrentSlots);
+        if (!result.Found) return;
+        foreach (var item in result.Values)
+        {
+            chosen[item.Parameter.Id] = item.Value.Id;
+            var slot = CurrentSlots.FirstOrDefault(candidate => candidate.Members.Any(member => member.Id == item.Parameter.Id));
+            if (slot?.Family is not null) familyPick[slot.Family.Id] = item.Parameter.Id;
+        }
+        recognizedOriginal = input.BaseModel;
+        recognizedItems = result.Values.Select(item => $"{item.Parameter.Name}: {item.Parameter.Display(item.Value.Value)}").ToList();
+        input.BaseModel = result.Model;
+        recognizedNote = $"Din cod am separat {string.Join(", ", recognizedItems)} și l-am preselectat; modelul rămâne «{result.Model}». Verifică alegerea.";
+    }
+
+    // Back to the code as read: the values taken from it are dropped, the model is the whole code again and the recognition is not repeated for this code.
+    private void RevertRecognition()
+    {
+        if (recognizedOriginal is null) return;
+        foreach (var choice in input.Parameters.ToList()) chosen.Remove(choice.ParameterId);
+        familyPick.Clear();
+        rejectedCode = recognizedOriginal;
+        input.BaseModel = recognizedOriginal;
+        recognizedOriginal = null; recognizedNote = null; recognizedItems = [];
+        SyncName();
+    }
+
+    private void ReapplyRecognition()
+    {
+        rejectedCode = null;
+        RecognizeFromCode();
+        SyncName();
+    }
+
+    // New product: tags of the subcategory named in the description (or in the code) are turned On; nothing is turned Off.
+    private string? suggestedTagsNote;
+    private void SuggestTags()
+    {
+        suggestedTagsNote = null;
+        if (Original is not null || CurrentTags.Count == 0) return;
+        var found = ProductTagRecognition.Found(input.Description + " " + input.Name, CurrentTags).Where(tag => !tagsOn.Contains(tag.Id)).ToList();
+        if (found.Count == 0) return;
+        foreach (var tag in found) tagsOn.Add(tag.Id);
+        suggestedTagsNote = $"Etichete bifate după descriere: {string.Join(", ", found.Select(tag => tag.Name))}. Verifică-le.";
+    }
+
     private void ChooseValue(SubcategoryParameter parameter, string? text)
     {
         if (int.TryParse(text, out var id) && parameter.Values.Any(value => value.Id == id)) chosen[parameter.Id] = id;
@@ -341,11 +437,23 @@
     private void GroupChanged()
     {
         var wasParametric = input.BaseModel.Length > 0;
+        // A split made for the previous subcategory is undone first: the new one is recognised afresh from the code as read.
+        if (Original is null && recognizedOriginal is not null) { input.BaseModel = recognizedOriginal; recognizedOriginal = null; recognizedNote = null; recognizedItems = []; chosen.Clear(); familyPick.Clear(); }
         foreach (var id in chosen.Keys.Where(id => CurrentParameters.All(parameter => parameter.Id != id)).ToList()) chosen.Remove(id);
         familyPick.Clear();
         tagsOn.RemoveWhere(id => CurrentTags.All(tag => tag.Id != id));
-        if (HasParameters && input.BaseModel.Length == 0) input.BaseModel = input.Name;
-        else if (!HasParameters && wasParametric && string.IsNullOrWhiteSpace(input.Name)) input.Name = input.BaseModel;
+        if (HasParameters) { if (input.BaseModel.Length == 0) input.BaseModel = input.Name; RecognizeFromCode(); }
+        else if (!HasParameters && wasParametric)
+        {
+            // Leaving a subcategory with parameters: no value or model stays behind. A code split by the recognition goes back to the code as read; otherwise the typed model is the code.
+            input.Name = recognizedOriginal ?? (string.IsNullOrWhiteSpace(input.BaseModel) ? input.Name : input.BaseModel);
+            input.BaseModel = "";
+            input.Parameters = [];
+            chosen.Clear();
+            recognizedNote = null;
+            recognizedOriginal = null;
+        }
+        SuggestTags();
         SyncName();
     }
 
@@ -411,9 +519,11 @@
             catch (Exception exception) { Logger.LogWarning("Product parameters loading failed ({ErrorType}).", exception.GetType().Name); input.BaseModel = Original.Name; }
         }
         if (HasParameters && input.BaseModel.Length == 0) input.BaseModel = input.Name;
+        if (Original is null && InitialChoices.Count == 0) RecognizeFromCode();
         if (Original is null)
             foreach (var choice in InitialChoices)
                 if (CurrentParameters.Any(parameter => parameter.Id == choice.ParameterId && parameter.Values.Any(value => value.Id == choice.ValueId))) chosen[choice.ParameterId] = choice.ValueId;
+        if (Original is null) SuggestTags();
         SyncName();
         if (Original is null) return;
         try { inVehicles = (await Movements.GetVehicleStocksAsync(Original.Id, lifetime.Token)).Sum(stock => stock.Quantity); }
@@ -426,6 +536,11 @@
         input = Original is null
             ? new ProductInput { Category = InitialCategory, Subcategory = InitialSubcategory, Name = InitialName, Description = InitialDescription }
             : ProductInput.From(Original);
+        if (Original is null && InitialName.Length > 0 && TextNormalization.ForObjectNameOrCode(InitialName) != InitialName)
+        {
+            cleanedFrom = InitialName;
+            input.Name = TextNormalization.ForObjectNameOrCode(InitialName);
+        }
         if (Original is null && InitialImage is not null)
         {
             selectedImage = InitialImage;
@@ -466,18 +581,34 @@
             string.Equals(subcategory, input.Subcategory, StringComparison.OrdinalIgnoreCase)) ?? Subcategories.FirstOrDefault() ?? "";
     }
     private Task Close() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
+    // What the form lacks beyond its field messages: the required parameters of the subcategory and the reason of a change.
+    private List<ValidationItem> ExtraProblems()
+    {
+        var items = new List<ValidationItem>();
+        if (HasParameters && !ParametersComplete)
+            items.Add(new ValidationItem("Produs", ProductParameterRules.RequiredMessage(input.Subcategory, CurrentParameters.Select(parameter => parameter.Name))));
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        if (reasonError is not null) items.Add(new ValidationItem("Produs", reasonError));
+        return items;
+    }
+
+    // The form is invalid when it is sent: every message of the form, the parameters and the reason are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        SyncName();
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Produs", message)).ToList();
+        items.AddRange(ExtraProblems());
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
-        if (HasParameters && !ParametersComplete)
-        {
-            error = ProductParameterRules.RequiredMessage(input.Subcategory, CurrentParameters.Select(parameter => parameter.Name));
-            return;
-        }
         SyncName();
-        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
-        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        var extra = ExtraProblems();
+        if (extra.Count > 0) { validation = extra; return; }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation; a new product is saved directly.
@@ -509,7 +640,7 @@
             var existing = (await Repository.GetProductsAsync(lifetime.Token)).FirstOrDefault(product => TextNormalization.SameUniqueValue(product.Name, value.Name));
             if (existing is not null) throw new ProductOperationException(ProductCode.DuplicateMessage(existing.Name, existing.Category, existing.Subcategory));
             tracker?.Rebase();
-            await Staged.InvokeAsync(new StagedProduct(value, selectedImage));
+            await Staged.InvokeAsync(new StagedProduct(value, selectedImage, tagsOn.Where(id => CurrentTags.Any(tag => tag.Id == id)).ToList()));
         }
         catch (ProductOperationException exception) { error = exception.Message; }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }

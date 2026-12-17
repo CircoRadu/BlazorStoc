@@ -31,20 +31,21 @@ public partial class InvoicePickup
     private async Task FinalizeAsync()
     {
         if (finalizing || finished) return;
-        if (!CanFinalize) { showFinalizeBlockers = true; return; }
         showFinalizeBlockers = false;
-        finalizeError = finalizeNotice = null;
+        finalizeError = finalizeNotice = null; validation = null;
+        // Everything the finalizing lacks is collected first (the invoice, the dates, every row), then shown at once in the validation popup.
+        var items = new List<ValidationItem>();
+        foreach (var reason in FinalizeBlockedReasons()) items.Add(new ValidationItem("Factura", reason));
         var lines = NewLines.Concat(ExistingLines).Where(line => !line.Done && !Skipped(line)).ToList();
         foreach (var line in lines)
-            if (QuantityOf(line).Error is { } problem) { finalizeError = problem; return; }
-        if (NewLines.Any(line => !line.Done) && newDate is null || ExistingLines.Any(line => !line.Done) && existingDate is null) { finalizeError = "Alege data intrării."; return; }
+            if (QuantityOf(line).Error is { } problem) items.Add(new ValidationItem("Rândurile preluate", $"{LineLabel(line)}: {problem}"));
+        if (NewLines.Any(line => !line.Done) && newDate is null) items.Add(new ValidationItem("Intrările în stoc", "Alege data intrării produselor noi."));
+        if (ExistingLines.Any(line => !line.Done) && existingDate is null) items.Add(new ValidationItem("Intrările în stoc", "Alege data intrării produselor existente."));
         var candidatesNow = Candidates;
         foreach (var line in lines)
             if (NegativeStock(line) is not null && !line.Neg.IsResolved && !(candidatesNow.ContainsKey(line) && line.LinkCandidate))
-            { finalizeError = $"Stoc negativ la «{catalog.FirstOrDefault(product => product.Id == line.ProductId)?.Name}»: alege «Trec stocul pe 0» sau introdu cantitatea reală din depozit."; return; }
-        if (supplierId is null) { finalizeError = SupplierInvoiceRules.SupplierRequiredMessage; return; }
-        if (invoiceNumber.Trim().Length == 0) { finalizeError = SupplierInvoiceRules.NumberRequiredMessage; return; }
-        if (invoiceDate is null) { finalizeError = SupplierInvoiceRules.DateRequiredMessage; return; }
+                items.Add(new ValidationItem("Rândurile preluate", $"Stoc negativ la «{LineLabel(line)}»: alege «Trec stocul pe 0» sau introdu cantitatea reală din depozit."));
+        if (items.Count > 0) { validation = items; return; }
         finalizing = true;
         StateHasChanged();
         try
@@ -62,7 +63,7 @@ public partial class InvoicePickup
             {
                 try
                 {
-                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { PickupType = pickupType, SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate, Source = session?.IsXml == true ? SupplierInvoiceSources.EFactura : SupplierInvoiceSources.Ocr, EFacturaId = handoffMessageId }, lifetime.Token);
+                    createdInvoice = await SupplierInvoices.CreateAsync(new SupplierInvoiceInput { PickupType = pickupType, SupplierId = supplierId, Number = invoiceNumber, Date = invoiceDate, Source = session?.IsXml == true ? SupplierInvoiceSources.EFactura : SupplierInvoiceSources.Ocr, EFacturaId = handoffMessageId, CurrencyId = await ReadCurrencyIdAsync() }, lifetime.Token);
                     await RecordRecognitionAsync(createdInvoice.Id);
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
@@ -104,6 +105,7 @@ public partial class InvoicePickup
                         line.CreatedProductId = created.Id;
                         productId = created.Id;
                         if (line.Staged.Image is { } image) await ImageStore.SaveAsync(created.Id, image, lifetime.Token);
+                        if (line.Staged.TagIds is { Count: > 0 } tagIds) await TagRepository.SetProductTagsAsync(created.Id, tagIds, lifetime.Token);
                     }
                     var input = new StockMovementInput { Kind = StockMovementKind.Entry, Date = isNew ? newDate : existingDate, Quantity = QuantityOf(line).Quantity, Description = line.EntryDescription, ProjectComponentId = line.ComponentId, InvoiceId = createdInvoice!.Id,
                         InvoiceQuantity = QuantityOf(line).Quantity, DuplicateReason = line.RetakeAnyway && TakenQuantity(line) is not null ? "Produs preluat din nou la preluarea facturii, confirmat de utilizator" : "" };
@@ -172,5 +174,20 @@ public partial class InvoicePickup
             step2Error = "Catalogul de produse nu a putut fi citit. Reîncearcă prin „Pasul precedent” și „Pasul următor”.";
         }
         finally { step2Loading = false; }
+    }
+
+    // The currency the document names (e-Factura DocumentCurrencyCode, or the currency field of a PDF template), matched with the nomenclator by its ISO code (or by a known name such as "Lei").
+    // Null when the document names none or the nomenclator does not have it: the invoice then has no currency ("—"); a currency is never created here.
+    private async Task<int?> ReadCurrencyIdAsync()
+    {
+        var text = reading?.Extraction.Fields.FirstOrDefault(field => field.Meaning == InvoiceFieldMeanings.Currency && field.Value.Trim().Length > 0)?.Value.Trim();
+        if (string.IsNullOrEmpty(text) || Services.GetService(typeof(ICurrencyRepository)) is not ICurrencyRepository repository) return null;
+        try
+        {
+            var code = CurrencyRules.CodeOfName(text) ?? (CurrencyRules.IsCode(CurrencyRules.CleanCode(text)) ? CurrencyRules.CleanCode(text) : null);
+            if (code is null) return null;
+            return (await repository.GetAllAsync(lifetime.Token)).FirstOrDefault(item => item.Code == code && item.Active)?.Id;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { return null; }
     }
 }

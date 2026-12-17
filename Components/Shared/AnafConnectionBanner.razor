@@ -1,0 +1,42 @@
+@implements IDisposable
+@inject IAnafAuthService AnafAuth
+@inject IAccessControl Access
+@inject NavigationManager Navigation
+@* Above every page, for every signed-in user: the sign-in to ANAF was lost or is about to end. The administrator is sent to Setari -> ANAF, the others are told to call the administrator. *@
+@if (problem is not null)
+{
+    <div class="error-banner anaf-connection-alert" id="anaf-connection-alert" role="alert">
+        <strong>Autentificarea în ANAF are o problemă.</strong> @problem
+        @if (isAdministrator)
+        {
+            <text> Autentifică aplicația din nou în Setări → ANAF.</text> <a class="refresh act-nav" href="/setari?tab=anaf">Deschide Setări → ANAF</a>
+        }
+        else
+        {
+            <text> Preluarea facturilor din RO-eFactura și interogările ANAF nu funcționează până se rezolvă: contactează administratorul aplicației.</text>
+        }
+    </div>
+}
+
+@code {
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(5);
+    private string? problem;
+    private bool isAdministrator, disposed;
+    private Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { isAdministrator = await Access.HasAsync("setari-anaf.edit"); } catch (Exception) { isAdministrator = false; }
+        await LoadAsync();
+        timer = new Timer(_ => _ = InvokeAsync(async () => { if (disposed) return; var before = problem; await LoadAsync(); if (before != problem) StateHasChanged(); }), null, RefreshInterval, RefreshInterval);
+    }
+
+    // A module that is out, or any other fault, simply shows no banner: the banner must never break a page.
+    private async Task LoadAsync()
+    {
+        try { problem = await AnafAuth.GetConnectionProblemAsync(); }
+        catch (Exception) { problem = null; }
+    }
+
+    public void Dispose() { disposed = true; timer?.Dispose(); }
+}

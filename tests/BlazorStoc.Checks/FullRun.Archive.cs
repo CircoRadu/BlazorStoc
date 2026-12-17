@@ -48,6 +48,7 @@ data = await new DemoProductRepository().GetProductsAsync();
                 SupplierChecks.Rules(Check);
                 await SupplierChecks.ComponentsAsync(Check);
                 await SupplierChecks.PickupAsync(Check);
+                await CurrencyChecks.RunAsync(Check);
             },
             ["groups"] = async () => await ProductGroupsChecks.RunAsync(Check),
             ["reasons"] = () => { ReasonSummaryChecks.Run(Check); UserTypeNewRightsChecks.Run(Check); return Task.CompletedTask; },

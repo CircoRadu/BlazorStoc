@@ -187,7 +187,10 @@ public sealed class InvoiceEntryWarningException(string message, bool exceeds, i
 public sealed record FreeEntry(int MovementId, int ProductId, string ProductName, int Quantity, DateOnly Date, FreeEntryType? Type,
     int? SupplierId, string? SupplierName, string? Reference, string Description, string Operator);
 // Type null = every entry with a recorded reason; Unspecified = the older entries recorded without one.
-public sealed record FreeEntryQuery(FreeEntryType? Type = null, int? SupplierId = null, int? OlderThanDays = null, bool Unspecified = false);
+// The free entries chosen for one product of the invoice typed by hand (the result of the wizard "Preia intrari libere").
+public sealed record FreeEntryPick(int ProductId, IReadOnlyList<FreeEntry> Entries);
+// ProductId limits the list to the free entries of one product (the manual invoice pickup picks them product by product).
+public sealed record FreeEntryQuery(FreeEntryType? Type = null, int? SupplierId = null, int? OlderThanDays = null, bool Unspecified = false, int? ProductId = null);
 
 public interface IStockMovementRepository
 {
@@ -488,8 +491,8 @@ public static class StockMovementRules
     public static DateOnly ParseLegacyDate(string value) => DateOnly.ParseExact(value.Trim(), "dd-MM-yyyy", CultureInfo.InvariantCulture);
 
     // allowVehicleTransfer: the movement being edited is an existing move between vehicles (made from the vehicle page).
-    public static StockMovementInput Validated(StockMovementInput input, StockMovementKind kind, bool isEdit, DateOnly? today = null,
-        bool allowVehicleTransfer = false)
+    /// <summary>Everything wrong with the movement, all at once (empty = complete): the list the forms show in the validation popup.</summary>
+    public static IReadOnlyList<string> Problems(StockMovementInput input, StockMovementKind kind, bool isEdit, DateOnly? today = null, bool allowVehicleTransfer = false)
     {
         var errors = new List<string>();
         var description = TextNormalization.ForStorage(input.Description ?? string.Empty);
@@ -502,7 +505,18 @@ public static class StockMovementRules
         var duplicateReason = ChangeReasonRules.Normalize(input.DuplicateReason);
         if (duplicateReason.Length > 0 && ChangeReasonRules.ValidationError(duplicateReason) is { } duplicateError) errors.Add(duplicateError);
         if (isEdit && ChangeReasonRules.ValidationError(reason) is { } reasonError) errors.Add(reasonError);
+        return errors;
+    }
+
+    public static StockMovementInput Validated(StockMovementInput input, StockMovementKind kind, bool isEdit, DateOnly? today = null,
+        bool allowVehicleTransfer = false)
+    {
+        var errors = Problems(input, kind, isEdit, today, allowVehicleTransfer);
         if (errors.Count > 0) throw new StockMovementOperationException(string.Join(" ", errors));
+        var description = TextNormalization.ForStorage(input.Description ?? string.Empty);
+        var reference = TextNormalization.ForStorage(input.Reference ?? string.Empty);
+        var reason = ChangeReasonRules.Normalize(input.Reason);
+        var duplicateReason = ChangeReasonRules.Normalize(input.DuplicateReason);
         return Cleaned(input, kind, description, reference, reason, duplicateReason);
     }
 

@@ -1,0 +1,24 @@
+# Preluarea intrărilor libere pe factura introdusă de mână
+Cautare: preluare intrari libere factura manuala produs intrare fara factura wizard legare
+
+Pe pagina „Preluare manuală factură nouă”, butonul „Preia intrări libere” leagă de factură intrări deja existente în stoc, fără factură, în loc să creeze intrări noi. Stocul nu se modifică; legarea se face la „Preia factura”.
+
+## Elemente
+### Wizard „Preia intrări libere”
+- Produs * | listă | Produsul căutat după cod sau denumire; lista se filtrează pe măsură ce scrii.
+- Arată intrări libere | buton | Deschide fereastra cu intrările libere ale produsului ales.
+- De preluat în factură | listă | Produsele alese, cu numărul de intrări, cantitatea și datele lor; creionul le editează, coșul scoate produsul din listă.
+- Continuă | buton | Trece la verificare; cere cel puțin un produs cu intrări.
+- Preia în factură | buton | Adaugă în tabelul facturii câte un rând pentru fiecare cod de produs.
+### Fereastra intrărilor unui produs
+- Intrările libere | tabel | Data, cantitatea, motivul, furnizorul, referința și descrierea; se bifează intrările care sunt pe factură, unul sau mai multe (produsul poate fi sosit în mai multe transporturi).
+- Furnizorul facturii | insignă | Marchează intrările înregistrate pentru furnizorul facturii; ele apar primele.
+- Adaugă la listă / Salvează alegerea | buton | Păstrează intrările bifate.
+
+## Flux: Cum preiau intrări libere pe o factură
+1. Completează furnizorul, numărul și data facturii.
+2. Apasă „Preia intrări libere”, alege un produs și apasă „Arată intrări libere”.
+3. Bifează intrările produsului care sunt pe factură și apasă „Adaugă la listă”; repetă pentru alte produse.
+4. Apasă „Continuă”, verifică lista și apasă „Preia în factură”.
+5. În tabelul facturii apare câte un rând pentru fiecare produs; creionul rândului redeschide intrările alese.
+6. Apasă „Preia factura” și alege Total sau Parțial; intrările se leagă de factură.

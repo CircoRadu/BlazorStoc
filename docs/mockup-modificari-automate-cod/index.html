@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: modificari automate ale codului la pregatirea unui produs nou</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c;--ink:#192d31;--amber:#8a5a00;--amberbg:#fff6df;--amberline:#ecd08a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f5f7f6;padding:24px}
+h1{font-size:18px;margin:0 0 4px}.lead{color:var(--muted);margin:0 0 18px;max-width:920px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:1240px;align-items:start}@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}.card h2{margin:0 0 2px;font-size:15px}.card>small{display:block;color:var(--muted);margin-bottom:12px}
+label{display:block;font-size:12px;font-weight:600;color:#36514b;margin-top:10px}
+.code-field{display:flex;gap:8px;margin-top:6px}.code-field input{flex:1;min-width:0;height:39px;border:1px solid #e0e7e3;border-radius:6px;padding:10px 12px;font:inherit;font-size:12px;color:#526561}
+.ico{width:39px;height:39px;border:1px solid #c9d6d2;border-radius:6px;background:#fff;color:var(--green);font-size:15px;padding:0}
+select{width:100%;height:39px;border:1px solid #e0e7e3;border-radius:6px;padding:0 10px;font:inherit;font-size:12px;margin-top:6px;background:#fff;color:#526561}
+.auto{margin:12px 0 0;border:1px solid var(--amberline);background:var(--amberbg);border-radius:10px;padding:10px 14px;font-size:13px;color:#4a3a10}
+.auto>b{display:flex;align-items:center;gap:8px;color:var(--amber)}
+.auto>b span.top{margin-left:auto}
+.chg{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid #f0e2b4}.chg:first-of-type{border-top:0}
+.chg .what{flex:1}.chg .what small{display:block;color:#7a6a3a}
+.diff{font-family:Consolas,monospace;font-size:12px;background:#fff;border:1px solid #f0e2b4;border-radius:5px;padding:2px 6px;display:inline-block;margin-top:3px}
+.diff .del{background:#fbe3df;text-decoration:line-through;color:#8a2d26}.diff .add{background:#dff1e7;color:#0f6a4f}.diff s{opacity:.7}
+.btn{border-radius:7px;padding:6px 11px;font:inherit;font-weight:600;font-size:12px;cursor:pointer;border:1px solid #d8c07a;background:#fff;color:#6a4a00;white-space:nowrap}
+.btn.link{border:0;background:none;text-decoration:underline;padding:6px 4px}
+.btn.green{border-color:#8cc9ae;background:#e4f4ec;color:#0f6a4f}
+.reverted{margin:12px 0 0;border:1px dashed #c9d6d2;border-radius:10px;padding:8px 14px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.final{margin:12px 0 0;font-size:12px;color:var(--muted)}.final b{color:var(--ink);font-family:Consolas,monospace}
+.cmp{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;margin-top:6px}.cmp span{color:var(--muted)}.cmp b{font-family:Consolas,monospace}
+.notes{max-width:1240px;margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 22px 16px}.notes h3{margin:14px 0 4px}.notes ul{margin:6px 0 0 18px;padding:0}.notes li{margin:4px 0}
+table{border-collapse:collapse;font-size:13px;margin-top:6px;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:#f4f8f6;font-size:12px}
+</style></head><body>
+<h1>Modificări automate ale codului: întotdeauna vizibile, cu revenire la codul inițial</h1>
+<p class="lead">Orice transformare pe care aplicația o face singură asupra codului preluat din factură (curățare, separarea unei valori de parametru, compunerea codului final) apare într-un panou galben sub câmpul de cod, cu <b>înainte → după</b> și buton de revenire. Revenirea e respectată: modificarea nu se mai aplică singură peste alegerea utilizatorului.</p>
+
+<div class="grid">
+<section class="card"><h2>1 · Separarea unei valori de parametru</h2><small>Codul din factură: <b>DS-2CD1021-I-2.8mm</b>, subcategoria Camere IP (Lungime focală: 2.8, 4 mm)</small>
+<div id="c1"></div></section>
+
+<section class="card"><h2>2 · Curățarea spațiilor</h2><small>Codul din factură: <b>"  MSTAY8   RL "</b> (spații la capete și duble în interior)</small>
+<div id="c2"></div></section>
+
+<section class="card"><h2>3 · Mai multe modificări odată</h2><small>Codul din factură: <b>" DS-2CD1021-I  2,8mm "</b>: curățare + valoare separată. Revenirea se face pe fiecare, sau pe toate.</small>
+<div id="c3"></div></section>
+
+<section class="card"><h2>4 · Revenit: nu se mai aplică singură</h2><small>După „Revino la codul inițial” panoul rămâne ca urmă, cu posibilitatea de a aplica din nou.</small>
+<div class="code-field"><input value="DS-2CD1021-I-2.8mm" readonly></div>
+<div class="reverted"><span>↩ Codul inițial a fost păstrat (valoarea 2,8 mm nu a fost separată). Alege tu valoarea mai jos.</span><button class="btn link" type="button">Aplică din nou</button></div>
+<label>Lungime focală *<select><option>Alege valoarea…</option></select></label>
+<p class="final">Codul în catalog va fi: <b>DS-2CD1021-I-2.8mm - …</b> (valoarea apare de două ori dacă nu o alegi tu; aplicația te avertizează).</p></section>
+</div>
+
+<div class="notes"><h3>Ce modificări automate există și cum se arată</h3>
+<table><tr><th>Modificare automată</th><th>Unde se întâmplă</th><th>Înainte → după</th><th>Revenire</th></tr>
+<tr><td>Curățare spații (capete, duble)</td><td>la schimbarea câmpului / la pregătire</td><td><code>"  MSTAY8   RL "</code> → <code>MSTAY8 RL</code></td><td>Restaurează textul exact din factură (apoi se cere confirmarea la salvare)</td></tr>
+<tr><td>Valoare de parametru separată din cod</td><td>alegerea subcategoriei cu parametri</td><td><code>DS-2CD1021-I-2.8mm</code> → model <code>DS-2CD1021-I</code> + Lungime focală 2,8 mm</td><td>Model = codul întreg, valorile alese de recunoaștere se șterg</td></tr>
+<tr><td>Cod compus (model + valori)</td><td>subcategorii cu parametri</td><td>model <code>DS-2CD1021-I</code> + 2,8 mm → <code>DS-2CD1021-I - 2.8 mm</code></td><td>Nu e modificare a codului din factură; se arată doar „Cod în catalog”, fără revenire (se schimbă prin valori)</td></tr>
+<tr><td>Etichete bifate după descriere</td><td>descriere / subcategorie</td><td>(nu schimbă codul)</td><td>Panou separat, aceeași formă: „Etichete bifate după descriere: ColorVu” cu „Debifează toate cele propuse”</td></tr></table>
+<h3>Reguli propuse</h3><ul>
+<li><b>Codul inițial</b> se reține de la deschiderea ferestrei (textul exact din factură, în ordinea citirii) și nu se pierde la editări; butonul „Revino la codul inițial” e activ doar cât codul curent diferă de el.</li>
+<li><b>Panoul</b> apare numai când a existat o modificare automată; fiecare rând are cauza în cuvinte, înainte/după cu diferența colorată, buton propriu „Revino”. Dacă există două sau mai multe modificări apare și „Revino la codul inițial” pentru toate.</li>
+<li><b>Dacă utilizatorul editează codul</b> manual, modificările automate rămase se consideră acceptate și panoul dispare (nu mai e nimic de revenit).</li>
+<li><b>Revenirea nu se anulează singură:</b> schimbarea subcategoriei nu mai reia recunoașterea pentru codul respins; „Aplică din nou” o repune.</li>
+<li><b>Jurnal / pregătire factură:</b> la finalizarea preluării, codul din factură și codul din catalog sunt ținute împreună (codul furnizorului rămâne legat de produs), ca să se potrivească la facturile următoare.</li>
+<li>Se aplică ambelor ferestre: „Adaugă produs” (cod scris de utilizator: doar curățarea, deci panoul apare rar) și „Pregătește produs nou” din Preluare factură (aici apar toate).</li></ul></div>
+
+<script>
+function row(w,d,btn){return `<div class="chg"><div class="what">${w}<br><span class="diff">${d}</span></div>${btn}</div>`}
+function field(v,model){return `<label>${model?'Model':'Cod produs'} *<span class="code-field"><input value="${v}" readonly><button class="ico" type="button">⧉</button></span></label>`}
+function panel(rows,all){return `<div class="auto"><b>⚙ Modificări automate ale codului${all?'<span class="top"><button class="btn" type="button">↩ Revino la codul inițial</button></span>':''}</b>${rows}</div>`}
+document.getElementById('c1').innerHTML=field('DS-2CD1021-I',true)+
+ panel(row('Valoarea <b>Lungime focală: 2,8 mm</b> a fost separată din cod și preselectată.<small>Modelul este acum fără valoare; poți schimba valoarea mai jos.</small>','<span class="del">DS-2CD1021-I-2.8mm</span> → <span class="add">DS-2CD1021-I</span> + <span class="add">2,8 mm</span>','<button class="btn" type="button">↩ Revino la cod inițial</button>'),false)+
+ '<label>Lungime focală *<select><option>2,8 mm</option><option>4 mm</option></select></label><p class="final">Cod în catalog: <b>DS-2CD1021-I - 2.8 mm</b> · cod din factură: <b>DS-2CD1021-I-2.8mm</b></p>';
+document.getElementById('c2').innerHTML=field('MSTAY8 RL',false)+
+ panel(row('Spațiile de la capete și cele duble au fost curățate.<small>Codul se salvează fără spații în plus.</small>','<span class="del">"  MSTAY8   RL "</span> → <span class="add">MSTAY8 RL</span>','<button class="btn" type="button">↩ Revino la cod inițial</button>'),false);
+document.getElementById('c3').innerHTML=field('DS-2CD1021-I',true)+
+ panel(row('Spații curățate.','<span class="del">" DS-2CD1021-I  2,8mm "</span> → <span class="add">DS-2CD1021-I 2,8mm</span>','<button class="btn" type="button">↩ Revino</button>')+
+       row('Valoarea <b>Lungime focală: 2,8 mm</b> separată din cod.','<span class="del">DS-2CD1021-I 2,8mm</span> → <span class="add">DS-2CD1021-I</span> + <span class="add">2,8 mm</span>','<button class="btn" type="button">↩ Revino</button>'),true)+
+ '<div class="cmp"><span>Cod din factură:</span><b>" DS-2CD1021-I  2,8mm "</b><span>Cod în catalog:</span><b>DS-2CD1021-I - 2.8 mm</b></div>';
+document.querySelectorAll('.btn').forEach(b=>b.addEventListener('click',()=>{const a=b.closest('.card').querySelector('.auto');if(a&&!b.classList.contains('link')){a.style.opacity=.45;a.querySelector('b').insertAdjacentHTML('beforeend',' <i style="font-weight:400">(revenit)</i>')}}));
+</script></body></html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: Atașează intrarea la factură - wizard în 2 pași</title>
+<style>
+:root{--green:#13796a;--green-d:#0f665a;--line:#e4eae8;--muted:#60766c;--red:#a83a36}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#e9eeec;padding:32px}
+.dialog{width:640px;max-width:100%;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(20,40,35,.18);overflow:hidden}
+.head{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#f1f7f4;border-bottom:1px solid var(--line);color:var(--green);font-weight:700;font-size:14px}
+.help{border:1px solid #b9cfc8;border-radius:6px;background:#fff;color:var(--green);font-size:12px;padding:3px 10px;font-weight:600}
+.body{padding:20px 28px 26px}
+.steps{display:flex;align-items:center;gap:10px;margin:0 0 20px}
+.step{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:13px}
+.step b{width:24px;height:24px;border-radius:50%;border:1.5px solid #b8c4be;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.step.on{color:var(--green)}.step.on b{background:var(--green);border-color:var(--green);color:#fff}
+.step.done b{background:#d9ede7;border-color:var(--green);color:var(--green)}
+.bar{flex:1;height:2px;background:var(--line);max-width:80px}.bar.done{background:var(--green)}
+ul.entries{margin:0 0 18px;padding-left:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+label{display:block;font-weight:600;font-size:13px}
+.box{margin-top:8px;border:1px solid #c9d6d2;border-radius:8px;height:46px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;font-weight:400;color:#192d31}
+.box.ph{color:#8da09a}
+textarea{display:block;width:100%;margin-top:8px;border:1px solid #c9d6d2;border-radius:8px;height:92px;padding:10px 14px;font:inherit;resize:vertical}
+.note{color:var(--muted);font-size:12px;margin-top:8px}
+.actions{display:flex;gap:14px;margin-top:26px}
+button{height:40px;padding:0 20px;border-radius:8px;border:1px solid;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.primary{background:var(--green);border-color:var(--green);color:#fff}.primary:hover{background:var(--green-d)}
+.nav{background:#eef3f6;border-color:#c5d3dc;color:#3a5668}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+.summary{background:#f6faf8;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:20px;font-size:13px}
+.summary div{display:flex;gap:8px;padding:2px 0}.summary span{color:var(--muted);min-width:90px}
+h3{margin:0 0 4px;font-size:15px}
+.q{color:var(--muted);font-size:13px;margin:0 0 16px}
+.toggle{display:flex;align-items:center;gap:16px;margin:4px 0 6px}
+.sw{position:relative;width:56px;height:30px;border-radius:16px;background:#b8c4be;cursor:pointer;transition:.15s;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on{background:var(--green)}.sw.on::after{left:29px}
+.tlabel{font-weight:700;font-size:16px}
+.result{margin-top:14px;border-radius:10px;padding:12px 16px;font-size:13px;border:1px solid}
+.result.total{background:#e8f5f0;border-color:#b6dccf;color:#0d5b4e}
+.result.partial{background:#fff6e0;border-color:#efd9a0;color:#7a5a00}
+.hint{margin:0 0 14px;color:var(--muted);font-size:12px;text-align:center}
+</style></head><body>
+<p class="hint">Mockup interactiv: apasă „Continuă", mută comutatorul din pasul 2, apoi „Atașează". Butoanele „Înapoi" și „Anulează" funcționează.</p>
+<div class="dialog">
+  <div class="head"><span>✥ Atașează intrarea la factură</span><span class="help">? Ajutor</span></div>
+  <div class="body">
+    <div class="steps">
+      <div class="step on" id="s1"><b>1</b>Intrarea și factura</div><div class="bar" id="bar"></div><div class="step" id="s2"><b>2</b>Acoperirea facturii</div>
+    </div>
+
+    <!-- Pasul 1: neschimbat, doar butonul principal devine Continuă -->
+    <div id="p1">
+      <ul class="entries"><li>1 buc. · 16.11.2026 · Corecție în plus stoc - 1 buc</li></ul>
+      <div class="grid">
+        <label>Furnizor *<div class="box">TELESYSTEM SRL <span style="color:#8da09a">×</span></div></label>
+        <label>Factura *<div class="box ph" id="invbox">Caută sau alege factura...</div></label>
+      </div>
+      <label style="margin-top:18px">Motivare *<textarea id="reason"></textarea></label>
+      <div class="note">Dacă cantitățile intrărilor diferă de cele pe factură, spune în motiv de ce. Stocul nu se modifică.</div>
+      <div class="actions"><button class="primary" onclick="go(2)">Continuă</button><button class="danger">Anulează</button></div>
+    </div>
+
+    <!-- Pasul 2: factura se acoperă total sau parțial -->
+    <div id="p2" style="display:none">
+      <div class="summary">
+        <div><span>Furnizor</span><b>TELESYSTEM SRL</b></div>
+        <div><span>Factura</span><b>TSS.00118184.FC</b></div>
+        <div><span>Intrări</span>1 intrare · 1 buc.</div>
+      </div>
+      <h3>Intrările acoperă factura?</h3>
+      <p class="q">Alege dacă, odată cu această atașare, toată factura este preluată în stoc sau doar o parte din ea.</p>
+      <div class="toggle"><div class="sw on" id="sw" role="switch" aria-checked="true" tabindex="0" onclick="flip()"></div><span class="tlabel" id="tl">Total</span></div>
+      <div class="result total" id="res"><b>Preluare totală.</b> Factura este marcată ca <b>preluată total</b>: toate produsele ei au intrat în stoc.</div>
+      <div class="actions"><button class="primary" onclick="done()">Atașează</button><button class="nav" onclick="go(1)">Înapoi</button><button class="danger">Anulează</button></div>
+    </div>
+
+    <div id="ok" style="display:none">
+      <div class="result total" id="okmsg"></div>
+      <div class="actions"><button class="nav" onclick="location.reload()">Reia mockup-ul</button></div>
+    </div>
+  </div>
+</div>
+<script>
+let total=true;
+function go(n){
+  document.getElementById("p1").style.display=n==1?"":"none";
+  document.getElementById("p2").style.display=n==2?"":"none";
+  document.getElementById("s1").className="step "+(n==1?"on":"done");
+  document.getElementById("s2").className="step "+(n==2?"on":"");
+  document.getElementById("bar").className="bar "+(n==2?"done":"");
+}
+function flip(){
+  total=!total;
+  document.getElementById("sw").classList.toggle("on",total);
+  document.getElementById("sw").setAttribute("aria-checked",total);
+  document.getElementById("tl").textContent=total?"Total":"Parțial";
+  const r=document.getElementById("res");
+  r.className="result "+(total?"total":"partial");
+  r.innerHTML=total?"<b>Preluare totală.</b> Factura este marcată ca <b>preluată total</b>: toate produsele ei au intrat în stoc.":"<b>Preluare parțială.</b> Factura este marcată ca <b>preluată parțial</b>: o parte din produse nu au intrat încă în stoc și factura rămâne deschisă pentru o nouă preluare.";
+}
+document.addEventListener("keydown",e=>{if((e.key===" "||e.key==="Enter")&&document.activeElement.id==="sw"){e.preventDefault();flip()}});
+function done(){
+  document.getElementById("p2").style.display="none";
+  document.getElementById("ok").style.display="";
+  document.getElementById("okmsg").innerHTML="Intrarea a fost atașată la factura TSS.00118184.FC. Factura este acum <b>preluată "+(total?"total":"parțial")+"</b>.";
+}
+</script>
+</body></html>

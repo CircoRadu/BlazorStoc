@@ -30,10 +30,12 @@ else
 {
     <section class="catalog consumption-filters">
         <div class="catalog-body pad-top">
-        <div class="editor-grid">
+        <div class="consum-filter-row">
             <SearchableSelect Id="consum-beneficiary" Label="Beneficiar" Placeholder="Toți beneficiarii" EmptyText="Niciun beneficiar găsit."
                               Options="BeneficiaryOptions" SelectedId="beneficiaryId" SelectedIdChanged="BeneficiaryChangedAsync" />
-                    <ActivityTakeButton OnTaken="ReloadBeneficiariesAsync" />
+            <ActivityTakeButton OnTaken="ReloadBeneficiariesAsync" />
+        </div>
+        <div class="consum-filter-grid">
             <SearchableSelect Id="consum-project" Label="Proiect" Placeholder="Toate proiectele" EmptyText="Niciun proiect găsit."
                               Options="ProjectOptions" SelectedId="projectId" SelectedIdChanged="id => projectId = id" Disabled="beneficiaryId is null" />
             <label for="consum-from">De la <PickOnlyDate Id="consum-from" @bind-Value="from" Max="@StockMovementRules.StorageDate(StockMovementRules.Today)" /></label>

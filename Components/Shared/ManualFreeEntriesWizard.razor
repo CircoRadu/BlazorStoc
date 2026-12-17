@@ -1,0 +1,150 @@
+@using BlazorStoc.Services
+@* "Preia intrări libere" of the manual invoice pickup: a wizard of two steps. 1: products and their free entries (a product is chosen, its entries are ticked in a window of
+   their own, the choice goes to the list; then the next product); 2: the check before the rows are made. Nothing is written here: the result (one pick for each product)
+   goes back to the page, which adds one row for each product and ties the entries to the invoice at "Preia factura". *@
+<AppDialog PanelClass="invoice-modal wide" TitleId="free-wizard-title" HelpTopic="preluare-manuala-intrari-libere" HelpAbout="Preluarea intrărilor libere pe factură" OnClose="Cancelled"><TitleContent>Preia intrări libere</TitleContent><ChildContent>
+    <ol class="wizard-steps" aria-label="Pașii preluării intrărilor libere">
+        @for (var number = 1; number <= StepTitles.Length; number++)
+        {
+            var current = number;
+            <li class="wizard-step @(current < step ? "done" : current == step ? "current" : "todo")" aria-current="@(current == step ? "step" : null)">
+                <span class="wizard-circle">@(current < step ? "✓" : current.ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
+                <span class="wizard-title">@StepTitles[current - 1]</span>
+            </li>
+        }
+    </ol>
+    @if (step == 1)
+    {
+        <div class="free-wizard-pick">
+            <div>
+                <span class="field-label">Produs *</span>
+                <SearchableSelect Id="free-wizard-product" Label="Produs" Placeholder="Scrie codul sau denumirea produsului…" EmptyText="Niciun produs găsit."
+                                  Options="ProductOptions" SelectedId="productId" SelectedIdChanged="@((int? id) => { productId = id; error = null; })" />
+            </div>
+            <button type="button" class="primary" id="free-wizard-show" @onclick="ShowEntries">Arată intrări libere</button>
+        </div>
+        <small class="form-note">Alegi un produs, bifezi intrările lui libere într-o fereastră separată, apoi poți alege alt produs. Un produs ales din nou își redeschide intrările alese.</small>
+        <h3 class="free-wizard-title">De preluat în factură <span class="count-badge">@staged.Count</span></h3>
+        @if (staged.Count == 0) { <div class="empty-state" id="free-wizard-empty"><h3>Niciun produs ales încă</h3></div> }
+        else
+        {
+            <div class="table-scroll"><table class="free-wizard-table"><thead><tr><th class="manual-del-col"><span class="sr-only">Operații</span></th><th>COD PRODUS</th><th class="number">INTRĂRI</th><th class="number">CANTITATE</th><th>DATE INTRĂRI</th></tr></thead><tbody>
+            @foreach (var item in staged)
+            {
+                <tr @key="item.ProductId">
+                    <td class="free-wizard-ops"><button type="button" class="row-icon edit" aria-label="@($"Editează intrările produsului {NameOf(item.ProductId)}")" title="Editează intrările" @onclick="() => Open(item.ProductId)"></button>
+                        <button type="button" class="row-icon delete" aria-label="@($"Scoate produsul {NameOf(item.ProductId)} din listă")" title="Scoate din listă" @onclick="() => Unstage(item.ProductId)"></button></td>
+                    <td>@NameOf(item.ProductId)</td>
+                    <td class="number">@item.Entries.Count</td>
+                    <td class="number">@item.Entries.Sum(entry => entry.Quantity)</td>
+                    <td>@string.Join(", ", item.Entries.Select(entry => StockMovementRules.DisplayDate(entry.Date)))</td>
+                </tr>
+            }
+            </tbody></table></div>
+        }
+        @if (error is not null) { <div class="validation-message" role="alert">@error</div> }
+        @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+        <div class="editor-actions">
+            <button type="button" class="primary" id="free-wizard-next" @onclick="Next">Continuă</button>
+            <button type="button" class="refresh act-close" id="free-wizard-cancel" @onclick="Cancelled">Anulează</button>
+            @if (staged.Count > 0) { <span class="free-pick-total">@Totals</span> }
+        </div>
+    }
+    else
+    {
+        <div class="free-wizard-summary" id="free-wizard-summary">În tabelul facturii se @(staged.Count == 1 ? "va genera" : "vor genera") <strong>@staged.Count @(staged.Count == 1 ? "rând" : "rânduri")</strong>, câte unul pentru fiecare cod de produs.@(MergedCount > 0 ? " Produsele care au deja un rând cu intrări libere pe factură își completează rândul." : "")</div>
+        <div class="table-scroll"><table class="free-wizard-table"><thead><tr><th>COD PRODUS</th><th>INTRĂRI (DATA · BUC. · FURNIZOR)</th><th class="number">CANTITATE</th></tr></thead><tbody>
+        @foreach (var item in staged)
+        {
+            <tr @key="item.ProductId">
+                <td>@NameOf(item.ProductId)</td>
+                <td>@foreach (var entry in item.Entries) { <div>@StockMovementRules.DisplayDate(entry.Date) · @entry.Quantity buc. · @(entry.SupplierName ?? "—")</div> }</td>
+                <td class="number">@item.Entries.Sum(entry => entry.Quantity)</td>
+            </tr>
+        }
+        </tbody></table></div>
+        @if (OtherSupplier) { <small class="form-note" role="status">⚠ Unele intrări sunt înregistrate pentru alt furnizor decât cel al facturii@(InvoiceSupplierName is null ? "" : $" ({InvoiceSupplierName})"). Le poți prelua, dar verifică.</small> }
+        <small class="form-note">Stocul nu se modifică: intrările libere se leagă de factură la „Preia factura”.</small>
+        <div class="editor-actions">
+            <button type="button" class="primary" id="free-wizard-done" @onclick="FinishAsync">Preia în factură</button>
+            <button type="button" class="refresh act-nav" id="free-wizard-back" @onclick="Back">Înapoi</button>
+            <button type="button" class="refresh act-close" id="free-wizard-cancel2" @onclick="Cancelled">Anulează</button>
+            <span class="free-pick-total">@Totals</span>
+        </div>
+    }
+</ChildContent></AppDialog>
+
+@if (picking is { } pickingId)
+{
+    <ProductFreeEntriesDialog @key="pickingId" ProductId="pickingId" ProductText="@NameOf(pickingId)" InvoiceSupplierId="InvoiceSupplierId" InvoiceSupplierName="InvoiceSupplierName"
+                              Hidden="Taken" Selected="@(staged.FirstOrDefault(item => item.ProductId == pickingId)?.Entries.Select(entry => entry.MovementId).ToList() ?? [])"
+                              Confirmed="PickedAsync" Cancelled="ClosePick" />
+}
+
+@code {
+    private sealed class Staged { public int ProductId { get; init; } public List<FreeEntry> Entries { get; set; } = []; }
+
+    private static readonly string[] StepTitles = ["Produse și intrări", "Verificare"];
+
+    [Parameter, EditorRequired] public IReadOnlyList<Product> Products { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<SelectOption> ProductOptions { get; set; } = [];
+    [Parameter] public int? InvoiceSupplierId { get; set; }
+    [Parameter] public string? InvoiceSupplierName { get; set; }
+    // The entries already on rows of the invoice (not offered again) and the products that already have such a row (their row is completed).
+    [Parameter] public IReadOnlySet<int> Taken { get; set; } = new HashSet<int>();
+    [Parameter] public IReadOnlySet<int> ProductsOnInvoice { get; set; } = new HashSet<int>();
+    [Parameter] public EventCallback<IReadOnlyList<FreeEntryPick>> Done { get; set; }
+    [Parameter] public EventCallback Cancelled { get; set; }
+
+    private readonly List<Staged> staged = [];
+    private int step = 1;
+    private int? productId, picking;
+    private string? error;
+
+    private string NameOf(int id) => Products.FirstOrDefault(product => product.Id == id)?.Name ?? "—";
+    private int MergedCount => staged.Count(item => ProductsOnInvoice.Contains(item.ProductId));
+    private bool OtherSupplier => InvoiceSupplierId is { } supplier && staged.Any(item => item.Entries.Any(entry => entry.SupplierId is { } own && own != supplier));
+    private string Totals
+    {
+        get
+        {
+            var entries = staged.Sum(item => item.Entries.Count);
+            return $"{staged.Count} {(staged.Count == 1 ? "produs" : "produse")} · {entries} {(entries == 1 ? "intrare" : "intrări")} · {staged.Sum(item => item.Entries.Sum(entry => entry.Quantity))} buc.";
+        }
+    }
+
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
+    private void ShowEntries()
+    {
+        error = null;
+        if (productId is null) { validation = [new ValidationItem("Intrări libere", "Alege un produs din listă.")]; return; }
+        picking = productId;
+    }
+
+    private void Open(int id) { error = null; picking = id; }
+    private void ClosePick() => picking = null;
+
+    private void Unstage(int id) { staged.RemoveAll(item => item.ProductId == id); error = null; }
+
+    private Task PickedAsync(IReadOnlyList<FreeEntry> entries)
+    {
+        if (picking is { } id)
+        {
+            if (staged.FirstOrDefault(item => item.ProductId == id) is { } existing) existing.Entries = [.. entries];
+            else staged.Add(new Staged { ProductId = id, Entries = [.. entries] });
+            if (productId == id) productId = null;
+        }
+        picking = null;
+        return Task.CompletedTask;
+    }
+
+    private void Next()
+    {
+        if (staged.Count == 0) { validation = [new ValidationItem("Intrări libere", "Adaugă cel puțin un produs cu intrări libere.")]; return; }
+        error = null; step = 2;
+    }
+
+    private void Back() { error = null; step = 1; }
+
+    private Task FinishAsync() => Done.InvokeAsync([.. staged.Select(item => new FreeEntryPick(item.ProductId, item.Entries))]);
+}

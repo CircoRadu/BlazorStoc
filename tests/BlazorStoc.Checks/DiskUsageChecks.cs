@@ -37,6 +37,8 @@ public static class DiskUsageChecks
         var dialogJs = File.ReadAllText(Path.Combine(Root(), "wwwroot", "app-dialog.js"));
         var dialogRazor = File.ReadAllText(Path.Combine(Root(), "Components", "Shared", "AppDialog.razor"));
         check(dialogRazor.Contains("data-app-dialog-resize") && dialogJs.Contains("data-app-dialog-resize") && dialogJs.Contains(".app-dialog-head") && !dialogJs.Contains("MutationObserver"), "PROP-0007: windows move by the head and resize by the bottom-right handle only, without observers");
+        // BUG-0063 (systematic search): the round close icon of a window without OnClose presses the closing button by its words; "Renunț", "Anuleaza" and "Gata" count too.
+        check(dialogJs.Contains("/^renun[țt]/i") && dialogJs.Contains("/^anul(ează|eaza)/i") && dialogJs.Contains("/^gata/i"), "Windows: the round close icon also recognises Renunț, Anuleaza and Gata as the closing button");
         var diskPanel = File.ReadAllText(Path.Combine(Root(), "Components", "Shared", "DiskUsagePanel.razor"));
         check(diskPanel.Contains("id=\"disk-total\"") && File.ReadAllText(Path.Combine(Root(), "Services", "DiskUsage.cs")).Contains("PathBytes"), "BUG-0013: the total of the application and the figure of the partition come from the same per-folder sizes");
         var dialogScript = File.ReadAllText(Path.Combine(Root(), "wwwroot", "app-dialog.js"));

@@ -1,0 +1,97 @@
+@using BlazorStoc.Services
+@inject IStockMovementRepository Movements
+@inject ILogger<ProductFreeEntriesDialog> Logger
+@implements IDisposable
+@* The free entries (without an invoice) of one product, to be chosen for the invoice typed by hand: the product may have come in several transports, so several
+   can be chosen. Nothing is written here; the choice goes back to the caller (the wizard or a row of the invoice) and is tied to the invoice at "Preia factura". *@
+<AppDialog PanelClass="invoice-modal wide" TitleId="free-pick-title" HelpTopic="preluare-manuala-intrari-libere" HelpAbout="Intrările libere ale unui produs" OnClose="Cancelled"><TitleContent>Intrări libere · @ProductText</TitleContent><ChildContent>
+    <p class="muted">Intrările libere ale produsului <strong>@ProductText</strong>. Bifează cele care sunt pe factură; stocul nu se modifică.</p>
+    @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă intrările</h3></div> }
+    else if (loadError is not null) { <div class="error-banner" role="alert">@loadError</div> }
+    else if (entries.Count == 0) { <div class="empty-state"><span class="empty-icon">▤</span><h3>Produsul nu are intrări libere disponibile</h3></div> }
+    else
+    {
+        <Paged Items="entries" Id="free-pick-page-size" Context="pageRows">
+            <div class="table-scroll"><table class="free-pick-table"><thead><tr>
+                <th><RowSelect Selected="@(selected.Count == entries.Count)" Mixed="@(selected.Count > 0 && selected.Count < entries.Count)" AriaLabel="Selectează toate intrările" SelectedChanged="SelectAll" /></th>
+                <th>DATA</th><th class="number">BUC.</th><th>MOTIV</th><th>FURNIZOR</th><th>REFERINȚĂ</th><th>DESCRIERE</th></tr></thead><tbody>
+            @foreach (var entry in pageRows)
+            {
+                <tr @key="entry.MovementId" class="selectable-row" @onclick="() => Toggle(entry.MovementId, !selected.Contains(entry.MovementId))">
+                    <td><RowSelect Selected="@selected.Contains(entry.MovementId)" AriaLabel="@($"Selectează intrarea din {StockMovementRules.DisplayDate(entry.Date)}, {entry.Quantity} buc.")" SelectedChanged="@(value => Toggle(entry.MovementId, value))" /></td>
+                    <td>@StockMovementRules.DisplayDate(entry.Date)</td>
+                    <td class="number">@entry.Quantity</td>
+                    <td>@(entry.Type is { } kind ? StockMovementRules.FreeTypeLabel(kind) : "—")</td>
+                    <td>@(entry.SupplierName ?? "—")@if (InvoiceSupplierId is { } invoiceSupplier && entry.SupplierId == invoiceSupplier) { <span class="pickup-badge total free-pick-match">furnizorul facturii</span> }</td>
+                    <td>@(entry.Reference ?? "—")</td>
+                    <td class="movement-text">@entry.Description</td>
+                </tr>
+            }
+            </tbody></table></div>
+        </Paged>
+        @if (OtherSupplier) { <small class="form-note" role="status">⚠ Ai ales o intrare înregistrată pentru alt furnizor decât cel al facturii@(InvoiceSupplierName is null ? "" : $" ({InvoiceSupplierName})"). O poți prelua, dar verifică.</small> }
+    }
+    @if (error is not null) { <div class="validation-message" role="alert">@error</div> }
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <div class="editor-actions">
+        <button type="button" class="primary" id="free-pick-confirm" disabled="@(loading || loadError is not null)" @onclick="ConfirmAsync">@ConfirmText</button>
+        <button type="button" class="refresh act-close" id="free-pick-cancel" @onclick="Cancelled">Anulează</button>
+        @if (selected.Count > 0) { <span class="free-pick-total" id="free-pick-total">@selected.Count @(selected.Count == 1 ? "intrare" : "intrări") · @SelectedQuantity buc.</span> }
+    </div>
+</ChildContent></AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public int ProductId { get; set; }
+    [Parameter, EditorRequired] public string ProductText { get; set; } = "";
+    [Parameter] public int? InvoiceSupplierId { get; set; }
+    [Parameter] public string? InvoiceSupplierName { get; set; }
+    // Entries already used on the invoice: not offered again.
+    [Parameter] public IReadOnlySet<int>? Hidden { get; set; }
+    // The entries chosen before (a product chosen again, or a row being edited).
+    [Parameter] public IReadOnlyCollection<int> Selected { get; set; } = [];
+    [Parameter] public string ConfirmText { get; set; } = "Adaugă la listă";
+    [Parameter] public EventCallback<IReadOnlyList<FreeEntry>> Confirmed { get; set; }
+    [Parameter] public EventCallback Cancelled { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private IReadOnlyList<FreeEntry> entries = [];
+    private readonly HashSet<int> selected = [];
+    private bool loading = true;
+    private string? loadError, error;
+
+    private int SelectedQuantity => entries.Where(entry => selected.Contains(entry.MovementId)).Sum(entry => entry.Quantity);
+    private bool OtherSupplier => InvoiceSupplierId is { } supplier && entries.Any(entry => selected.Contains(entry.MovementId) && entry.SupplierId is { } own && own != supplier);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // The entries recorded with a reason and the older ones recorded without one are both free entries of the product.
+            var withReason = await Movements.GetFreeEntriesAsync(new FreeEntryQuery(ProductId: ProductId), lifetime.Token);
+            var old = await Movements.GetFreeEntriesAsync(new FreeEntryQuery(Unspecified: true, ProductId: ProductId), lifetime.Token);
+            var hidden = Hidden ?? new HashSet<int>();
+            entries = [.. withReason.Concat(old).Where(entry => !hidden.Contains(entry.MovementId)).DistinctBy(entry => entry.MovementId)
+                .OrderBy(entry => InvoiceSupplierId is { } supplier && entry.SupplierId == supplier ? 0 : 1).ThenBy(entry => entry.Date).ThenBy(entry => entry.MovementId)];
+            var known = entries.Select(entry => entry.MovementId).ToHashSet();
+            foreach (var id in Selected) if (known.Contains(id)) selected.Add(id);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (AccessDeniedException exception) { loadError = exception.Message; }
+        catch (Exception exception) { Logger.LogError("Free entries of the product loading failed ({ErrorType}).", exception.GetType().Name); loadError = "Intrările libere nu au putut fi încărcate."; }
+        loading = false;
+    }
+
+    private void Toggle(int id, bool value) { error = null; if (value) selected.Add(id); else selected.Remove(id); }
+
+    private void SelectAll(bool value) { error = null; selected.Clear(); if (value) foreach (var entry in entries) selected.Add(entry.MovementId); }
+
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
+    private async Task ConfirmAsync()
+    {
+        var chosen = entries.Where(entry => selected.Contains(entry.MovementId)).ToList();
+        if (chosen.Count == 0) { validation = [new ValidationItem("Intrări libere", "Bifează cel puțin o intrare.")]; return; }
+        await Confirmed.InvokeAsync(chosen);
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

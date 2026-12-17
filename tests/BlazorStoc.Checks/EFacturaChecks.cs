@@ -49,6 +49,8 @@ public static class EFacturaChecks
         public Task RefreshAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => token.Length == 0 ? throw new AnafException("Aplicația nu este autentificată în ANAF.") : Task.FromResult((token, environment));
+        public Task<string?> GetConnectionProblemAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task RenewAheadAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
         public int Limit { get; set; } = AnafAuthRules.DefaultDownloadLimit;
         public Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default) => Task.FromResult(Limit);
     }
@@ -65,6 +67,22 @@ public static class EFacturaChecks
     public static async Task RunAsync(Action<bool, string> check)
     {
         // Rules.
+        // A ZIP whose data cannot be read says why (the table shows the invoice with a problem badge and the cause); the sign-in state to ANAF becomes words for the banner.
+        {
+            using var bad = new MemoryStream();
+            using (var archive = new System.IO.Compression.ZipArchive(bad, System.IO.Compression.ZipArchiveMode.Create, true)) { using var writer = new StreamWriter(archive.CreateEntry("1.xml").Open()); writer.Write("<Invoice><oops"); }
+            using var noSupplier = new MemoryStream();
+            using (var archive = new System.IO.Compression.ZipArchive(noSupplier, System.IO.Compression.ZipArchiveMode.Create, true)) { using var writer = new StreamWriter(archive.CreateEntry("1.xml").Open()); writer.Write("<Invoice><ID>1</ID></Invoice>"); }
+            check(EFacturaRules.Inspect([1, 2, 3]).Problem.Contains("ZIP") && EFacturaRules.Inspect(bad.ToArray()).Problem.Contains("necitibil") && EFacturaRules.Inspect(noSupplier.ToArray()).Problem.Contains("furnizorul"), "e-Factura: an unreadable ZIP, a broken XML and an XML without supplier each give their own cause");
+            var now = new DateTimeOffset(2026, 12, 16, 10, 0, 0, TimeSpan.Zero);
+            AnafAuthTokens Tokens(DateTimeOffset expires, bool refresh) => new() { ProtectedRefresh = refresh ? "x" : "", AccessExpiresAt = expires };
+            check(AnafAuthRules.ConnectionProblem(new AnafAuthFile(), now) is null
+                && AnafAuthRules.ConnectionProblem(new AnafAuthFile { Tokens = Tokens(now.AddDays(60), true) }, now) is null
+                && AnafAuthRules.ConnectionProblem(new AnafAuthFile { Tokens = Tokens(now.AddDays(5), false) }, now) is { } soon && soon.Contains("expiră")
+                && AnafAuthRules.ConnectionProblem(new AnafAuthFile { Tokens = Tokens(now.AddDays(-1), false) }, now) is { } gone && gone.Contains("a expirat")
+                && AnafAuthRules.ConnectionProblem(new AnafAuthFile { Tokens = Tokens(now.AddDays(-1), true) }, now) is { } notRenewed && notRenewed.Contains("nu a fost reînnoit")
+                && AnafAuthRules.ConnectionProblem(new AnafAuthFile { Tokens = Tokens(now.AddDays(60), true), Failure = "ANAF a refuzat reînnoirea" }, now) is { } refusedText && refusedText.StartsWith("ANAF a refuzat"), "ANAF sign-in: fine while valid or renewable; a problem when it ends without renewal, was not renewed, or the last renewal was refused");
+        }
         check(EFacturaRules.NormalizeCif(" RO 9178894 ") == "9178894" && EFacturaRules.NormalizeCif("9178894") == "9178894" && EFacturaRules.NormalizeCif("1") is null
             && EFacturaRules.NormalizeCif("12345678901") is null && EFacturaRules.NormalizeCif("RO12a") is null && EFacturaRules.NormalizeCif(null) is null, "e-Factura: the CUI is 2-10 digits, a leading RO and spaces are dropped, anything else is refused");
         check(EFacturaRules.Validate("9178894", 3, "P") is null && EFacturaRules.Validate("9178894", 60, "") is null && EFacturaRules.Validate("9178894", 0, "P") is not null
@@ -76,10 +94,12 @@ public static class EFacturaChecks
 
         // Already taken? The digits decide, within the supplier.
         check(EFacturaNumberMatch.Matches("123", "ATU123") && EFacturaNumberMatch.Matches("AT123", "ATU123") && EFacturaNumberMatch.Matches("atu 123", "ATU123") && EFacturaNumberMatch.Matches("ATU123", "ATU123")
-              && !EFacturaNumberMatch.Matches("123", "ATU1234") && !EFacturaNumberMatch.Matches("123", "ATU0123") && !EFacturaNumberMatch.Matches("123", "ATU2026123") && !EFacturaNumberMatch.Matches("XY123", "ATU123")
-              && !EFacturaNumberMatch.Matches("ABC", "ABC") && !EFacturaNumberMatch.Matches("", "ATU123"), "e-Factura taken check: the digits must be the same in the same order, no digit more or less (123 is ATU123, not ATU1234 or ATU0123); a number with no digits matches nothing");
+              && EFacturaNumberMatch.Matches("118184", "TSS.00118184.FC") && EFacturaNumberMatch.Matches("TSS118184", "TSS.00118184.FC") && EFacturaNumberMatch.Matches("123", "ATU0123") && EFacturaNumberMatch.Matches("0123", "ATU123")
+              && !EFacturaNumberMatch.Matches("18184", "TSS.00118184.FC") && !EFacturaNumberMatch.Matches("118185", "TSS.00118184.FC") && !EFacturaNumberMatch.Matches("XY118184", "TSS.00118184.FC") && !EFacturaNumberMatch.Matches("000", "ATU000")
+              && !EFacturaNumberMatch.Matches("123", "ATU1234") && !EFacturaNumberMatch.Matches("123", "ATU2026123") && !EFacturaNumberMatch.Matches("XY123", "ATU123")
+              && !EFacturaNumberMatch.Matches("ABC", "ABC") && !EFacturaNumberMatch.Matches("", "ATU123"), "e-Factura taken check: the digits must be the same in the same order, no digit more or less (123 is ATU123, not ATU1234; leading zeros are padding: 118184 is TSS.00118184.FC and 123 is ATU0123); a number with no digits matches nothing");
         check(EFacturaNumberMatch.Matches("900", "EMPTM26 900") && EFacturaNumberMatch.Matches("387041", "BVRSFV26 387041") && EFacturaNumberMatch.Matches("25279", "F435143326-25279") && EFacturaNumberMatch.Matches("958108", "ATU958108")
-              && !EFacturaNumberMatch.Matches("90", "EMPTM26 900") && !EFacturaNumberMatch.Matches("0900", "EMPTM26 900") && !EFacturaNumberMatch.Matches("5279", "F435143326-25279") && !EFacturaNumberMatch.Matches("26", "EMPTM26 900") && !EFacturaNumberMatch.Matches("XY900", "EMPTM26 900") && !EFacturaNumberMatch.Matches("25", "F435143326-25") && !EFacturaNumberMatch.Matches("900", "EMPTM26900"),
+              && !EFacturaNumberMatch.Matches("90", "EMPTM26 900") && !EFacturaNumberMatch.Matches("5279", "F435143326-25279") && !EFacturaNumberMatch.Matches("26", "EMPTM26 900") && !EFacturaNumberMatch.Matches("XY900", "EMPTM26 900") && !EFacturaNumberMatch.Matches("25", "F435143326-25") && !EFacturaNumberMatch.Matches("900", "EMPTM26900"),
               "e-Factura taken check: the last group of digits after a space or a sign is the number the user types (EMPTM26 900 is 900), when it has at least 3 digits; part of a group or of the code does not match");
         SupplierInvoice Taken(int id, int supplier, string number, DateOnly date, string link = "") => new(id, supplier, "F", number, date, "u", DateTime.UtcNow, 0, "manual", link);
         var day = new DateOnly(2026, 12, 9);

@@ -140,3 +140,30 @@ Pasi:
 | 7 | Preluare din PDF | 4 pasi; pasul 3 cere Total/Partial | |
 | 8 | Produs nou: scrie in campul Categorie si subcategorie | Lista se filtreaza la tastare | |
 | 9 | Produs nou: Adauga categorie / subcategorie, creeaza o frunza, inchide fereastra | Frunza noua este selectata pentru produs | |
+
+## Modificari de testat - atasarea intrarilor la factura in 2 pasi (17.12.2026)
+
+**Ce s-a adaugat:** fereastra "Atasaza intrarea la factura" (Facturi -> Intrari fara factura, si pe pagina produsului) este acum un wizard cu 2 pasi; pasul 2 cere daca intrarile acopera factura total sau partial.
+**Ce face acum:** pasul 1 ramane cel de dinainte (furnizor, factura, motivare), cu butonul "Continua"; pasul 2 arata rezumatul si comutatorul Total/Partial, iar factura primeste tipul de preluare ales. Detasarea ramane intr-un singur pas.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Intrari fara factura: alege o intrare, "Atasaza la factura" | Fereastra cu indicator in 2 pasi; pasul 1 are Continua si Anuleaza | |
+| 2 | La pasul 1 apasa Continua fara factura, apoi fara motivare | Mesaj "Alege factura." / mesajul de motivare lipsa; nu se trece la pasul 2 | |
+| 3 | Alege furnizor, factura, motivare; Continua | Pasul 2: rezumat (furnizor, factura, nr. intrari si bucati), comutator Total (implicit, sau Partial daca factura era deja partiala) | |
+| 4 | Muta comutatorul pe Partial | Textul de sub el spune "Preluare partiala" (galben/rosu), la Total "Preluare totala" (verde) | |
+| 5 | Inapoi, apoi Continua | Furnizorul, factura si motivarea raman completate | |
+| 6 | Atasaza cu Partial | Mesaj "... Factura este preluata partial."; in Facturi inregistrate coloana Tip preluare = Partiala | |
+| 7 | Jurnal | "Atasare intrare la factura" si "Stabilire tip preluare factura" (Totala -> Partiala) | |
+| 8 | Atasaza cu Total o factura deja Totala | Niciun rand nou "Stabilire tip preluare factura" in jurnal | |
+| 9 | Pagina produsului: Editeaza intrarea legata -> Detaseaza de la factura | Un singur pas, fara indicator de pasi (ca inainte) | |
+
+## Modificari de testat - popup de validare la formularul de furnizor (17.12.2026)
+
+**Ce s-a adaugat:** popupul „Completeaza formularul" la formularul de furnizor.
+**Ce face acum:** la „Salveaza furnizorul" cu CUI/denumire lipsa sau gresite (si fara motivare la modificare) apar toate mesajele deodata intr-un popup, nu un rezumat deasupra formularului.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Furnizori -> Adauga furnizor, lasa gol -> Salveaza | Popup cu CUI si denumire | |
+| 2 | Editeaza un furnizor, sterge denumirea, fara motiv -> Salveaza | Popup cu denumirea si motivarea | |

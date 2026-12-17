@@ -26,14 +26,20 @@
                 <option value="30" selected="@(olderThan == 30)">Peste 30 de zile</option>
             </select></label>
     </div>
+    @if (IsAdmin)
+    {
+        <div class="editor-actions">
+            <button type="button" class="primary" id="free-entries-attach" disabled="@(selected.Count == 0)" @onclick="OpenLinkAsync">Atașează la factură (@selected.Count)</button>
+        </div>
+    }
     @if (loading) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă intrările</h3></div> }
     else if (Filtered.Count == 0) { <div class="empty-state"><span class="empty-icon">▤</span><h3>Nu există intrări fără factură pentru filtrele curente</h3></div> }
     else
     {
-        <Paged Items="Filtered" Id="free-entries-page-size" Context="pageRows">
+        <Paged Items="Filtered" Id="free-entries-page-size" Context="pageRows" Sorts="FreeSorts" DefaultSortKey="date" DefaultDescending="true">
         <div class="table-scroll"><table><thead><tr>
             @if (IsAdmin) { <th><span class="sr-only">Selectează</span></th> }
-            <th>DATA</th><th>PRODUS</th><th class="number">BUC.</th><th>MOTIV</th><th>FURNIZOR</th><th>REFERINȚĂ</th><th>DESCRIERE</th><th>OPERATOR</th></tr></thead><tbody>
+            <SortTh Key="date">DATA</SortTh><SortTh Key="product">PRODUS</SortTh><SortTh Key="quantity" Class="number">BUC.</SortTh><SortTh Key="type">MOTIV</SortTh><SortTh Key="supplier">FURNIZOR</SortTh><SortTh Key="reference">REFERINȚĂ</SortTh><SortTh Key="description">DESCRIERE</SortTh><SortTh Key="operator">OPERATOR</SortTh></tr></thead><tbody>
         @foreach (var entry in pageRows)
         {
             <tr @key="entry.MovementId">
@@ -50,12 +56,6 @@
         }
         </tbody></table></div>
         </Paged>
-        @if (IsAdmin)
-        {
-            <div class="editor-actions">
-                <button type="button" class="primary" disabled="@(selected.Count == 0)" @onclick="OpenLinkAsync">Atașează la factură (@selected.Count)</button>
-            </div>
-        }
     }
 </section>
 
@@ -83,6 +83,13 @@
         .Select(group => (group.Key, group.First().SupplierName!)).OrderBy(pair => pair.Item2, StringComparer.CurrentCultureIgnoreCase);
     private IEnumerable<(int Id, string Name)> Suppliers => SupplierPairs;
     private List<FreeEntry> Filtered => entries.ToList();
+    // Sorting from the header; the list opens with the newest date first.
+    private static readonly IReadOnlyDictionary<string, Func<FreeEntry, IComparable?>> FreeSorts = new Dictionary<string, Func<FreeEntry, IComparable?>>
+    {
+        ["date"] = entry => entry.Date, ["product"] = entry => entry.ProductName, ["quantity"] = entry => entry.Quantity,
+        ["type"] = entry => entry.Type is { } kind ? StockMovementRules.FreeTypeLabel(kind) : null, ["supplier"] = entry => entry.SupplierName,
+        ["reference"] = entry => entry.Reference, ["description"] = entry => entry.Description, ["operator"] = entry => entry.Operator
+    };
 
     protected override Task OnInitializedAsync() { supplierId = InitialSupplierId; return LoadAsync(); }
 

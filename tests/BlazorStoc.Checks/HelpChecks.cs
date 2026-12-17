@@ -214,13 +214,15 @@ public static class HelpChecks
     // The list only shrinks: a topic that gets a "Captura:" must be taken out, a new topic without capture must be added (or get one).
     private static readonly HashSet<string> WithoutCapture = new(StringComparer.OrdinalIgnoreCase)
     {
-        "propunere-modificare", "notificari-propuneri", "facturi-informatii", "beneficiari-alegere-actiune", "beneficiari-preluare-activityapp", "proiecte-informatii", "bonuri-consum", "bonuri-consum-generare", "elcomtur-evolutie", "taskuri-noi", "actualizare-anunt",
+        "propunere-modificare", "nomenclator-monede", "notificari-propuneri", "facturi-informatii", "beneficiari-alegere-actiune", "beneficiari-preluare-activityapp", "proiecte-informatii", "bonuri-consum", "bonuri-consum-generare", "elcomtur-evolutie", "taskuri-noi", "actualizare-anunt",
         // The window was restructured on 27.10.2026 (three sections); the old picture was removed and is made again on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "categorii-parametri", "schimbare-parola",
         // Wizard "Generează bon de consum" (20.11.2026, PROP-0045): the pictures are made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "bon-consum",
         // Page "Preluare manuala factura noua" (12.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "preluare-manuala",
+        // Windows "Preia intrari libere" of the manual pickup (17.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
+        "preluare-manuala-intrari-libere",
         // Page "Preluare facturi din e-Factura" (10.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
         "preluare-efactura",
         // Window "Ore lucrate" of the monthly timesheet (04.12.2026): the picture is made on request (docs/HELP_DE_REGENERAT.md), then the key leaves this list.
@@ -387,7 +389,7 @@ public static class HelpChecks
     // Files with a window over the page that need no help button of their own: confirmations (they explain themselves) and files that only wrap a form with its own help button.
     private static readonly HashSet<string> DialogFilesWithoutHelp = new(StringComparer.OrdinalIgnoreCase)
     {
-        "MainLayout.razor", "ConsumptionNotesTable.razor" /* delete confirmation of a consumption note */, "ImageLightbox.razor", "ImageAnnotator.razor", "AdminOperationDialog.razor", "DeleteConfirmationDialog.razor", "SaveConfirmationDialog.razor", "UnsavedChangesDialog.razor", "RestoreConfirmationDialog.razor", "ForceUnlockDialog.razor", "ServiceContractAddendumReasonDialog.razor",
+        "MainLayout.razor", "ConsumptionNotesTable.razor" /* delete confirmation of a consumption note */, "ImageLightbox.razor", "ImageAnnotator.razor", "AdminOperationDialog.razor", "DeleteConfirmationDialog.razor", "ValidationPopup.razor" /* the list of what a form lacks: a notice, no flow */, "SaveConfirmationDialog.razor", "UnsavedChangesDialog.razor", "LeaveFlowDialog.razor" /* the question when leaving the invoice pickup: a confirmation */, "RestoreConfirmationDialog.razor", "ForceUnlockDialog.razor", "ServiceContractAddendumReasonDialog.razor",
         "ParameterValueEditDialog.razor", "AnafAuthPanel.razor" /* only the confirmation of the irreversible removal of downloaded invoices */, "ElcomturAutoPanel.razor" /* only the confirmation of the irreversible removal of kept backups */, "BackupSettingsPanel.razor", "AccessSecurityPanel.razor", "AuthenticatorActions.razor", "ProjectComponentsSection.razor",
         "Home.razor", "Beneficiaries.razor", "Suppliers.razor", "Vehicles.razor", "InvoiceTemplatesList.razor", "OfferPickup.razor",
         // The editors of the beneficiary page open in a window made here around forms that have their own help button; the file panel has a delete confirmation and a plain file preview.

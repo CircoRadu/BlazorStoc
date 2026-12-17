@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: Preluare factura - camp cod si avertizare produs inexistent</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c;--red:#a3281c;--redbg:#f8d7d3;--redline:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+h2{margin:26px 0 4px;font-size:17px}h2:first-of-type{margin-top:0}p.note{margin:0 0 12px;color:var(--muted);font-size:13px;max-width:1100px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px;max-width:1500px;overflow:auto}
+table{border-collapse:collapse;width:100%}th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#60766c;text-align:left;padding:8px;font-weight:700}
+td{padding:10px 8px;vertical-align:top;border-top:1px solid var(--line)}
+input,textarea{font:inherit;font-size:12px;padding:9px 12px;border:1px solid #e0e7e3;border-radius:6px;color:#526561;width:100%;background:#fff}
+textarea{resize:vertical;min-height:39px;line-height:1.35;field-sizing:content;overflow:hidden;display:block}
+.fh{height:39px;display:flex;align-items:center}.sel{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.code-warn{display:flex;gap:.45rem;align-items:flex-start;margin:.4rem 0 0;font-size:11px;line-height:1.35;color:var(--red);font-weight:600}
+.code-warn .ico{flex:none;display:inline-grid;place-items:center;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--redline);color:#fff;font-weight:800;font-size:11px}
+input.nomatch{border-color:var(--redline);background:#fff7f6}
+.alts{display:grid;gap:.3rem;font-size:12px}.alts legend,.alts .muted{color:var(--muted)}
+.btn{display:block;text-align:center;border:1px solid #8cc9ae;background:#e4f4ec;color:#0f6a4f;border-radius:6px;padding:7px;margin-top:4px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;background:#e3f3ef;color:var(--green)}
+/* actual: coloana cod ingusta */ .now .c-code{width:10rem}.now .c-code input{width:80px}
+/* propus: campul creste cu textul, in limite */ .next .c-code{width:16rem}.next .c-code input{width:100%}.code-note{margin:5px 0 0 -16rem;width:max-content;max-width:60rem}
+.c-name{width:34%}.c-short{width:7rem}.c-unit{width:5rem}.c-prod{width:25rem}
+.legend{display:flex;gap:18px;margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+ul{margin:6px 0 0 18px;padding:0;font-size:13px}
+</style></head><body>
+
+<h2>1. Acum</h2>
+<p class="note">Campul de cod are latime fixa (10rem, in practica ~80 px in tabel): codurile lungi se taie, iar lipsa produsului in gestiune se vede doar in coloana din dreapta, in text mic gri.</p>
+<div class="card now"><table>
+<thead><tr><th>Preia</th><th>#</th><th>Cod</th><th class="c-name">Denumire</th><th>Cantitate</th><th>UM</th><th>Pret unitar</th><th>Valoare</th><th class="c-prod">Produs din catalog</th></tr></thead>
+<tbody>
+<tr><td><div class="fh"><div class="sel">✓</div></div></td><td><div class="fh">1</div></td><td class="c-code"><input value="ING700S-RL" readonly></td><td class="c-name"><textarea rows="1" readonly>Detector de gaz metan (Semiconductor). Pre-alarma 15% LEL. Alarma 30% LEL, interfata cu 3 iesiri rel</textarea></td><td class="c-short"><input value="2" readonly></td><td class="c-unit"><input value="buc" readonly></td><td class="c-short"><input value="773.02" readonly></td><td class="c-short"><input value="1546.04" readonly></td>
+<td class="c-prod"><div class="alts"><span class="muted">Niciun produs apropiat de codul „ING700S-RL”</span><label>◉ Niciunul dintre ele</label><span class="btn">+ Pregateste un produs nou</span></div></td></tr>
+<tr><td><div class="fh"><div class="sel">✓</div></div></td><td><div class="fh">2</div></td><td class="c-code"><input value="MSTAY8" readonly></td><td class="c-name"><textarea rows="1" readonly>Modul semnalizare adresabil 8 intrari Cofem</textarea></td><td class="c-short"><input value="2" readonly></td><td class="c-unit"><input value="buc" readonly></td><td class="c-short"><input value="276.31" readonly></td><td class="c-short"><input value="552.62" readonly></td>
+<td class="c-prod"><div class="alts"><span class="muted">Fara potrivire exacta pentru „MSTAY8”. Alege cel mult un produs:</span><label>○ <b>FD7203</b> Modul de comanda adresabil · stoc 2 buc. · 48% asemanare</label><label>○ <b>SensoIRIS-MIO22IP65</b> Modul adresabil 2 intrari / 2 iesiri… · 48% asemanare</label><label>◉ Niciunul dintre ele</label><span class="btn">+ Pregateste un produs nou</span></div></td></tr>
+</tbody></table></div>
+
+<h2>2. Propunere</h2>
+<p class="note">Coloana de cod devine mai lata (16rem in loc de 10rem, ~28 de caractere; codul complet in titlu). Cand nu exista in gestiune un produs cu <b>exact acel cod</b>, imediat sub campurile de editare (padding de sus 5 px) apare un mesaj rosu care porneste de sub campul de cod si se intinde pe latimea campurilor (nu doar sub campul de cod), iar campul de cod primeste un contur rosu discret. Mesajul nu blocheaza preluarea: utilizatorul poate alege un produs apropiat sau pregati unul nou.</p>
+<div class="card next"><table>
+<thead><tr><th>Preia</th><th>#</th><th>Cod</th><th class="c-name">Denumire</th><th>Cantitate</th><th>UM</th><th>Pret unitar</th><th>Valoare</th><th class="c-prod">Produs din catalog</th></tr></thead>
+<tbody>
+<tr><td><div class="fh"><div class="sel">✓</div></div></td><td><div class="fh">1</div></td><td class="c-code"><input class="nomatch" value="ING700S-RL" readonly></td>
+  <td class="c-name"><textarea rows="1" readonly>Detector de gaz metan (Semiconductor). Pre-alarma 15% LEL. Alarma 30% LEL, interfata cu 3 iesiri rel</textarea><p class="code-warn code-note" role="alert"><span class="ico">!</span><span>Produsul cu codul „ING700S-RL” nu există în gestiune. Alege un produs apropiat sau pregătește unul nou.</span></p></td><td class="c-short"><input value="2" readonly></td><td class="c-unit"><input value="buc" readonly></td><td class="c-short"><input value="773.02" readonly></td><td class="c-short"><input value="1546.04" readonly></td>
+<td class="c-prod"><div class="alts"><span class="muted">Niciun produs apropiat de codul „ING700S-RL”</span><label>◉ Niciunul dintre ele</label><span class="btn">+ Pregateste un produs nou</span></div></td></tr>
+<tr><td><div class="fh"><div class="sel">✓</div></div></td><td><div class="fh">2</div></td><td class="c-code"><input class="nomatch" value="MSTAY8" readonly></td>
+  <td class="c-name"><textarea rows="1" readonly>Modul semnalizare adresabil 8 intrari Cofem</textarea><p class="code-warn code-note" role="alert"><span class="ico">!</span><span>Produsul cu codul „MSTAY8” nu există în gestiune. Alege un produs apropiat sau pregătește unul nou.</span></p></td><td class="c-short"><input value="2" readonly></td><td class="c-unit"><input value="buc" readonly></td><td class="c-short"><input value="276.31" readonly></td><td class="c-short"><input value="552.62" readonly></td>
+<td class="c-prod"><div class="alts"><span class="muted">Fara potrivire exacta pentru „MSTAY8”. Alege cel mult un produs:</span><label>○ <b>FD7203</b> Modul de comanda adresabil · stoc 2 buc. · 48% asemanare</label><label>○ <b>SensoIRIS-MIO22IP65</b> Modul adresabil 2 intrari / 2 iesiri… · 48% asemanare</label><label>◉ Niciunul dintre ele</label><span class="btn">+ Pregateste un produs nou</span></div></td></tr>
+<tr><td><div class="fh"><div class="sel">✓</div></div></td><td><div class="fh">3</div></td><td class="c-code"><input value="FD7203-LONG-CODE-2026" readonly></td>
+  <td class="c-name"><textarea rows="1" readonly>Modul de comanda adresabil 3 intrari / 6 iesiri</textarea></td><td class="c-short"><input value="1" readonly></td><td class="c-unit"><input value="buc" readonly></td><td class="c-short"><input value="310.00" readonly></td><td class="c-short"><input value="310.00" readonly></td>
+<td class="c-prod"><div><span class="tag">● Potrivire exacta</span> <b>FD7203-LONG-CODE-2026</b> <small style="color:var(--muted)">Modul de comanda adresabil · stoc 2 buc.</small></div></td></tr>
+</tbody></table>
+<div class="legend"><span><i class="dot" style="background:var(--redline)"></i>cod fara produs in gestiune: mesaj rosu + contur</span><span><i class="dot" style="background:var(--green)"></i>potrivire exacta (rand 3): niciun mesaj; codul lung se vede intreg</span></div></div>
+
+<h2>3. Reguli propuse</h2>
+<div class="card"><ul>
+<li><b>Campul de denumire:</b> se dimensioneaza dupa continut (<code>field-sizing: content</code>, minim 39 px): textul impartit pe mai multe linii se vede integral, fara bara de derulare si fara linie taiata. Pentru browsere fara <code>field-sizing</code> ramane estimarea pe numar de randuri (<code>NameRows</code>, 40 de caractere pe linie, mai pesimista decat latimea reala a coloanei, deci nu taie textul).</li>
+<li><b>Glifa si numarul:</b> glifa de bifare si numarul randului se aliniaza vertical pe mediana inaltimii campului de editare vecin (39 px), nu pe mijlocul randului, care e mai inalt cand lista de produse propuse are mai multe linii. In aplicatie: celulele „Preia” si „#” primesc un invelis cu <code>height: 39px; display: flex; align-items: center</code> (aceeasi inaltime minima ca a campului de denumire).</li>
+<li><b>Aspect:</b> mesajul sta in celula „Denumire”, imediat sub campul de denumire (cel mai inalt dintre campuri), cu 5 px padding sus, si porneste de sub campul de cod (<code>margin-left</code> negativ egal cu latimea coloanei de cod); se intinde spre dreapta peste zona goala de sub celelalte campuri, nu peste coloana „Produs din catalog”. Randul nu se inalta mai mult decat cu mesajul, indiferent cat de lunga e lista de produse propuse.</li>
+<li><b>Cand apare mesajul:</b> randul este bifat pentru preluare, are cod completat, <code>Match.Exact</code> este gol (nici potrivire exacta, nici „legat din factura anterioara”, nici „cod gasit in denumire”) si nu exista un produs nou pregatit (<code>Staged</code>) pentru rand.</li>
+<li><b>Dupa „+ Pregateste un produs nou”:</b> mesajul rosu dispare (produsul va fi creat la finalizare); in locul lui ramane insigna „Produs nou pregatit” din coloana din dreapta.</li>
+<li><b>Dupa alegerea unui produs apropiat:</b> mesajul ramane (codul din factura tot nu exista in gestiune), dar devine „Codul „MSTAY8” nu exista in gestiune; ales: FD7203”, ca utilizatorul sa stie ca a ales manual.</li>
+<li><b>Rand fara cod in factura:</b> mesaj diferit, neutru: „Randul nu are cod; produsul se alege dupa denumire”.</li>
+<li><b>Rand debifat:</b> fara mesaj.</li>
+<li><b>Latime:</b> doar CSS (<code>.pickup-col-code { width: 16rem }</code>), fara impact asupra celorlalte coloane; pe ecrane inguste coloana „Produs din catalog” ramane lizibila prin scroll orizontal.</li>
+</ul></div>
+</body></html>

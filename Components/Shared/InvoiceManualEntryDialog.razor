@@ -35,6 +35,7 @@
                 </div>
             }
             @if (error is not null) { <div class="validation-message" role="alert">@error</div> }
+            @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
             <div class="editor-actions">
                 <button class="primary" type="button" @onclick="SaveAsync">@(busy ? "Se salvează…" : warning is null ? "Adaugă" : "Adaugă totuși")</button>
                 <button type="button" class="danger" @onclick="Cancelled">Închide</button>
@@ -70,15 +71,19 @@
         catch (Exception) { error = "Lista produselor nu a putut fi încărcată."; }
     }
 
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private async Task SaveAsync()
     {
         if (busy) return;
         error = null;
-        if (productId is null) { error = "Alege produsul."; return; }
-        if (warning is not null && ChangeReasonRules.ValidationError(duplicateReason) is { } reasonError) { error = reasonError; return; }
+        // Everything the entry lacks is collected first, then shown at once in the validation popup.
+        var items = new List<ValidationItem>();
+        if (productId is null) items.Add(new ValidationItem("Intrare în stoc", "Alege produsul."));
+        if (warning is not null && ChangeReasonRules.ValidationError(duplicateReason) is { } reasonError) items.Add(new ValidationItem("Intrare în stoc", reasonError));
+        if (productId is not null && stocks.GetValueOrDefault(productId.Value) < 0 && !negResolution.IsResolved)
+            items.Add(new ValidationItem("Intrare în stoc", "Stoc negativ: alege «Trec stocul pe 0» sau introdu cantitatea reală din depozit."));
+        if (items.Count > 0) { validation = items; return; }
         input.InvoiceId = Invoice.Id; input.DuplicateReason = warning is null ? "" : duplicateReason;
-        if (stocks.GetValueOrDefault(productId.Value) < 0 && !negResolution.IsResolved)
-        { error = "Stoc negativ: alege «Trec stocul pe 0» sau introdu cantitatea reală din depozit."; return; }
         busy = true;
         try
         {

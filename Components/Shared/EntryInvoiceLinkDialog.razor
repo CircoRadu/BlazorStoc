@@ -3,37 +3,74 @@
 @inject ISupplierInvoiceRepository InvoiceRepository
 @inject ISupplierRepository SupplierRepository
 @* Administrator only: ties free entries to an invoice (several at once) or frees one entry from its invoice. The stock does not change;
-   each entry is its own event in the journal and the reason is required. *@
+   each entry is its own event in the journal and the reason is required. Attaching is a wizard of two steps: 1 entries, supplier, invoice and
+   reason; 2 whether the entries cover the invoice totally or partially (the pickup type the invoice then gets). Detaching is one step. *@
 <AppDialog TitleId="link-title" HelpTopic="facturi-legare-intrari" HelpAbout="Legarea intrărilor de factură" PanelClass="movement-dialog" OnClose="Cancelled"><TitleContent>@(Detach ? "Detașează intrarea de la factură" : Entries.Count == 1 ? "Atașează intrarea la factură" : $"Atașează {Entries.Count} intrări la factură")</TitleContent><ChildContent>
-        <ul class="link-entries">
-            @foreach (var entry in Entries)
-            {
-                <li>@entry.Quantity buc. · @StockMovementRules.DisplayDate(entry.Date) · @entry.Description@(entry.InvoiceNumber is not null ? $" · factura {entry.InvoiceNumber}" : "")</li>
-            }
-        </ul>
+        @if (!Detach)
+        {
+            <ol class="wizard-steps" aria-label="Pașii atașării">
+                @for (var number = 1; number <= StepTitles.Length; number++)
+                {
+                    var current = number;
+                    <li class="wizard-step @(current < step ? "done" : current == step ? "current" : "todo")" aria-current="@(current == step ? "step" : null)">
+                        <span class="wizard-circle">@(current < step ? "✓" : current.ToString(System.Globalization.CultureInfo.InvariantCulture))</span>
+                        <span class="wizard-title">@StepTitles[current - 1]</span>
+                    </li>
+                }
+            </ol>
+        }
         <fieldset disabled="@busy">
-            @if (!Detach)
+            @if (!Detach && step == 2)
             {
-                <div class="editor-grid">
-                    <div>
-                        <span class="field-label">Furnizor *</span>
-                        <SearchableSelect Id="link-supplier" Label="Furnizor" Placeholder="Caută sau alege furnizorul…" EmptyText="Niciun furnizor găsit."
-                                          Options="options" SelectedId="supplierId" SelectedIdChanged="SupplierChangedAsync" Disabled="busy" />
-                    </div>
-                    <div>
-                        <span class="field-label">Factura *</span>
-                        <SearchableSelect Id="link-invoice" Label="Factura" Placeholder="@InvoiceChoice.Placeholder(supplierId, invoices.Count)" EmptyText="Nicio factură găsită."
-                                          Options="InvoiceChoice.Options(invoices)" SelectedId="invoiceId" SelectedIdChanged="id => { invoiceId = id; }" Disabled="@(busy || supplierId is null)" />
-                    </div>
+                <div class="link-summary">
+                    <div><span>Furnizor</span><strong>@(options.FirstOrDefault(item => item.Id == supplierId)?.Text)</strong></div>
+                    <div><span>Factura</span><strong>@ChosenInvoice?.Number</strong></div>
+                    <div><span>Intrări</span>@Entries.Count @(Entries.Count == 1 ? "intrare" : "intrări") · @Entries.Sum(entry => entry.Quantity) buc.</div>
                 </div>
-                @if (MismatchSupplier is { } mismatch) { <small class="form-note" role="status">⚠ Intrarea a fost înregistrată pentru furnizorul «@mismatch»; factura aleasă este a altui furnizor. Explică în motiv.</small> }
+                <h3 class="link-question">Intrările acoperă factura?</h3>
+                <p class="form-note">Alege dacă, odată cu această atașare, toată factura este preluată în stoc sau doar o parte din ea.</p>
+                <div class="link-cover">
+                    <ToggleSwitch Id="link-cover" Value="coversTotal" ValueChanged="value => coversTotal = value" OnText="Total" OffText="Parțial" AriaLabel="Factura este acoperită total sau parțial" />
+                </div>
+                <div class="link-cover-note @(coversTotal ? "total" : "partial")" role="status">
+                    @if (coversTotal) { <text><strong>Preluare totală.</strong> Factura este marcată ca <strong>preluată total</strong>: toate produsele ei au intrat în stoc.</text> }
+                    else { <text><strong>Preluare parțială.</strong> Factura este marcată ca <strong>preluată parțial</strong>: o parte din produse nu au intrat încă în stoc.</text> }
+                </div>
             }
-            <label class="full-width" for="link-reason">Motivare *
-                <InputTextArea id="link-reason" @bind-Value="reason" rows="2" maxlength="@ChangeReasonRules.MaximumLength" /></label>
-            <small class="form-note">Dacă cantitățile intrărilor diferă de cele de pe factură, spune în motiv de ce. Stocul nu se modifică.</small>
+            else
+            {
+                <ul class="link-entries">
+                    @foreach (var entry in Entries)
+                    {
+                        <li>@entry.Quantity buc. · @StockMovementRules.DisplayDate(entry.Date) · @entry.Description@(entry.InvoiceNumber is not null ? $" · factura {entry.InvoiceNumber}" : "")</li>
+                    }
+                </ul>
+                @if (!Detach)
+                {
+                    <div class="editor-grid">
+                        <div>
+                            <span class="field-label">Furnizor *</span>
+                            <SearchableSelect Id="link-supplier" Label="Furnizor" Placeholder="Caută sau alege furnizorul…" EmptyText="Niciun furnizor găsit."
+                                              Options="options" SelectedId="supplierId" SelectedIdChanged="SupplierChangedAsync" Disabled="busy" />
+                        </div>
+                        <div>
+                            <span class="field-label">Factura *</span>
+                            <SearchableSelect Id="link-invoice" Label="Factura" Placeholder="@InvoiceChoice.Placeholder(supplierId, invoices.Count)" EmptyText="Nicio factură găsită."
+                                              Options="InvoiceChoice.Options(invoices)" SelectedId="invoiceId" SelectedIdChanged="id => { invoiceId = id; }" Disabled="@(busy || supplierId is null)" />
+                        </div>
+                    </div>
+                    @if (MismatchSupplier is { } mismatch) { <small class="form-note" role="status">⚠ Intrarea a fost înregistrată pentru furnizorul «@mismatch»; factura aleasă este a altui furnizor. Explică în motiv.</small> }
+                }
+                <label class="full-width" for="link-reason">Motivare *
+                    <InputTextArea id="link-reason" @bind-Value="reason" rows="2" maxlength="@ChangeReasonRules.MaximumLength" /></label>
+                <small class="form-note">Dacă cantitățile intrărilor diferă de cele de pe factură, spune în motiv de ce. Stocul nu se modifică.</small>
+            }
             @if (error is not null) { <div class="validation-message" role="alert">@error</div> }
+            @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
             <div class="editor-actions">
-                <button class="primary" type="button" @onclick="SaveAsync">@(busy ? "Se salvează…" : Detach ? "Detașează" : "Atașează")</button>
+                @if (!Detach && step == 1) { <button class="primary" type="button" @onclick="NextAsync">Continuă</button> }
+                else { <button class="primary" type="button" @onclick="SaveAsync">@(busy ? "Se salvează…" : Detach ? "Detașează" : "Atașează")</button> }
+                @if (!Detach && step == 2) { <button type="button" class="refresh act-nav" @onclick="Back">Înapoi</button> }
                 <button type="button" class="danger" @onclick="Cancelled">Anulează</button>
             </div>
         </fieldset>
@@ -52,6 +89,35 @@
     private string reason = "";
     private string? error;
     private bool busy;
+    private int step = 1;
+    private bool coversTotal = true;
+    private static readonly string[] StepTitles = ["Intrarea și factura", "Acoperirea facturii"];
+
+    private SupplierInvoice? ChosenInvoice => invoiceId is { } id ? invoices.FirstOrDefault(item => item.Id == id) : null;
+
+    // Step 1 -> 2: the same checks the save made before; the toggle starts from the type the invoice already has.
+    private Task NextAsync()
+    {
+        error = null;
+        var problems = Problems(requireInvoice: true);
+        if (problems.Count > 0) { validation = problems; return Task.CompletedTask; }
+        coversTotal = ChosenInvoice?.PickupType != SupplierInvoicePickupTypes.Partial;
+        step = 2;
+        return Task.CompletedTask;
+    }
+
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
+
+    // Everything the link lacks (the invoice and the reason), all at once.
+    private List<ValidationItem> Problems(bool requireInvoice)
+    {
+        var items = new List<ValidationItem>();
+        if (requireInvoice && invoiceId is null) items.Add(new ValidationItem("Legare la factură", "Alege factura."));
+        if (ChangeReasonRules.ValidationError(reason) is { } reasonError) items.Add(new ValidationItem("Legare la factură", reasonError));
+        return items;
+    }
+
+    private void Back() { error = null; step = 1; }
 
     private string? MismatchSupplier => invoiceId is not null && supplierId is { } chosen
         ? Entries.FirstOrDefault(entry => entry.FreeSupplierId is { } free && free != chosen)?.FreeSupplierName : null;
@@ -83,14 +149,27 @@
     {
         if (busy) return;
         error = null;
-        if (!Detach && invoiceId is null) { error = "Alege factura."; return; }
-        if (ChangeReasonRules.ValidationError(reason) is { } reasonError) { error = reasonError; return; }
+        if (!Detach && step == 1) { await NextAsync(); return; }
+        var problems = Problems(requireInvoice: !Detach);
+        if (problems.Count > 0) { validation = problems; return; }
         busy = true;
         try
         {
             if (Detach) await Movements.DetachFromInvoiceAsync(Entries[0], reason);
-            else await Movements.AttachToInvoiceAsync(Entries, invoiceId!.Value, reason);
-            await Done.InvokeAsync(Detach ? "Intrarea a fost detașată de la factură." : Entries.Count == 1 ? "Intrarea a fost atașată la factură." : $"{Entries.Count} intrări au fost atașate la factură.");
+            else
+            {
+                await Movements.AttachToInvoiceAsync(Entries, invoiceId!.Value, reason);
+                var warning = "";
+                var type = coversTotal ? SupplierInvoicePickupTypes.Total : SupplierInvoicePickupTypes.Partial;
+                if (ChosenInvoice is { } invoice && invoice.PickupType != type)
+                {
+                    try { await InvoiceRepository.SetPickupTypeAsync(invoice, type); }
+                    catch (Exception) { warning = " Tipul preluării facturii nu a putut fi schimbat; schimbă-l din registrul de facturi."; }
+                }
+                await Done.InvokeAsync((Entries.Count == 1 ? "Intrarea a fost atașată la factură." : $"{Entries.Count} intrări au fost atașate la factură.") + (warning.Length == 0 ? $" Factura este preluată {(coversTotal ? "total" : "parțial")}." : warning));
+                return;
+            }
+            await Done.InvokeAsync("Intrarea a fost detașată de la factură.");
         }
         catch (Exception exception) when (exception is StockMovementOperationException or AccessDeniedException) { error = exception.Message; }
         catch (BlazorStoc.Modules.ModuleUnavailableException) { error = "Un modul necesar (Furnizori sau Facturi) este oprit sau indisponibil momentan: operația nu s-a salvat."; }

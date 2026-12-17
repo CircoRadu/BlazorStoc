@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: Nomenclator - Monede</title>
+<style>
+:root{--green:#13796a;--green-d:#0f665a;--line:#e4eae8;--muted:#60766c;--red:#a83a36;--amber:#7a5a00}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+.eyebrow{margin:0;color:var(--muted);font-size:11px;letter-spacing:.08em;font-weight:700}h1{margin:2px 0 2px;font-size:26px}.muted{color:var(--muted)}
+.legend{max-width:1180px;color:var(--muted);font-size:12px;margin:8px 0 14px}.legend b{color:#192d31}
+.tabs{display:flex;gap:6px;margin:14px 0 0;flex-wrap:wrap}
+.tab{padding:9px 16px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:#eef3f1;color:var(--muted);font-weight:600;font-size:13px}
+.tab.on{background:#fff;color:var(--green)}
+.card{background:#fff;border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:22px 24px;max-width:1180px;margin-bottom:20px}
+h2{margin:0 0 4px;font-size:17px}.count{display:inline-block;background:#eef3ef;color:#748a7e;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;margin-left:6px}
+.note{color:var(--muted);font-size:12px}
+.add{display:flex;gap:14px;align-items:flex-end;margin:16px 0 18px;flex-wrap:wrap}
+label.f{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.inp{display:block;margin-top:5px;height:40px;border:1px solid #c9d6d2;border-radius:8px;padding:0 12px;font:inherit;color:#192d31;background:#fff}
+.inp:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+button{height:40px;padding:0 18px;border-radius:8px;border:1px solid;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.primary{background:var(--green);border-color:var(--green);color:#fff}.primary:hover{background:var(--green-d)}.primary[disabled]{opacity:.45;cursor:not-allowed}
+.nav{background:#eef3f6;border-color:#c5d3dc;color:#3a5668}.danger{background:var(--red);border-color:var(--red);color:#fff}
+.close{background:#fbe3df;border-color:#e7b9b3;color:var(--red)}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;letter-spacing:.06em;text-align:left;color:var(--muted);padding:10px 12px;background:#f7faf8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th.c,td.c{text-align:center}
+tr.off td:not(.ops){opacity:.55}
+.ico{width:32px;height:32px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:#fff;border:1px solid #c9d6d2;color:#3a5668;vertical-align:middle}
+.ico.edit{border-color:#e6cf8a;color:var(--amber)}.ico.del{border-color:#e1b4b0;color:var(--red)}
+.ico[disabled]{opacity:.35;cursor:not-allowed}
+.ops{white-space:nowrap}.ops .ico+.ico{margin-left:6px}
+.sw{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:#aebbb7;border:1px solid #8fa09b;cursor:pointer;vertical-align:middle}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:.12s}
+.sw.on{background:var(--green);border-color:#0d5d51}.sw.on::after{left:20px}.sw.dis{opacity:.5;cursor:not-allowed}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
+.badge.def{background:var(--green);color:#fff}.badge.used{background:#e7f4ef;color:#0d5b4e}.badge.free{background:#eef3f6;color:#3a5668}
+.linkbtn{height:auto;padding:0;border:0;background:none;color:var(--green);text-decoration:underline;font-weight:600;font-size:12px}
+.overlay{position:fixed;inset:0;background:rgba(20,40,35,.45);display:none;align-items:flex-start;justify-content:center;padding-top:80px;z-index:5;overflow:auto}
+.overlay.open{display:flex}
+.dialog{width:560px;max-width:94vw;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(20,40,35,.25);overflow:hidden;margin-bottom:40px}
+.head{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#f1f7f4;border-bottom:1px solid var(--line);color:var(--green);font-weight:700}
+.head.warn{background:#fff6e0;color:var(--amber)}
+.help{border:1px solid #b9cfc8;border-radius:6px;background:#fff;color:var(--green);font-size:12px;padding:3px 10px;font-weight:600}
+.body{padding:20px 26px 24px}.actions{display:flex;gap:14px;margin-top:20px}
+.box{border:1px solid #efd9a0;background:#fff9e8;border-radius:10px;padding:12px 16px;font-size:13px;margin:12px 0}
+.box ul{margin:6px 0 0;padding-left:20px}.box li{margin:3px 0}
+.err{color:var(--red);font-size:12px;margin-top:6px;display:none}
+textarea.inp{height:80px;padding:10px 12px;width:100%;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;max-width:1180px;align-items:start}
+.side{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.side h3{margin:0 0 8px;font-size:14px}
+select.inp{width:100%}
+.jl{font-size:12px;border-top:1px solid var(--line);padding:6px 0}.jl b{color:#0d5b4e}
+.flash{background:#e7f4ef;border:1px solid #b6dccf;color:#0d5b4e;border-radius:8px;padding:9px 14px;margin:10px 0;font-size:13px;display:none}
+</style></head><body>
+<p class="eyebrow">NOMENCLATOR</p><h1>Nomenclator</h1><p class="muted" style="margin:0">Listele de referință ale aplicației.</p>
+<p class="legend"><b>Mockup interactiv.</b> Încearcă: „Adaugă moneda"; creionul unei monede <b>nefolosite</b> (GBP) deschide direct editarea; creionul uneia <b>folosite</b> (EURO) deschide întâi avertizarea, apoi editarea cu motivare; coșul unei monede folosite e dezactivat, al uneia nefolosite cere confirmare; comutatoarele „Activă" și „Implicită" schimbă ce se oferă în câmpul Moneda din dreapta.</p>
+
+<div class="tabs"><span class="tab">Tipuri de sisteme</span><span class="tab">Cuvinte cheie mentenanță</span><span class="tab">Proiecte obligatorii</span><span class="tab">Componente mentenanță</span><span class="tab on">Monede</span></div>
+<div class="cols"><div>
+<div class="card">
+  <h2>Monede <span class="count" id="cnt">0</span></h2>
+  <div class="note">Monedele pe care le alegi la facturi. O monedă folosită de o factură nu se poate șterge; o poți dezactiva, ca să nu se mai ofere la facturi noi.</div>
+  <div class="flash" id="flash"></div>
+  <div class="add">
+    <label class="f">Denumire<input class="inp" id="nn" placeholder="ex. Lire sterline" maxlength="30" style="width:240px"></label>
+    <label class="f">Cod ISO (3 litere)<input class="inp" id="nc" placeholder="GBP" maxlength="3" style="width:110px;text-transform:uppercase"></label>
+    <button class="primary" id="addb" onclick="add()">Adaugă moneda</button>
+  </div>
+  <div class="err" id="adderr" style="display:none"></div>
+  <table>
+    <thead><tr><th style="width:96px">ORDINE</th><th>DENUMIRE</th><th>COD ISO</th><th class="c">IMPLICITĂ</th><th class="c">ACTIVĂ</th><th class="c">FOLOSITĂ DE</th><th style="width:100px"></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<div class="card" style="border-radius:14px">
+  <h2>Ultimele operații din Jurnal</h2><div class="note" style="margin-bottom:6px">Fiecare operație are acțiune proprie în Jurnal (valoarea veche și cea nouă, motivul).</div>
+  <div id="journal"><div class="note">Nicio operație încă în această sesiune.</div></div>
+</div>
+</div>
+
+<div class="side"><h3>Câmpul „Moneda" din Preluare manuală</h3>
+  <div class="note" style="margin-bottom:8px">Ia valorile din nomenclator: doar monedele active, în ordinea de aici; cea implicită e preselectată.</div>
+  <label class="f">Moneda *<select class="inp" id="pickcur"></select></label>
+  <p class="note" style="margin-top:12px">Descrierea intrării folosește denumirea monedei în momentul preluării („12,5 EURO, Factura nr. …"). Moneda se salvează și pe factură; facturile vechi au „—" până la completarea prudentă (doar cele manuale cu monedă sigură în descrieri).</p>
+  <h3 style="margin-top:16px">Facturi înregistrate (coloană nouă)</h3>
+  <table><thead><tr><th>NUMĂR</th><th>MONEDĂ</th></tr></thead><tbody>
+    <tr><td>FT 77</td><td>EURO</td></tr><tr><td>TSS.00118184.FC</td><td>Lei</td></tr><tr><td>111087721</td><td>—</td></tr></tbody></table>
+</div></div>
+
+<!-- avertizare: moneda folosita -->
+<div class="overlay" id="ow"><div class="dialog">
+  <div class="head warn"><span>⚠ Moneda este folosită</span></div>
+  <div class="body">
+    <p style="margin-top:0">Moneda <b id="wn"></b> este legată de <b id="wc"></b>. Dacă o modifici:</p>
+    <div class="box"><ul>
+      <li>Noua denumire apare pe <b>toate</b> facturile care o folosesc.</li>
+      <li>Textele deja scrise în descrierile intrărilor <b>nu se schimbă</b>, deci pot rămâne cu denumirea veche.</li>
+      <li>Dacă schimbi codul ISO, potrivirea cu moneda din e-Factura se face după codul nou.</li>
+    </ul></div>
+    <p class="note" style="margin:0">Operația se scrie în Jurnal și cere o motivare.</p>
+    <div class="actions"><button class="primary" onclick="warnContinue()">Continuă</button><button class="close" onclick="closeAll()">Anulează</button></div>
+  </div></div></div>
+
+<!-- editare -->
+<div class="overlay" id="oe"><div class="dialog">
+  <div class="head"><span id="et">Modifică moneda</span><span class="help">? Ajutor</span></div>
+  <div class="body">
+    <div class="grid"><label class="f">Denumire *<input class="inp" id="en" maxlength="30" style="width:100%"></label>
+      <label class="f">Cod ISO *<input class="inp" id="ec" maxlength="3" style="width:100%;text-transform:uppercase"></label></div>
+    <div id="reasonBox" style="display:none;margin-top:14px"><label class="f">Motivare *<textarea class="inp" id="er" placeholder="De ce se modifică o monedă deja folosită"></textarea></label>
+      <div class="box" style="margin-bottom:0">Se modifică o monedă folosită de <b id="ec2"></b>.</div></div>
+    <div class="err" id="eerr"></div>
+    <div class="actions"><button class="primary" onclick="saveEdit()">Salvează</button><button class="close" onclick="closeAll()">Anulează</button></div>
+  </div></div></div>
+
+<!-- stergere -->
+<div class="overlay" id="od"><div class="dialog" style="width:460px">
+  <div class="head"><span>Ștergi moneda?</span></div>
+  <div class="body"><p style="margin-top:0">Moneda <b id="dn"></b> nu este folosită de nicio factură și se șterge din nomenclator.</p>
+    <div class="actions"><button class="danger" onclick="delConfirm()">Șterge</button><button class="close" onclick="closeAll()">Anulează</button></div></div></div></div>
+
+<script>
+let cur=[
+ {id:1,name:"Lei",iso:"RON",def:true,active:true,used:214},
+ {id:2,name:"EURO",iso:"EUR",def:false,active:true,used:37},
+ {id:3,name:"USD",iso:"USD",def:false,active:true,used:5},
+ {id:4,name:"Lire sterline",iso:"GBP",def:false,active:true,used:0},
+ {id:5,name:"Franci elvetieni",iso:"CHF",def:false,active:false,used:0}];
+let nid=6,editing=null,deleting=null,jl=[];
+const today=()=>new Date().toLocaleTimeString("ro-RO",{hour:"2-digit",minute:"2-digit"});
+function log(a,d){jl.unshift(`<div class="jl">${today()} · <b>${a}</b> · ${d}</div>`);document.getElementById("journal").innerHTML=jl.slice(0,5).join("")}
+function flash(t){const f=document.getElementById("flash");f.textContent=t;f.style.display="block";setTimeout(()=>f.style.display="none",3500)}
+function render(){
+  const tb=document.getElementById("rows");
+  tb.innerHTML=cur.map((c,i)=>`<tr class="${c.active?"":"off"}">
+   <td class="ops"><button class="ico" title="Mută în sus ${c.name}" ${i==0?"disabled":""} onclick="mv(${c.id},-1)">▲</button><button class="ico" title="Mută în jos ${c.name}" ${i==cur.length-1?"disabled":""} onclick="mv(${c.id},1)">▼</button></td>
+   <td><b>${c.name}</b></td><td>${c.iso}</td>
+   <td class="c">${c.def?'<span class="badge def">Implicită</span>':`<button class="linkbtn" ${c.active?"":"disabled style='opacity:.4;cursor:not-allowed'"} onclick="setDef(${c.id})">Setează implicită</button>`}</td>
+   <td class="c"><span class="sw ${c.active?"on":""} ${c.def?"dis":""}" role="switch" aria-checked="${c.active}" title="${c.def?"Moneda implicită nu se poate dezactiva":(c.active?"Dezactivează":"Activează")}" onclick="tg(${c.id})"></span></td>
+   <td class="c">${c.used?`<span class="badge used">${c.used} ${c.used==1?"factură":"facturi"}</span>`:'<span class="badge free">Nefolosită</span>'}</td>
+   <td class="ops"><button class="ico edit" title="Editează moneda ${c.name}" onclick="edit(${c.id})">✎</button><button class="ico del" ${c.used||c.def?"disabled":""} title="${c.used?`Folosită de ${c.used} facturi: nu se poate șterge, o poți dezactiva`:(c.def?"Moneda implicită nu se șterge":`Șterge moneda ${c.name}`)}" onclick="del(${c.id})">🗑</button></td></tr>`).join("");
+  document.getElementById("cnt").textContent=cur.length;
+  const sel=document.getElementById("pickcur"),act=cur.filter(c=>c.active);
+  sel.innerHTML=act.map(c=>`<option ${c.def?"selected":""}>${c.name}</option>`).join("");
+}
+function add(){
+  const n=document.getElementById("nn").value.trim(),c=document.getElementById("nc").value.trim().toUpperCase(),e=document.getElementById("adderr");
+  e.style.display="block";
+  if(!n){e.textContent="Completează denumirea.";return}
+  if(!/^[A-Z]{3}$/.test(c)){e.textContent="Codul ISO are exact 3 litere.";return}
+  if(cur.some(x=>x.name.toLowerCase()===n.toLowerCase()||x.iso===c)){e.textContent="Există deja o monedă cu această denumire sau cu acest cod.";return}
+  e.style.display="none";cur.push({id:nid++,name:n,iso:c,def:false,active:true,used:0});
+  document.getElementById("nn").value="";document.getElementById("nc").value="";
+  log("Adăugare monedă",`${n} (${c})`);flash(`Moneda ${n} a fost adăugată.`);render();
+}
+function mv(id,d){const i=cur.findIndex(x=>x.id===id),j=i+d;if(j<0||j>=cur.length)return;[cur[i],cur[j]]=[cur[j],cur[i]];log("Mutare monedă",`${cur[j].name}: poziția ${i+1} → ${j+1}`);render()}
+function setDef(id){const o=cur.find(x=>x.def),n=cur.find(x=>x.id===id);o.def=false;n.def=true;log("Stabilire monedă implicită",`${o.name} → ${n.name}`);flash(`${n.name} este acum moneda implicită.`);render()}
+function tg(id){const c=cur.find(x=>x.id===id);if(c.def)return;c.active=!c.active;log(c.active?"Activare monedă":"Dezactivare monedă",c.name);flash(c.active?`${c.name} se oferă din nou la facturi noi.`:`${c.name} nu se mai oferă la facturi noi; facturile vechi o păstrează.`);render()}
+function closeAll(){["ow","oe","od"].forEach(i=>document.getElementById(i).classList.remove("open"))}
+function edit(id){editing=cur.find(x=>x.id===id);
+  if(editing.used){document.getElementById("wn").textContent=editing.name;document.getElementById("wc").textContent=editing.used+" "+(editing.used==1?"factură":"facturi");document.getElementById("ow").classList.add("open")}
+  else openEditor()}
+function warnContinue(){document.getElementById("ow").classList.remove("open");openEditor()}
+function openEditor(){document.getElementById("en").value=editing.name;document.getElementById("ec").value=editing.iso;document.getElementById("er").value="";
+  document.getElementById("reasonBox").style.display=editing.used?"":"none";document.getElementById("ec2").textContent=editing.used+" "+(editing.used==1?"factură":"facturi");
+  document.getElementById("eerr").style.display="none";document.getElementById("et").textContent=editing.used?"Modifică moneda folosită":"Modifică moneda";document.getElementById("oe").classList.add("open")}
+function saveEdit(){
+  const n=document.getElementById("en").value.trim(),c=document.getElementById("ec").value.trim().toUpperCase(),r=document.getElementById("er").value.trim(),e=document.getElementById("eerr");e.style.display="block";
+  if(!n){e.textContent="Completează denumirea.";return}
+  if(!/^[A-Z]{3}$/.test(c)){e.textContent="Codul ISO are exact 3 litere.";return}
+  if(cur.some(x=>x.id!==editing.id&&(x.name.toLowerCase()===n.toLowerCase()||x.iso===c))){e.textContent="Există deja o monedă cu această denumire sau cu acest cod.";return}
+  if(editing.used&&r.length<3){e.textContent="Completează motivarea modificării.";return}
+  const old=`${editing.name} (${editing.iso})`;if(old===`${n} (${c})`){closeAll();return}
+  editing.name=n;editing.iso=c;closeAll();log("Modificare monedă",`${old} → ${n} (${c})${editing.used?` · motiv: ${r}`:""}`);flash(`Moneda a fost modificată${editing.used?` (afectează ${editing.used} facturi)`:""}.`);render();
+}
+function del(id){deleting=cur.find(x=>x.id===id);if(deleting.used||deleting.def)return;document.getElementById("dn").textContent=deleting.name;document.getElementById("od").classList.add("open")}
+function delConfirm(){cur=cur.filter(x=>x!==deleting);closeAll();log("Ștergere monedă",deleting.name);flash(`Moneda ${deleting.name} a fost ștearsă.`);render()}
+render();
+</script></body></html>

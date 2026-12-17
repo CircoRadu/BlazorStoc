@@ -6,7 +6,7 @@ namespace BlazorStoc.Services;
 // the supplier, the number and the date of issue. The same number of the same supplier is recorded once. An entry in stock is tied to an
 // invoice or is free (no invoice): StockMovement.InvoiceId is null for free entries.
 public sealed record SupplierInvoice(int Id, int SupplierId, string SupplierName, string Number, DateOnly Date, string CreatedBy, DateTime CreatedUtc,
-    int MovementCount = 0, string Source = "", string EFacturaId = "", string PickupType = "")
+    int MovementCount = 0, string Source = "", string EFacturaId = "", string PickupType = "", int? CurrencyId = null, string Currency = "")
 {
     public string Label => $"{Number} din {StockMovementRules.DisplayDate(Date)}";
 }
@@ -39,6 +39,8 @@ public sealed class SupplierInvoiceInput
     public int? SupplierId { get; set; }
     public string Number { get; set; } = "";
     public DateOnly? Date { get; set; }
+    /// <summary>The currency of the invoice (Nomenclator -> Monede); null when the flow does not know it.</summary>
+    public int? CurrencyId { get; set; }
 }
 
 public sealed class SupplierInvoiceOperationException(string message) : Exception(message);
@@ -86,14 +88,17 @@ public static class EFacturaNumberMatch
         return new string([.. groups[^1].Reverse().TakeWhile(char.IsAsciiDigit).Reverse()]);
     }
 
+    // Leading zeros are padding (118184 is TSS.00118184.FC), so the digits are compared without them; a number made only of zeros matches nothing.
+    private static string Significant(string digits) => digits.TrimStart('0');
+
     public static bool Matches(string? stored, string? efactura)
     {
-        var digits = Digits(stored);
+        var digits = Significant(Digits(stored));
         if (digits.Length == 0) return false;
         var letters = Letters(stored);
         bool LettersFit() => letters.Length == 0 || Letters(efactura).Contains(letters, StringComparison.Ordinal);
-        if (digits == Digits(efactura)) return LettersFit();
-        return LastGroupDigits(efactura) is { Length: >= MinGroupDigits } group && digits == group && LettersFit();
+        if (digits == Significant(Digits(efactura))) return LettersFit();
+        return Significant(LastGroupDigits(efactura)) is { Length: >= MinGroupDigits } group && digits == group && LettersFit();
     }
 
     /// <summary>The invoices of the supplier the number matches (any of them, newest first as given).</summary>
@@ -158,7 +163,8 @@ public static class SupplierInvoiceRules
     public static string DuplicateMessage(string supplier, string number, DateOnly date) =>
         $"Factura {number} a furnizorului «{supplier}» a fost deja preluată (emisă la {StockMovementRules.DisplayDate(date)}). O factură nu se preia de două ori.";
 
-    public static SupplierInvoiceInput Validated(SupplierInvoiceInput input, DateOnly? today = null)
+    /// <summary>Everything wrong with the header of the invoice, all at once (empty = complete): the list the forms show in the validation popup.</summary>
+    public static IReadOnlyList<string> Problems(SupplierInvoiceInput input, DateOnly? today = null)
     {
         var errors = new List<string>();
         var number = TextNormalization.ForObjectNameOrCode(input.Number);
@@ -168,8 +174,15 @@ public static class SupplierInvoiceRules
         else if (NumberKey(number).Length == 0) errors.Add("Numărul facturii trebuie să conțină litere sau cifre.");
         if (input.Date is not { } date || date < StockMovementRules.EarliestDate) errors.Add(DateRequiredMessage);
         else if (date > (today ?? StockMovementRules.Today)) errors.Add("Data emiterii facturii nu poate fi în viitor.");
+        return errors;
+    }
+
+    public static SupplierInvoiceInput Validated(SupplierInvoiceInput input, DateOnly? today = null)
+    {
+        var errors = Problems(input, today);
         if (errors.Count > 0) throw new SupplierInvoiceOperationException(string.Join(" ", errors));
-        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date, Source = SupplierInvoiceSources.Normalize(input.Source), EFacturaId = input.EFacturaId.All(char.IsAsciiDigit) && input.EFacturaId.Length <= 24 ? input.EFacturaId : "", PickupType = SupplierInvoicePickupTypes.Normalize(input.PickupType) };
+        var number = TextNormalization.ForObjectNameOrCode(input.Number);
+        return new SupplierInvoiceInput { SupplierId = input.SupplierId, Number = number, Date = input.Date, Source = SupplierInvoiceSources.Normalize(input.Source), EFacturaId = input.EFacturaId.All(char.IsAsciiDigit) && input.EFacturaId.Length <= 24 ? input.EFacturaId : "", PickupType = SupplierInvoicePickupTypes.Normalize(input.PickupType), CurrencyId = input.CurrencyId is > 0 ? input.CurrencyId : null };
     }
 
     public const string StaleMessage = "Factura a fost modificată sau ștearsă între timp. Actualizează lista și reia operația.";
@@ -189,7 +202,7 @@ public static class SupplierInvoiceRules
     public static string Target(string supplierName, string number) => $"Factura {number} · {supplierName}";
 
     public static string Identification(SupplierInvoice invoice) => AuditDetails.Identification(
-        ("Furnizor", invoice.SupplierName), ("Număr factură", invoice.Number), ("Data emiterii", StockMovementRules.DisplayDate(invoice.Date)), ("Tip preluare", SupplierInvoicePickupTypes.Name(invoice.PickupType)));
+        ("Furnizor", invoice.SupplierName), ("Număr factură", invoice.Number), ("Data emiterii", StockMovementRules.DisplayDate(invoice.Date)), ("Tip preluare", SupplierInvoicePickupTypes.Name(invoice.PickupType)), ("Moneda", invoice.Currency.Length > 0 ? invoice.Currency : "—"));
 
     /// <summary>Who took the invoice and when, for the window of the invoice: "Preluată de utilizator la dd.MM.yyyy HH:mm".</summary>
     public static string TakenBy(SupplierInvoice invoice) => $"Preluată de {(string.IsNullOrWhiteSpace(invoice.CreatedBy) ? "—" : invoice.CreatedBy)} la {DateTime.SpecifyKind(invoice.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";

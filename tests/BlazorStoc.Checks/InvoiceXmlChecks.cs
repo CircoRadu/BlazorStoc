@@ -274,7 +274,7 @@ public static class InvoiceXmlChecks
             check(cut.FindAll(".invoice-warning, .error-banner").Count == 0 && cut.FindAll("button").Any(button => button.TextContent.Contains("Pasul următor") && button.HasAttribute("aria-disabled")),
                 "Pickup: on a page just opened no error is shown, the next-step button only looks disabled");
             cut.FindAll("button").First(button => button.TextContent.Contains("Pasul următor")).Click();
-            check(cut.FindAll(".invoice-warning").Any(item => item.TextContent.Contains("Alege fișierul facturii")), "Pickup: pressing the blocked next-step button says what is missing, under the buttons");
+            check(cut.FindAll("#validation-title").Count == 1 && cut.FindAll(".validation-list li").Any(item => item.TextContent.Contains("Alege fișierul facturii")), "Pickup: pressing the blocked next-step button says what is missing, under the buttons");
         }
 
         // The add-supplier window of the XML template editor shows the supplier form (it was an empty box once).

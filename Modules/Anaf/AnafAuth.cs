@@ -37,6 +37,9 @@ public sealed class AnafAuthFile
     public AnafAuthTokens? Tokens { get; set; }
     /// <summary>The pending sign-in: the random "state" sent to ANAF and its expiry (the answer must come back with the same value).</summary>
     public string PendingState { get; set; } = "";
+    /// <summary>The last time the sign-in could not be kept alive (the renewal was refused, the token cannot be read): what the administrators are warned about until a sign-in succeeds.</summary>
+    public string Failure { get; set; } = "";
+    public DateTimeOffset? FailureAt { get; set; }
     public DateTimeOffset PendingUntil { get; set; }
 }
 
@@ -46,6 +49,19 @@ public sealed record AnafAuthView(string ClientId, string RedirectUri, string En
 
 public static class AnafAuthRules
 {
+    public const int RenewAheadDays = 7, WarnDaysWithoutRefresh = 14;
+
+    /// <summary>The words for what is wrong with the saved sign-in at <paramref name="now"/>, or null while it is fine (or there never was one).</summary>
+    public static string? ConnectionProblem(AnafAuthFile file, DateTimeOffset now)
+    {
+        if (file.Failure.Length > 0) return file.Failure + (file.FailureAt is { } at ? $" (constatat la {at:dd.MM.yyyy HH:mm})" : "");
+        if (file.Tokens is not { } tokens) return null;
+        var hasRefresh = tokens.ProtectedRefresh.Length > 0;
+        if (tokens.AccessExpiresAt <= now) return hasRefresh ? $"Tokenul ANAF a expirat la {tokens.AccessExpiresAt:dd.MM.yyyy HH:mm} și nu a fost reînnoit." : $"Autentificarea ANAF a expirat la {tokens.AccessExpiresAt:dd.MM.yyyy HH:mm}.";
+        if (!hasRefresh && tokens.AccessExpiresAt <= now.AddDays(WarnDaysWithoutRefresh)) return $"Autentificarea ANAF expiră la {tokens.AccessExpiresAt:dd.MM.yyyy HH:mm} și nu se poate reînnoi singură.";
+        return null;
+    }
+
     public const string Production = "prod";
     public const string Test = "test";
     public const int MinDownloadLimit = 1, MaxDownloadLimit = 7, DefaultDownloadLimit = 5;
@@ -85,6 +101,10 @@ public interface IAnafAuthService
     Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default);
     /// <summary>The daily limit of downloads of one invoice set in Setari (1-7).</summary>
     Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default);
+    /// <summary>What is wrong with the sign-in to ANAF, in words (null while it is fine or was never made). Reads the saved state only: nothing is asked from ANAF.</summary>
+    Task<string?> GetConnectionProblemAsync(CancellationToken cancellationToken = default);
+    /// <summary>Renews the access token ahead of time (a week before it ends) so a lost sign-in is found, and told, long before a pickup needs it.</summary>
+    Task RenewAheadAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed class AnafAuthStore(IConfiguration configuration)
@@ -212,6 +232,45 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         await access.EnsureAsync(Key, cancellationToken);
+        try { await RefreshCoreAsync(cancellationToken); }
+        catch (AnafException exception) { await RecordFailureAsync(exception.Message); throw; }
+    }
+
+    private async Task RecordFailureAsync(string text)
+    {
+        try
+        {
+            await store.Gate.WaitAsync(CancellationToken.None);
+            try
+            {
+                var file = await store.ReadAsync(CancellationToken.None);
+                var isNew = file.Failure != text;
+                file.Failure = text; file.FailureAt = DateTimeOffset.Now;
+                await store.WriteAsync(file, CancellationToken.None);
+                // Journaled once per new cause, not at every retry of the worker.
+                if (isNew) await AuditRecorder.RecordActionAsync(auditTrail, access, "IntegrareANAF", AuditActions.RefreshAnafAuthRefused, "autentificare", "Autentificare ANAF", AuditDetails.Identification(("Motiv", text)), "", CancellationToken.None);
+            }
+            finally { store.Gate.Release(); }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { logger.LogWarning(exception, "The ANAF sign-in failure could not be kept"); }
+    }
+
+    // Open to every signed-in user (the banner tells everybody to call the administrator); it carries words only, never a token or the secret.
+    public async Task<string?> GetConnectionProblemAsync(CancellationToken cancellationToken = default)
+    {
+        var file = await ReadAsync(cancellationToken);
+        return AnafAuthRules.ConnectionProblem(file, DateTimeOffset.Now);
+    }
+
+    public async Task RenewAheadAsync(CancellationToken cancellationToken = default)
+    {
+        await access.EnsureAsync(Key, cancellationToken);
+        var file = await ReadAsync(cancellationToken);
+        if (file.Tokens is { ProtectedRefresh.Length: > 0 } tokens && tokens.AccessExpiresAt <= DateTimeOffset.Now.AddDays(AnafAuthRules.RenewAheadDays)) await RefreshAsync(cancellationToken);
+    }
+
+    private async Task RefreshCoreAsync(CancellationToken cancellationToken)
+    {
         var file = await ReadAsync(cancellationToken);
         if (file.Tokens is null || file.Tokens.ProtectedRefresh.Length == 0) throw new AnafException("Nu există un token de reînnoit. Autentifică-te în ANAF.");
         string refresh;
@@ -264,6 +323,7 @@ public sealed class AnafAuthService(AnafAuthStore store, IHttpClientFactory http
             var file = await store.ReadAsync(cancellationToken);
             var before = file.Tokens;
             file.Tokens = tokens;
+            file.Failure = ""; file.FailureAt = null;
             await store.WriteAsync(file, cancellationToken);
             await AuditRecorder.RecordEditAsync(auditTrail, access, "IntegrareANAF", "autentificare", "Autentificare ANAF",
                 [new AuditChange("Token", before is null ? "neobținut" : $"valabil până la {before.AccessExpiresAt:dd.MM.yyyy HH:mm}", $"valabil până la {tokens.AccessExpiresAt:dd.MM.yyyy HH:mm}")], motif, cancellationToken, action);
@@ -336,6 +396,8 @@ internal sealed class GuardedAnafAuthService(IAnafAuthService inner, BlazorStoc.
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.DisconnectAsync(reason, cancellationToken));
     public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetAccessTokenAsync(cancellationToken));
     public Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetDownloadLimitAsync(cancellationToken));
+    public Task<string?> GetConnectionProblemAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.GetConnectionProblemAsync(cancellationToken));
+    public Task RenewAheadAsync(CancellationToken cancellationToken = default) => modules.RunAsync(Id, () => inner.RenewAheadAsync(cancellationToken));
 }
 
 internal sealed class UnavailableAnafAuthService : IAnafAuthService
@@ -349,4 +411,6 @@ internal sealed class UnavailableAnafAuthService : IAnafAuthService
     public Task DisconnectAsync(string reason, CancellationToken cancellationToken = default) => Out<object>();
     public Task<(string Token, string Environment)> GetAccessTokenAsync(CancellationToken cancellationToken = default) => Out<(string, string)>();
     public Task<int> GetDownloadLimitAsync(CancellationToken cancellationToken = default) => Out<int>();
+    public Task<string?> GetConnectionProblemAsync(CancellationToken cancellationToken = default) => Out<string?>();
+    public Task RenewAheadAsync(CancellationToken cancellationToken = default) => Out<object>();
 }

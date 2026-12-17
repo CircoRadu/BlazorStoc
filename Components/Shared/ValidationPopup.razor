@@ -1,0 +1,25 @@
+@using BlazorStoc.Services
+@* The one window that shows what a form still lacks when the user presses its final action (Preia factura, Salvează ...): every missing or wrong element at once, grouped,
+   never just the first. Problems of the system (network, access, a stale version) are not shown here; they stay in the banner of the page. *@
+<AppDialog TitleId="validation-title" Title="Completează formularul" PanelClass="validation-dialog" Alert Tone="warning" OnClose="OnClose">
+    <ChildContent>
+        <p id="validation-summary">@Summary</p>
+        @foreach (var group in Items.GroupBy(item => item.Group))
+        {
+            @if (group.Key.Length > 0) { <div class="validation-group">@group.Key.ToUpperInvariant()</div> }
+            <ul class="validation-list">
+                @foreach (var item in group) { <li><span class="validation-dot" aria-hidden="true"></span>@item.Text</li> }
+            </ul>
+        }
+        <div class="editor-actions"><button type="button" id="validation-ok" class="primary" @onclick="OnClose">Am înțeles</button></div>
+    </ChildContent>
+</AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ValidationItem> Items { get; set; } = [];
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private string Summary => Items.Count == 1
+        ? "1 element este necompletat sau greșit. Completează-l înainte de a continua."
+        : $"{Items.Count} elemente sunt necompletate sau greșite. Completează-le înainte de a continua.";
+}

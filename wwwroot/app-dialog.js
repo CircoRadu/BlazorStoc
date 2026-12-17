@@ -5,7 +5,7 @@
 //    exactly as with that button). Priority: data-popup-close / data-help-close / data-head-close (the closing button of the head, hidden because the bar has the round one), the .act-close buttons, then the safe words.
 (() => {
     const layer = (frame) => Number.parseInt(getComputedStyle(frame.closest("[data-app-dialog]")).zIndex, 10) || 0;
-    const closeWords = [/^închide/i, /^anulează/i, /^nu[, ]/i, /^înapoi/i, /^renunță/i];
+    const closeWords = [/^închide/i, /^anul(ează|eaza)/i, /^nu[, ]/i, /^înapoi/i, /^renun[țt]/i, /^gata/i];
     const shown = (item) => item.getClientRects().length > 0;
     const closeButtonOf = (panel) => {
         const buttons = Array.from(panel.querySelectorAll("button")).filter((item) => !item.disabled && (shown(item) || item.hasAttribute("data-head-close")));
