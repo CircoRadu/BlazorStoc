@@ -520,8 +520,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.16.0",
-                                     "hash":  "1e6e457ecc7b058f959c21fc9b6b089bdc721a2dc33d99cfcf60d32cda5faa4a",
+                                     "version":  "1.16.1",
+                                     "hash":  "fba1a508d3460c8364c87a4dd22ebac6d0cd84b6a747053f20149b4ada1fe082",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -702,6 +702,11 @@
                                                          "version":  "1.16.0",
                                                          "date":  "17.12.2026",
                                                          "note":  "Preluare PDF/XML: blocajele pasilor si ale finalizarii (furnizor, numar, data, cantitati, date de intrare, stoc negativ) se arata toate odata in popupul de validare"
+                                                     },
+                                                     {
+                                                         "version":  "1.16.1",
+                                                         "date":  "17.12.2026",
+                                                         "note":  "Editor sablon: problemele si numele sablonului nou se arata in popupul de validare"
                                                      }
                                                  ]
                                  },

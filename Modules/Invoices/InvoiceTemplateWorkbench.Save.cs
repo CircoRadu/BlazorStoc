@@ -15,11 +15,14 @@ public partial class InvoiceTemplateWorkbench
     {
         if (existing is null || saving) return;
         Refresh();
-        if (problems.Count > 0) return;
+        if (problems.Count > 0) { validation = ProblemItems(); return; }
         saveAsName = templateName;
         saveAsError = "";
         showSaveAs = true;
     }
+
+    // What the template still lacks, all at once, for the validation popup.
+    private List<ValidationItem> ProblemItems() => [.. problems.Select(problem => new ValidationItem("Șablon de factură", problem))];
 
     private void CloseSaveAs() => showSaveAs = false;
     private void SaveAsKeyDown(KeyboardEventArgs args) { if (args.Key == "Escape") CloseSaveAs(); }
@@ -27,8 +30,8 @@ public partial class InvoiceTemplateWorkbench
     private async Task ConfirmSaveAsNewAsync()
     {
         var name = saveAsName.Trim();
-        if (name.Length == 0) { saveAsError = InvoiceTemplateRules.NameRequiredMessage; return; }
-        if (existing is not null && InvoiceTemplateRules.SameName(name, existing.Info.Name)) { saveAsError = "Alege o denumire diferită de cea a șablonului editat."; return; }
+        if (name.Length == 0) { validation = [new ValidationItem("Șablon nou", InvoiceTemplateRules.NameRequiredMessage)]; return; }
+        if (existing is not null && InvoiceTemplateRules.SameName(name, existing.Info.Name)) { validation = [new ValidationItem("Șablon nou", "Alege o denumire diferită de cea a șablonului editat.")]; return; }
         showSaveAs = false;
         await SaveAsync(asNew: true, name);
     }
@@ -39,7 +42,7 @@ public partial class InvoiceTemplateWorkbench
     {
         if (saving || session is null || draft is null) return;
         Refresh();
-        if (problems.Count > 0) return;
+        if (problems.Count > 0) { validation = ProblemItems(); return; }
         if (registryLoaded && RegistrySupplier is null) { error = "Furnizorul nu este în baza de date: adaugă-l cu „+ Adaugă furnizorul” (secțiunea Salvare) înainte de a salva șablonul."; return; }
         saving = true; error = null; notice = null;
         try

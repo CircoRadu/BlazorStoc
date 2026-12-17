@@ -279,3 +279,13 @@ Pasi:
 | 2 | Pasul 2 fara produs, numar, furnizor, data -> Pasul urmator | Popup cu toate elementele lipsa deodata | |
 | 3 | Pasul 3 fara tip de preluare | Popup „Alege daca factura se preia total sau partial." | |
 | 4 | Finalizeaza preluarea cu cantitate invalida si fara data intrarii | Popup cu randul si cantitatea, plus data intrarii | |
+
+## Modificari de testat - popup de validare in editorul de sabloane de factura (17.12.2026, Invoices 1.16.1)
+
+**Ce s-a adaugat:** popupul „Completeaza formularul" la salvarea unui sablon de factura.
+**Ce face acum:** „Salveaza" sau „Salveaza ca sablon nou" cu probleme (coloane, furnizor) listeaza toate deodata in popup, nu sub butoane; numele gol sau identic la „Salveaza ca sablon nou" apare tot in popup.
+
+| Nr | Pas | Rezultat asteptat | Rezultat |
+|----|-----|-------------------|----------|
+| 1 | Setari -> Facturi -> editeaza un sablon cu o problema -> Salveaza | Popup cu problemele sablonului, fara liste sub butoane | |
+| 2 | Salveaza ca sablon nou, nume gol | Popup „Sablon nou" cu mesajul despre nume | |

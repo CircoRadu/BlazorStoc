@@ -368,7 +368,6 @@ else
                         <button type="button" class="refresh act-confirm" @onclick="OpenAddSupplier">+ Adaugă furnizorul</button>
                         @if (similarSupplier is { } nearSupplier) { <span id="template-similar-supplier"> Sau probabil <strong>@nearSupplier.Name</strong>: <button type="button" class="refresh act-confirm" @onclick="UseSimilarSupplier">Folosește acest furnizor</button></span> }</div>
                 }
-                @foreach (var problem in problems) { <div class="validation-message" role="alert">@problem</div> }
                 <div class="editor-actions">
                     @if (existing is not null)
                     {
@@ -379,7 +378,6 @@ else
                 </div>
                 @* The same messages under the buttons: on a scrolled page the ones at the top are out of sight and the user would not know why the saving does not work. *@
                 @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-                @foreach (var problem in problems) { <div class="validation-message" role="alert">@problem</div> }
             </details>
         </div>
     </div>
@@ -458,13 +456,14 @@ else
     }
 }
 
+@if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+
 @if (showSaveAs)
 {
     <AppDialog Title="Salvează ca șablon nou" TitleId="save-as-title" HelpTopic="setari-facturi-salveaza-nou" HelpAbout="Salvarea ca șablon nou" OnKeyDown="SaveAsKeyDown" OnClose="CloseSaveAs">
             <p>Șablonul <strong>@existing?.Info.Name</strong> rămâne neschimbat. Alege denumirea noului șablon.</p>
             <label for="save-as-name">Denumirea noului șablon *
                 <input id="save-as-name" @bind="saveAsName" @bind:event="oninput" maxlength="@InvoiceTemplateRules.MaxNameLength" autocomplete="off" autofocus /></label>
-            @if (saveAsError.Length > 0) { <div class="validation-message" role="alert">@saveAsError</div> }
             <div class="editor-actions">
                 <button type="button" class="primary" disabled="@saving" @onclick="ConfirmSaveAsNewAsync">Salvează șablonul nou</button>
                 <button type="button" class="danger" @onclick="CloseSaveAs">Anulează</button>

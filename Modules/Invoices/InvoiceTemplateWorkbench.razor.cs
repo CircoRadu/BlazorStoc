@@ -39,6 +39,7 @@ public partial class InvoiceTemplateWorkbench
     private IReadOnlyList<InvoiceTemplateSuggestion> suggestions = [];
     private InvoiceTemplateRecord? existing;
     private List<string> problems = [];
+    private IReadOnlyList<ValidationItem>? validation;   // what a blocked save lacks: the validation popup lists all of it at once
     private string? error, notice;
     private string templateName = "", supplierName = "", supplierCui = "", drawMode = "";
     private string selectedId = "";
