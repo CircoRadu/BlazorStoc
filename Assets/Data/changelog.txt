@@ -1,3 +1,7 @@
+## 0.6.72 | 18.12.2026
+### Diverse
+- Scripturile de instalare a serverului de baze de date (provision-database.ps1 și setup-dev-environment.ps1) instalează acum MariaDB 11.4.14 în loc de 11.4.13, cu remedieri de securitate; hash-ul SHA-256 al arhivei e verificat.
+
 ## 0.6.71 | 18.12.2026
 ### Diverse
 - Aplicația rulează acum pe .NET 10 (cel mai nou runtime cu patch-uri de securitate; .NET 9 nu mai primește). Pe server trebuie instalat înainte runtime-ul ASP.NET Core 10.0.16 sau mai nou, cu programul BlazorStoc.RuntimeInstaller.exe.

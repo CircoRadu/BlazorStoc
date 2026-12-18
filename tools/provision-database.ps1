@@ -33,9 +33,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$MariaVersion = '11.4.13'
+$MariaVersion = '11.4.14'
 $MariaZipUrl = "https://archive.mariadb.org/mariadb-$MariaVersion/winx64-packages/mariadb-$MariaVersion-winx64.zip"
-$MariaZipSha256 = 'D62986D433EEEBFDE218560B276103831604A61E929E87F1A17F5AEBD80257E2'
+$MariaZipSha256 = '9D9B410EB7B65F6616F29D933D76EE90CF7AF4BA179A2D437E0F09F5BF6650DF'
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $ControlUser) { $ControlUser = $identity.Name }
