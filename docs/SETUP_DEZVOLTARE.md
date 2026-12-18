@@ -12,7 +12,7 @@ Data redactarii: 02.10.2026. Scripturile de mai jos au fost verificate pe o inst
 | Git | orice versiune recenta | `winget install Git.Git` | |
 | .NET SDK | **10.x** (10.0.16 sau mai nou) | `winget install Microsoft.DotNet.SDK.10` | `TargetFramework` este `net10.0`; nu exista `global.json` |
 | Microsoft Visual C++ Redistributable x64 | 2015-2022 | `winget install Microsoft.VCRedist.2015+.x64` | Necesar bibliotecilor native (Tesseract, OpenCV, PDFium) pentru OCR si PDF; instaleaza-l daca apare o eroare de DLL lipsa |
-| MariaDB Server | **11.4.13** (zip Windows x64) | descarcat automat de `tools\setup-dev-environment.ps1` | SHA-256 verificat: `D62986D433EEEBFDE218560B276103831604A61E929E87F1A17F5AEBD80257E2`; NU ca serviciu Windows, proces pornit de script |
+| MariaDB Server | **11.4.14** (zip Windows x64; actualizat de la 11.4.13 la 18.12.2026 pentru remedieri de securitate) | descarcat automat de `tools\setup-dev-environment.ps1` | SHA-256 verificat (confirmat cu sha256sums.txt de pe archive.mariadb.org): `9D9B410EB7B65F6616F29D933D76EE90CF7AF4BA179A2D437E0F09F5BF6650DF`; NU ca serviciu Windows, proces pornit de script |
 | Claude Code | - | instalarea oficiala | Optional, pentru a continua cu agentul |
 
 **Nu sunt necesare:** Docker (permis pentru teste, dar neutilizat), SQLite (eliminat), `gh` (push-ul merge cu Git Credential Manager), IIS, NAS/QNAP (publicarea ramane in afara fazei curente), Node.js.
@@ -37,7 +37,7 @@ Repository-ul este privat; la primul `git clone`/`git push` se deschide Git Cred
 Parametri: `-MariaRoot` (implicit `C:\Dev\BlazorStoc-MariaDB`), `-Port` (implicit 3307), `-SecretsDir` (implicit `local-secrets` din repository), `-MariaBinDir` (foloseste o distributie MariaDB deja existenta in loc sa descarce), `-SkipTestDatabase`.
 
 1. Verifica .NET 10 SDK si Git (daca lipsesc, se opreste cu comanda `winget` de rulat).
-2. Descarca distributia MariaDB 11.4.13 de pe `archive.mariadb.org`, verifica SHA-256 si o dezarhiveaza in `-MariaRoot`. Nu continua daca hashul nu se potriveste.
+2. Descarca distributia MariaDB 11.4.14 de pe `archive.mariadb.org`, verifica SHA-256 si o dezarhiveaza in `-MariaRoot`. Nu continua daca hashul nu se potriveste.
 3. Initializeaza directorul de date (`mariadb-install-db`), scrie `my.ini` (loopback `127.0.0.1`, port 3307, `utf8mb4`, UTC `+00:00`, `STRICT_ALL_TABLES`, `skip-name-resolve`) si `admin.private.cnf` cu parola root generata. Toate sunt in afara repository-ului.
 4. Porneste serverul (`tools\dev-mariadb.ps1`).
 5. Creeaza bazele `BlazorStoc` si `blazorstoc_test` (`utf8mb4_nopad_bin`) si conturile de mai jos, toate `@127.0.0.1` cu `REQUIRE SSL` si parole generate aleatoriu:
@@ -74,7 +74,7 @@ Daca fisierele private exista deja (vin din repository), scriptul creeaza contur
 Pentru a controla baza direct, foloseste clientul cu fisierul root (parola nu apare in linia de comanda):
 
 ```powershell
-& "C:\Dev\BlazorStoc-MariaDB\mariadb-11.4.13-winx64\bin\mariadb.exe" --defaults-extra-file=C:\Dev\BlazorStoc-MariaDB\admin.private.cnf BlazorStoc
+& "C:\Dev\BlazorStoc-MariaDB\mariadb-11.4.14-winx64\bin\mariadb.exe" --defaults-extra-file=C:\Dev\BlazorStoc-MariaDB\admin.private.cnf BlazorStoc
 ```
 
 ## 5. Ce NU vine odata cu `git clone` (se aduce separat, daca e nevoie)
