@@ -36,7 +36,7 @@ else if (employee is not null)
     @if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
 
     <div class="settings-subtabs" role="tablist" aria-label="Soldurile angajatului">
-        @foreach (var (tabId, tabTitle) in Tabs)
+        @foreach (var (tabId, tabTitle) in VisibleTabs)
         {
             var current = tabId;
             <button type="button" role="tab" id="pontaj-tab-@tabId" class="settings-subtab @(tab == tabId ? "active" : "")" aria-selected="@(tab == tabId ? "true" : "false")" @onclick="() => Select(current)">@tabTitle</button>
@@ -77,6 +77,7 @@ else if (employee is not null)
     }
     else if (tab == "de-recuperat") { <PontajBalanceTab @key="@("r" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ToRecover" /> }
     else if (tab == "lucrat-in-plus") { <PontajBalanceTab @key="@("e" + employee.Id)" EmployeeId="employee.Id" Kind="@PontajBalanceKinds.ExtraWorked" /> }
+    else if (tab == "bonuri-masa") { <PontajMealVouchersTab @key="@("m" + employee.Id)" Employee="employee" /> }
     else { <PontajLeaveTab @key="@("c" + employee.Id)" EmployeeId="employee.Id" YearChanged="year => reportYear = year" /> }
     </div>
 }
@@ -87,7 +88,8 @@ else if (employee is not null)
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "tab")] public string? TabParameter { get; set; }
 
-    private static readonly (string Id, string Title)[] Tabs = [("rezumat", "Rezumat"), ("de-recuperat", "De recuperat"), ("lucrat-in-plus", "Lucrat în plus"), ("concediu", "Concediu")];
+    private static readonly (string Id, string Title)[] Tabs = [("rezumat", "Rezumat"), ("de-recuperat", "De recuperat"), ("lucrat-in-plus", "Lucrat în plus"), ("concediu", "Concediu"), ("bonuri-masa", "Bonuri de masă")];
+    private IEnumerable<(string Id, string Title)> VisibleTabs => Tabs.Where(item => item.Id != "bonuri-masa" || employee?.MealVouchers == true);
 
     private PontajEmployee? employee;
     private PontajEmployeeBalance balance = new(new PontajEmployee(0, "", "", "", 8m, null, null, "", true, 0), 0m, 0m);
@@ -121,6 +123,7 @@ else if (employee is not null)
         var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
         if (Id == 0 && !path.EndsWith("/pontaj/solduri", StringComparison.OrdinalIgnoreCase)) { Navigation.NavigateTo("/pontaj/solduri", replace: true); return; }
         tab = Tabs.Any(item => item.Id == TabParameter) ? TabParameter! : "rezumat";
+        if (tab == "bonuri-masa" && employee is { MealVouchers: false }) tab = "rezumat";
         if (tab != "concediu") reportYear = DateTime.Today.Year;
     }
 

@@ -112,11 +112,11 @@ public static class PontajModuleChecks
         var legend = found.Where(cell => cell.row > symbolHeader.row).ToList();
         check(grid is not null && totalHeader.column > 0 && symbolHeader.column == 2 && symbolHeader.row > totalHeader.row + 1 && found.Any(cell => cell.text == "Nr." && cell.column == 1) && grid!.Number(totalHeader.row + 1, 1) == 1d
               && !found.Any(cell => cell.column > totalHeader.column && cell.text.Length > 0)
-              && found.Any(cell => cell.text.StartsWith("Popescu Ana")) && found.Any(cell => cell.text == "L 6") && found.Count(cell => cell.text == "L" && cell.column < totalHeader.column) >= 1
+              && found.Any(cell => cell.text.StartsWith("Popescu Ana")) && found.Any(cell => cell.text == "6" && cell.column < totalHeader.column) && found.Count(cell => cell.text == "8" && cell.column < totalHeader.column) >= 1
               && grid!.Number(found.First(cell => cell.text.StartsWith("Popescu Ana")).row, totalHeader.column) == 14d
               && legend.Any(cell => cell.text == "L") && legend.Any(cell => cell.text == "CO") && !found.Any(cell => cell.text is "Culoare" or "Verde" or "Albastru")
               && legend.Any(cell => cell.text.StartsWith("Concediu de odihnă — ")),
-            "Pontaj Excel: the grid has the employee and the coded days and the total hours, and the legend (symbol and explanation, no colour column) is under the table");
+            "Pontaj Excel: the grid has the employee, the hours of the worked days (as on the page) and the codes of the other days, the total hours, and the legend (symbol and explanation, no colour column) is under the table");
         // The title starts with the company; the legend lists only the types of day that appear in the month.
         var unused = new PontajDayType(99, "Tip nefolosit", "ZZ", "roz", PontajHoursModes.Worked, 9, false, true);
         using var titled = new MemoryStream(PontajMonthExcel.Build(2026, 3, [.. types, unused], [employee], days, calendar, "SC Firma SRL"));

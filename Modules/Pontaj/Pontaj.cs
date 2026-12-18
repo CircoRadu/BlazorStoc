@@ -94,9 +94,21 @@ public static class PontajBalanceKinds
         state == Open ? "Deschis" : kind == ToRecover ? "Recuperat" : "Compensat";
 }
 
-public sealed record PontajEmployee(int Id, string LastName, string FirstName, string JobTitle, decimal NormHours, DateOnly? HireDate, DateOnly? EndDate,
-    string Notes, bool Active, int Version, int? PersonId = null, string Phone = "", string Email = "", DateOnly? BirthDate = null, int Number = 0)
+public static class PontajNorm
 {
+    public const string Daily = "daily";
+    public const string Monthly = "monthly";
+    public const decimal MaximumMonthlyHours = 744m;
+}
+
+public sealed record PontajEmployee(int Id, string LastName, string FirstName, string JobTitle, decimal NormHours, DateOnly? HireDate, DateOnly? EndDate,
+    string Notes, bool Active, int Version, int? PersonId = null, string Phone = "", string Email = "", DateOnly? BirthDate = null, int Number = 0,
+    string NormKind = PontajNorm.Daily, decimal MonthlyNormHours = 0, bool MealVouchers = false)
+{
+    // PROP-0076: a position is normed per day (NormHours, the timesheet of a month is filled in with it) or per month (MonthlyNormHours: nothing is filled in; the person who makes the timesheet decides when and how many hours were worked).
+    public bool IsMonthlyNorm => NormKind == PontajNorm.Monthly;
+    /// <summary>"8 h/zi" or "160 h/lună".</summary>
+    public string NormText => IsMonthlyNorm ? $"{MonthlyNormHours:0.##} h/lună" : $"{NormHours:0.##} h/zi";
     // Number: the current number of the row in the register of the employees (1..N, the order of Nomenclatoare -> Angajati). The monthly timesheet and its Excel export follow the same ORDER but number their own list (1..N of the month).
     /// <summary>The positions (contracts) of one person share this key: the id of the first one.</summary>
     public int PersonKey => PersonId ?? Id;
@@ -142,6 +154,8 @@ public sealed record PontajStoredSheet(int Id, int EmployeeId, int Year, int Mon
 {
     public string MonthTitle => $"{PontajRules.MonthName(Month)} {Year}";
 }
+
+public sealed record PontajPrefillResult(int Days, int Employees);
 
 public sealed record PontajGenerateResult(int Generated, int Replaced);
 
@@ -350,6 +364,9 @@ public interface IPontajRepository
     Task MoveDayTypeAsync(int id, bool up, CancellationToken cancellationToken = default);
     Task DeleteDayTypeAsync(PontajDayType type, CancellationToken cancellationToken = default);
     Task<int> RestoreCommonDayTypesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>PROP-0075: the first time a month (the current one or a later one) is opened it is filled in with the daily norm: every working day of every position normed per day gets a worked day with the hours of the norm; only empty days are filled, a month is done once, positions normed per month stay empty. Returns the number of days written (0 when the month was already done or is in the past).</summary>
+    Task<PontajPrefillResult> PrefillMonthAsync(int year, int month, CancellationToken cancellationToken = default);
     Task<int> CountDaysOfTypeAsync(int typeId, CancellationToken cancellationToken = default);
 
     // Timed days

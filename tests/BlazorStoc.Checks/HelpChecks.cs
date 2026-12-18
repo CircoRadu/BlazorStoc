@@ -241,6 +241,7 @@ public static class HelpChecks
         // New 16.11.2026: the view window of a stock movement; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "produse-miscare-vizualizare",
         // New 29.11.2026 (modulul Pontaj): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
+        "pontaj-an", "pontaj-luna-pdf", "pontaj-bonuri-masa-luna", "pontaj-bonuri-masa", "pontaj-bonuri-masa-firma-luna",
         "pontaj-lunar", "pontaj-sold-angajat", "pontaj-sold", "pontaj-foi", "pontaj-foaie-vizualizare", "pontaj-foi-tiparire", "pontaj-tip-zi-formular", "sectiune-dashboard", "pontaj-legenda", "pontaj-angajati", "pontaj-tipuri-zile", "pontaj-zile-nelucratoare",
         // New 07.11.2026: the popup of the menu entry "Raporteaza o eroare"; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "raportare-eroare",

@@ -118,6 +118,13 @@ public static class AuditActions
     public const string PontajDayTypeDeleted = "Tip de zi pontaj șters";
     public const string PontajCommonTypesRestored = "Tipuri uzuale de zile pontaj restabilite";
     public const string PontajDaysTimed = "Zile pontate";
+    public const string PontajMonthPrefilled = "Precompletare pontaj lunar";
+    public const string PontajMealVouchersChanged = "Modificare bon de masă funcție pontaj";
+    public const string PontajMealVouchersPrinted = "Situație bonuri de masă tipărită";
+    public const string PontajMealVouchersExported = "Situație bonuri de masă exportată";
+    public const string PontajMonthPrinted = "Pontaj lunar tipărit";
+    public const string PontajMonthPdfExported = "Pontaj lunar exportat PDF";
+    public const string PontajNormChanged = "Modificare normare funcție pontaj";
     public const string PontajDaysCleared = "Zile pontaj șterse";
     public const string PontajToRecoverAdded = "Zile de recuperat adăugate";
     public const string PontajToRecoverEdited = "Zi de recuperat modificată";

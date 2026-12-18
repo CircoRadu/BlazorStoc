@@ -850,7 +850,7 @@ table.pickup-match textarea.pickup-name { display: block; resize: vertical; fiel
 .lab-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .lab-table { width: 100%; font-size: 12px; }
 .lab-table th, .lab-table td { padding: .3rem .6rem; text-align: left; }
-.lab-table tr.lab-current td { background: var(--c-e3f1ec); }
+.lab-table tr.lab-current td { background: var(--c-eaf4f0); }
 /* Selectia pe randuri: randul se alege cu un clic oriunde pe el, marcajul rotund este calea de la tastatura si "Selecteaza tot" din antet. */
 .row-select { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1.5px solid var(--c-8fa09b); background: var(--c-ffffff); color: var(--c-ffffff); font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer; vertical-align: middle; }
 .row-select.on { background: var(--green); border-color: var(--c-0d5d51); }
@@ -865,7 +865,7 @@ tr.selectable-row input, tr.selectable-row a { cursor: auto; }
 /* Avertizarea de modificari nesalvate sta peste orice alta fereastra (dialogul de editare al unei miscari, fereastra de creare a sablonului): fara asta se desena sub ele. */
 .delete-overlay.unsaved-overlay { z-index: 3000; }   /* above the windows over a page (.invoice-modal-backdrop 1000, .front 2000): the confirmation of closing must be seen */
 
-.pickup-invoice-head { margin:0 0 16px; padding:12px 14px; border:1px solid var(--c-d9e2de); border-radius:8px; }
+.pickup-invoice-head { margin:0 0 16px; padding:12px 14px; border:1px solid var(--c-e4eae8); border-radius:8px; }
 .verify-field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 .verify-field small { color:var(--muted); font-weight:400; }
 .pickup-region { display:block; max-width:100%; height:auto; border:1px solid var(--line, var(--c-d9dde3)); border-radius:6px; background:var(--c-ffffff); }
@@ -2422,6 +2422,7 @@ th.announcement-seen-head button, th.announcement-seen-head > * { justify-conten
 .pontaj-form label { display:grid; gap:6px; font-size:12px; font-weight:600; min-width:0; }
 .pontaj-form label input, .pontaj-form label select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }   /* a long option of the list must not push the select over the next field */
 .pontaj-form label.wide { grid-column:1 / -1; }
+.pontaj-form > .pontaj-meal-toggle { grid-column:1 / -1; }   /* the meal voucher switch is alone on its row; the norm and the dates follow below it */
 .pontaj-type-form { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* the day type dialog is narrow: two columns, the hours choice spans both and never leaves the dialog (BUG-0058) */
 .pontaj-form label small { font-weight:400; line-height:1.4; }
 .pontaj-employees { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px 18px; margin:6px 0 14px; }
@@ -2553,7 +2554,7 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .pontaj-legend-table td > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }
 .pontaj-legend-table td > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
 .pontaj-legend-table td > .pontaj-legend-icon.row-icon { width:26px; height:26px; box-sizing:border-box; min-height:0; vertical-align:middle; }
-.pontaj-legend-row > .pontaj-chip-eraser { flex:none; margin:4px 5px 4px 0; }   /* no left margin: the switch above starts at the eraser's left edge */   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
+.pontaj-legend-row > .pontaj-chip-eraser { flex:none; margin:4px 5px 4px 0; min-width:0; padding:3px 11px; }   /* the eraser is as wide as a chip with two letters (about 36 px) and as high as every other icon */   /* no left margin: the switch above starts at the eraser's left edge */   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
 .pontaj-legend-row > .pontaj-chip, .pontaj-legend-chips > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }   /* BUG-0059: the eraser (trash can) has the same height as every other icon of the legend */
 .pontaj-legend-row > .pontaj-chip .eraser-glyph, .pontaj-legend-chips > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
 /* Pontaj lunar: hours over / under the norm of the position are written in another colour (PROP-0067). */
@@ -2776,3 +2777,40 @@ mark.search-hit { background: var(--c-fff0a8); color: inherit; border-radius: 2p
 
 /* PROP-0077: numbered project tables. */
 .num-col { width:56px; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+/* PROP-0075: print icon for the rows of the year table of Pontaj. */
+.row-icon.print { color:var(--c-4f6b73); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6'/%3E%3Cpath d='M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2'/%3E%3Crect x='6' y='14' width='12' height='7'/%3E%3C/svg%3E"); }
+
+/* Bonuri de masa (Pontaj): the four figures of the situation of a month. */
+.pontaj-meal-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 18px; }
+.pontaj-meal-stats .stat { border:1px solid var(--c-e4eae8); border-radius:8px; padding:10px 14px; }
+.pontaj-meal-stats .stat small { display:block; color:var(--c-60766c); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+.pontaj-meal-stats .stat strong { font-size:24px; }
+.pontaj-meal-stats .stat.highlight { background:var(--c-eaf4f0); border-color:var(--c-9fc9bd); }
+@media (max-width:640px) { .pontaj-meal-stats { grid-template-columns:repeat(2,1fr); } }
+
+/* Bonuri de masa: the days timed otherwise than worked, one collapsible section per type of day (closed by default). */
+.pontaj-meal-sections { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.pontaj-meal-section { border:1px solid var(--c-e4eae8); border-radius:8px; background:var(--c-ffffff); }
+.pontaj-meal-section > summary { display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; list-style:none; font-weight:600; }
+.pontaj-meal-section > summary::-webkit-details-marker { display:none; }
+.pontaj-meal-section > summary::before { content:"\25B8"; color:var(--c-60766c); transition:transform .15s; }
+.pontaj-meal-section[open] > summary::before { transform:rotate(90deg); }
+.pontaj-meal-name { flex:1; }
+.pontaj-meal-code { display:inline-block; min-width:28px; text-align:center; padding:1px 6px; border-radius:4px; background:var(--c-eef3ef); font-size:12px; }
+.pontaj-meal-section ul { list-style:none; margin:0; padding:4px 14px 10px 38px; border-top:1px solid var(--c-e4eae8); }
+.pontaj-meal-section li { display:flex; gap:16px; padding:5px 0; }
+.pontaj-meal-date { width:90px; }
+.pontaj-meal-weekday { width:90px; color:var(--c-60766c); }
+
+.pontaj-meal-stats.pontaj-meal-stats-3 { grid-template-columns:repeat(3,1fr); }
+
+/* The month grid in its popup scrolls inside its own box (both ways), so the horizontal scroll bar is always at the bottom of the visible grid and not far below the fold. */
+.pontaj-month-dialog .table-scroll, .pontaj-view-dialog .table-scroll { max-height:max(260px, calc(100vh - 400px)); overflow:auto; }
+
+/* Export icons of the rows of the year table of Pontaj, and the legend above that table. */
+.row-icon.xlsx { color:var(--c-3a8964); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M9 13l4 5M13 13l-4 5'/%3E%3C/svg%3E"); }
+.row-icon.pdf { color:var(--c-a63a32); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M8 13h8M8 17h5'/%3E%3C/svg%3E"); }
+.pontaj-row-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; padding:10px 24px; border-bottom:1px solid var(--c-e4eae8); font-size:12px; color:var(--c-60766c); }
+.pontaj-row-legend > span { display:inline-flex; align-items:center; gap:8px; }
+.pontaj-row-legend .row-icon { width:26px; height:26px; pointer-events:none; cursor:default; }

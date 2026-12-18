@@ -275,6 +275,21 @@ app.MapGet("/api/pontaj/luna.xlsx", async (int? an, int? luna, HttpContext conte
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// PROP-0075: the monthly pontaj as a PDF (view in the popup, print, download); the print and the download are journaled, the view is not.
+app.MapGet("/api/pontaj/luna.pdf", async (int? an, int? luna, string? actiune, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12)) return Results.NotFound();
+    try
+    {
+        var title = $"{BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}";
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajMonthPdfExported, title, token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajMonthPrinted, title, token);
+        var bytes = await BlazorStoc.Modules.Pontaj.PontajMonthPdf.BuildAsync(repository, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        return actiune == "descarca" ? Results.File(bytes, "application/pdf", $"pontaj-{an}-{luna:00}.pdf") : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
 // Concediul de odihna pe an (modulul Pontaj): the leave of every employee as an Excel workbook. Journaled (right to export).
 app.MapGet("/api/pontaj/concedii.xlsx", async (int? an, HttpContext context, CancellationToken token) =>
 {
@@ -314,6 +329,42 @@ app.MapGet("/api/pontaj/sold-angajat.xlsx", async (int? id, int? an, HttpContext
         if (report is null) return Results.NotFound();
         await repository.RecordSheetAsync(AuditActions.PontajBalanceExported, $"Excel {report.Employee.FullName}, concediu {an}", token);
         return Results.File(BlazorStoc.Modules.Pontaj.PontajEmployeeExcel.Build(report), BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, report.FileStem + ".xlsx");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Bonuri de masa: the situation of one position for one month as PDF (view / print / download) and Excel; print and exports are journaled.
+app.MapGet("/api/pontaj/bonuri-masa.{kind}", async (string kind, int? id, int? an, int? luna, string? actiune, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || id is not > 0 || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12) || kind is not ("pdf" or "xlsx")) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajMealVouchers.LoadAsync(repository, id.Value, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        var title = $"{report.Employee.FullName}, {BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}";
+        if (kind == "xlsx") { await repository.RecordSheetAsync(AuditActions.PontajMealVouchersExported, $"Excel {title}", token); return Results.File(BlazorStoc.Modules.Pontaj.PontajMealVouchers.BuildExcel(report), BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, report.FileStem + ".xlsx"); }
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajMealVouchersExported, $"PDF {title}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajMealVouchersPrinted, title, token);
+        var bytes = BlazorStoc.Modules.Pontaj.PontajMealVouchers.BuildPdf(report);
+        return actiune == "descarca" ? Results.File(bytes, "application/pdf", report.FileStem + ".pdf") : Results.File(bytes, "application/pdf");
+    }
+    catch (AccessDeniedException) { return Results.Forbid(); }
+}).RequireAuthorization(PermissionPolicy.For("pontaj.view"));
+// Bonuri de masa ale firmei (PROP-0079): the situation of a month for all the positions that generate vouchers, PDF (view / print / download) and Excel.
+app.MapGet("/api/pontaj/bonuri-masa-firma.{kind}", async (string kind, int? an, int? luna, string? actiune, HttpContext context, CancellationToken token) =>
+{
+    var repository = context.RequestServices.GetService<BlazorStoc.Modules.Pontaj.IPontajRepository>();
+    if (repository is null || an is not (>= 2000 and <= 2100) || luna is not (>= 1 and <= 12) || kind is not ("pdf" or "xlsx")) return Results.NotFound();
+    try
+    {
+        var report = await BlazorStoc.Modules.Pontaj.PontajMealVouchersCompany.LoadAsync(repository, an.Value, luna.Value, (await context.RequestServices.GetRequiredService<ICompanySettings>().GetNameAsync()) ?? "", cancellationToken: token);
+        if (report is null) return Results.NotFound();
+        var title = $"firma, {BlazorStoc.Modules.Pontaj.PontajRules.MonthName(luna.Value)} {an}";
+        if (kind == "xlsx") { await repository.RecordSheetAsync(AuditActions.PontajMealVouchersExported, $"Excel {title}", token); return Results.File(BlazorStoc.Modules.Pontaj.PontajMealVouchersCompany.BuildExcel(report), BlazorStoc.Modules.Pontaj.PontajMonthExcel.ContentType, report.FileStem + ".xlsx"); }
+        if (actiune == "descarca") await repository.RecordSheetAsync(AuditActions.PontajMealVouchersExported, $"PDF {title}", token);
+        else if (actiune == "tipareste") await repository.RecordSheetAsync(AuditActions.PontajMealVouchersPrinted, title, token);
+        var bytes = BlazorStoc.Modules.Pontaj.PontajMealVouchersCompany.BuildPdf(report);
+        return actiune == "descarca" ? Results.File(bytes, "application/pdf", report.FileStem + ".pdf") : Results.File(bytes, "application/pdf");
     }
     catch (AccessDeniedException) { return Results.Forbid(); }
 }).RequireAuthorization(PermissionPolicy.For("pontaj.view"));

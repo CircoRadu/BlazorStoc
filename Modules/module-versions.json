@@ -721,8 +721,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.11.9",
-                                    "hash":  "047f6a8e4509b618381735c1475d1d4258d79002afdda6c84f1eeae905c7a902",
+                                    "version":  "1.12.1",
+                                    "hash":  "a7dd86c0c1f71f8b9a5155c406541792e34c6080cd241cb98e0a84ac70b417a7",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -1093,6 +1093,16 @@
                                                         "version":  "1.11.9",
                                                         "date":  "18.12.2026",
                                                         "note":  "Obiective (PROP-0074): proiectul se leaga de un obiectiv sau de un punct de lucru existent; numele proiectului apare cu obiectivul sau punctul de lucru"
+                                                    },
+                                                    {
+                                                        "version":  "1.12.0",
+                                                        "date":  "18.12.2026",
+                                                        "note":  "Actiuni noi in jurnal pentru pontaj (precompletare, normare, tiparire/export PDF lunar)"
+                                                    },
+                                                    {
+                                                        "version":  "1.12.1",
+                                                        "date":  "18.12.2026",
+                                                        "note":  "Actiuni noi pentru bonurile de masa din pontaj"
                                                     }
                                                 ]
                                 },
@@ -2267,8 +2277,8 @@
                                                       ]
                                       },
                     "Pontaj":  {
-                                   "version":  "1.20.2",
-                                   "hash":  "aa9ec44ebc97709c852b03e7e29a0775c76f19cfaa69d28ad798dd01572deb71",
+                                   "version":  "1.23.6",
+                                   "hash":  "89bd7ae29f6025f2ae0326e10732fd2e7d7b7e38af340441606dff87eee6f038",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -2529,6 +2539,61 @@
                                                        "version":  "1.20.2",
                                                        "date":  "14.12.2026",
                                                        "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                   },
+                                                   {
+                                                       "version":  "1.21.0",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Pontaj: normare pe zi sau pe luna a functiei (PROP-0076); luna se precompleteaza cu norma zilnica la prima deschidere, tabelul anului cu vizualizare PDF, imprimare si editare in ferestre (PROP-0075)"
+                                                   },
+                                                   {
+                                                       "version":  "1.21.1",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Jurnal separat la schimbarea normei unei functii; teste de normare"
+                                                   },
+                                                   {
+                                                       "version":  "1.22.0",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Bonuri de masa: comutator pe functie, tab in Sold angajat, situatie lunara cu export Excel/PDF si imprimare"
+                                                   },
+                                                   {
+                                                       "version":  "1.22.1",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Bonuri de masa: zilele pontate altfel, in sectiuni pliabile pe tip de zi"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.0",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Situatie bonuri de masa pe firma: pagina noua in meniul Pontaj, fereastra lunii cu export Excel/PDF si imprimare (PROP-0079)"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.1",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Formularul functiei: comutatorul bon de masa singur pe rand"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.2",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Tabelul anului: fara coloanele zile pontate si ore lucrate"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.3",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Lista angajatilor: coloana Bon de masa cu cip DA / NU"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.4",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Vizualizarea lunii arata tabelul de pontaj (doar citire), nu PDF-ul"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.5",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Tabelul anului: iconite Export Excel / PDF, coloana Actiuni si legenda iconitelor; zilele lucrate arata orele in PDF si Excel"
+                                                   },
+                                                   {
+                                                       "version":  "1.23.6",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Fereastra de vizualizare a lunii: Export Excel pe acelasi rand cu Descarca PDF"
                                                    }
                                                ]
                                },

@@ -1,0 +1,20 @@
+# Situația bonurilor de masă a firmei pe o lună
+Cautare: pontaj bonuri de masa firma luna export excel pdf imprimare
+
+Fereastra în care vezi bonurile de masă ale tuturor angajaților pe o lună.
+
+## Elemente
+### Fereastra
+- Angajați cu bon de masă | cifră | Funcțiile active în lună care generează bon de masă.
+- Zile lucrătoare în lună | cifră | Zilele lunii fără weekend și sărbători legale.
+- Total bonuri de masă | cifră | Suma bonurilor tuturor angajaților.
+- Tabelul angajaților | tabel | Câte un rând pe funcție, în ordinea din tabelul de pontaj, cu zilele lucrate și bonurile.
+- Imprimă | buton | Trimite situația la imprimantă; se jurnalizează.
+- Export Excel | buton | Descarcă situația în Excel; numele fișierului este Nume firmă-Situatie bonuri de masa-LL-AAAA.
+- Export PDF | buton | La fel, în PDF.
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum export situația unei luni
+1. Deschide luna din tabelul anului.
+2. Verifică angajații și bonurile.
+3. Apasă Imprimă, Export Excel sau Export PDF.

@@ -1,0 +1,17 @@
+# Situație bonuri de masă
+Ruta: /pontaj/bonuri-masa
+Cautare: pontaj bonuri de masa firma luna an situatie
+
+Situația bonurilor de masă ale întregii firme, lună cu lună. O zi pontată ca lucrată dă un bon, pentru funcțiile cu „Generează bon de masă” pe Da.
+
+## Elemente
+### Antet
+- ‹ › | butoane | Trec la anul anterior sau următor.
+### Tabelul anului
+- Luna | rând | Fiecare lună, cu numărul de angajați cu bon de masă și totalul bonurilor.
+- Vizualizare | iconiță | Deschide într-o fereastră situația lunii, cu angajații și bonurile lor.
+
+## Flux: Cum văd bonurile unei luni
+1. Alege anul cu ‹ ›.
+2. Apasă iconița de vizualizare de pe rândul lunii.
+3. Imprimă sau exportă situația din fereastră.

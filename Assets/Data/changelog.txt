@@ -1,3 +1,25 @@
+## 0.6.76 | 18.12.2026
+### Diverse
+- Pontaj lunar: vizualizarea unei luni arată tabelul de pontaj (doar citire), cu Imprimă, Export Excel și Descarcă PDF pe același rând; tabelul anului are coloana „Acțiuni”, legenda iconițelor deasupra și iconițe de export Excel și PDF pentru fiecare lună.
+- PDF-ul și Excel-ul pontajului lunii arată orele zilei pe zilele lucrate (nu codul „L”), ca pe pagină, iar zilele nepontate apar cu „·”.
+- Modulul Pontaj are versiune nouă.
+
+## 0.6.75 | 18.12.2026
+### Diverse
+- Pontaj: în lista angajaților apare coloana „Bon de masă” cu cipul DA / NU, iar în formularul funcției comutatorul „Generează bon de masă” stă singur pe rând, cu norma dedesubt.
+- Pontaj lunar: tabelul anului nu mai arată zilele pontate și orele lucrate; fereastra lunii are bară de derulare orizontală vizibilă, iar radiera din legendă are lățimea unui cip.
+- Modulul Pontaj are versiune nouă.
+
+## 0.6.74 | 18.12.2026
+### Funcționalități noi
+- PROP-0079: în meniul Pontaj există „Situație bonuri de masă”: tabelul lunilor anului și, pentru fiecare lună, o fereastră cu angajații care primesc bon de masă și numărul bonurilor, cu imprimare, export Excel și PDF.
+- PROP-0078: proiectele particulare ale unui beneficiar au iconița de editare, iar editarea se face într-o fereastră.
+- PROP-0076: funcția unui angajat de pontaj se normează pe ore pe zi sau pe ore pe lună; funcțiile existente rămân pe zi, iar la o funcție normată pe lună pontajul lunii nu se precompletează și nu se calculează diferență zilnică.
+- PROP-0075: luna de pontaj se precompletează cu norma zilnică în zilele lucrătoare, la prima deschidere (luna curentă și cele viitoare). Pagina Pontaj lunar arată tabelul anului cu vizualizare PDF, imprimare și editare în ferestre.
+- Bonuri de masă din pontaj: la funcția unui angajat se poate activa „Generează bon de masă”; o zi pontată ca lucrată dă un bon. În Sold angajat apare tab-ul Bonuri de masă, cu tabelul lunilor anului și, pentru fiecare lună, o fereastră cu zilele lucrătoare, zilele lucrate și zilele pontate altfel (cu explicație), cu export Excel, PDF și imprimare.
+### Diverse
+- Pontaj: jurnal separat la schimbarea normei unei funcții, iar modulul Pontaj are versiune nouă.
+
 ## 0.6.73 | 18.12.2026
 ### Funcționalități noi
 - PROP-0074: un beneficiar are acum obiective (denumire obligatorie și unică pe beneficiar, adresă și coordonate GPS opționale), adăugate și editate într-un popup din fila nouă „Obiective” a fișei beneficiarului. Un proiect nou se leagă fie de un obiectiv ales sau creat pe loc („+ Obiectiv nou”), fie de un punct de lucru existent al beneficiarului (punctele de lucru nu se creează din pagina proiectului), iar în liste numele apare ca „Proiect — Obiectiv” sau „Proiect — Punct de lucru”. Un punct de lucru cu proiecte nu se poate șterge. Proiectele existente primesc obiectivul „General”, care nu se mai poate alege pentru proiecte noi; proiectele obligatorii din Nomenclator nu primesc obiectiv.

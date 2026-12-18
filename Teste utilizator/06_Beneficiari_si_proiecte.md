@@ -384,3 +384,15 @@ Pasi: Beneficiari -> un beneficiar cu balanta pozitiva (din Preluare date Elcomt
 3. Acelasi beneficiar, Un singur bon total: un singur PDF cu ambele proiecte si totalul pe produs; numele fisierului incepe cu primul si ultimul numar de bon.
 4. Un proiect ale carui echipamente au fost toate returnate apare dezactivat si nu poate fi ales.
 5. Breadcrumb-ul paginii arata Produse > Genereaza bon de consum; Administrare -> Bonuri de consum contine bonurile noi, iar iconita de descarcare de pe rand da fisierul cu acelasi nume.
+
+## Modificari de testat - editarea proiectelor particulare in popup (18.12.2026, PROP-0078)
+
+**Ce s-a adaugat:** iconita de editare pe randurile proiectelor particulare din fisa beneficiarului.
+
+**Ce face acum:** editarea unui proiect particular se face intr-o fereastra, nu doar de pe pagina proiectului.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Beneficiari -> un beneficiar -> tab Proiecte, tabelul "Proiecte particulare" | Fiecare rand are iconita de editare |
+| 2 | Apesi iconita de editare | Se deschide fereastra "Editeaza proiectul ..." cu denumirea, obiectivul / punctul de lucru |
+| 3 | Modifici denumirea si salvezi | Fereastra se inchide, tabelul arata noua denumire si apare mesajul "Proiectul a fost modificat." |
+| 4 | Tabelul "Proiecte generice" | Nu are iconita de editare |

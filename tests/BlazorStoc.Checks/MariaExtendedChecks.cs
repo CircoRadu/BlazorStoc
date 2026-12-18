@@ -51,6 +51,8 @@ public static partial class MariaExtendedChecks
             await Section("Pontaj order: employees placed at the end, moved, journaled", () => PontajOrderAsync(configuration, admin, audit, probe));
             await Section("Pontaj day types: usual property saved and switched", () => PontajTypeUsualAsync(configuration, admin, audit));
             await Section("Pontaj positions: one person with two positions, each with its own row, norm and days", () => PontajPositionsAsync(configuration, admin, audit, probe));
+            await Section("Pontaj meal vouchers: switch on the position, one voucher per worked day, other days with reasons, file name, exports", () => PontajMealAsync(configuration, admin, audit, probe));
+            await Section("Pontaj norm: per day or per month, month filled in with the daily norm once, journal", () => PontajNormAsync(configuration, admin, audit, probe));
             await Section("Pontaj hours: hours of a worked day by hand, limits, balances of extra / to recover hours, journal", () => PontajHoursAsync(configuration, admin, audit, probe));
             await Section("Pontaj leave: flags of the day types, entitlement, manual values, weekend days, balances from the leave of absence, journal", () => PontajLeaveAsync(configuration, admin, audit, probe));
             await Section("Company settings: name of the firm, default, validation, journal", () => CompanySettingsAsync(configuration, admin, audit, probe));

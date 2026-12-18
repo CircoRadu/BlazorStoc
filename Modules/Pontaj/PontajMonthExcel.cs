@@ -81,11 +81,11 @@ public static class PontajMonthExcel
                 PontajDayType? type = null; PontajDay? entry = null;
                 if (lookup.TryGetValue((employee.Id, day), out entry) && typeById.TryGetValue(entry.DayTypeId, out var typed)) type = typed;
                 else type = DefaultType(day);
-                if (type is null) { sheet.Text(row, dayColumn + index, "", plain); continue; }
+                if (type is null) { sheet.Text(row, dayColumn + index, "·", plain); continue; }
                 usedTypes.Add(type.Id);
                 var (background, text) = PontajColors.Tint(type.Color);
                 var style = sheet.Style(bold: true, size: 12, fill: background, color: text, border: true, center: true);
-                var shown = entry is not null && type.HoursMode == PontajHoursModes.Worked && entry.Hours != employee.NormHours ? $"{type.Code} {Hours(entry.Hours)}" : type.Code;
+                var shown = entry is not null && type.HoursMode == PontajHoursModes.Worked ? Hours(entry.Hours) : type.Code;
                 sheet.Text(row, dayColumn + index, shown, style);
                 if (entry is not null && type.HoursMode == PontajHoursModes.Worked) worked += entry.Hours;
             }

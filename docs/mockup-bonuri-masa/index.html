@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup – Bonuri de masă</title>
+<style>
+:root{--g:#1f7a5c;--ink:#1d2b26;--mut:#68766f;--line:#d9e2de;--bg:#f3f6f4}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg);padding:24px}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--g);font-weight:700;margin:0}h1{margin:2px 0 4px;font-size:26px}.muted{color:var(--mut);margin:0 0 14px}
+.note{background:#fff8e1;border:1px solid #ecd98a;padding:8px 12px;border-radius:6px;margin-bottom:16px;font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}.tab{padding:9px 16px;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;color:var(--mut);cursor:pointer}.tab.on{background:#fff;border-color:var(--line);color:var(--ink);font-weight:600;margin-bottom:-1px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}.card-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.card-head h2{margin:0;font-size:17px}.badge{background:#e3f1ec;color:var(--g);border-radius:10px;padding:1px 9px;font-weight:700;font-size:12px}
+.sp{flex:1}.yr{display:flex;align-items:center;gap:10px}.yr b{min-width:44px;text-align:center}
+button,.btn{font:inherit;height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.arrow{width:36px;padding:0;font-size:22px;line-height:1}.primary{background:var(--g);color:#fff;border-color:var(--g)}.exp{background:#efe9fb;border-color:#cbbdf0;color:#4b2f93}.close{background:#fdeceb;border-color:#f0b9b5;color:#9a2a22}
+table{width:100%;border-collapse:collapse}th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:left;padding:10px 16px;background:#f7faf8;border-bottom:1px solid var(--line)}
+td{padding:9px 16px;border-bottom:1px solid #edf1ef}.num{text-align:right}.nr{width:44px;color:var(--mut)}.cur td{background:#f2faf6}
+.ico{width:32px;height:32px;padding:0;display:inline-grid;place-items:center;color:#4f6b73}.ico svg{width:18px;height:18px}
+.tot td{font-weight:700;background:#f7faf8}
+.ov{position:fixed;inset:0;background:rgba(20,30,26,.45);display:none;place-items:center;padding:20px}.ov.on{display:grid}
+.dlg{background:#fff;border-radius:10px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line)}.dh h3{margin:0;font-size:17px}.help{font-size:12px;border:1px solid var(--line);border-radius:12px;padding:2px 10px;color:var(--mut)}
+.db{padding:18px 20px;overflow:auto}.df{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.who{margin:0 0 14px;color:var(--mut)}.who b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.st{border:1px solid var(--line);border-radius:8px;padding:10px 14px}.st small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}.st strong{font-size:24px}
+.st.hl{background:#e3f1ec;border-color:#a9d4c3}.st.hl strong{color:var(--g)}
+h4{margin:6px 0 8px;font-size:14px}.chip{display:inline-block;border-radius:4px;padding:1px 8px;font-size:12px;font-weight:600}
+.c-we{background:#f5f0d8;color:#6d5b12}.c-leg{background:#fde3e3;color:#8f2a2a}.c-co{background:#dcecfb;color:#245a8f}.c-cm{background:#f3e1f5;color:#7a2d85}.c-np{background:#eee;color:#555}
+.fn{margin-top:14px;font-size:12px;color:var(--mut)}.fn code{background:#eef2f0;padding:1px 6px;border-radius:4px}
+.toggle{display:inline-flex;align-items:center;gap:8px}.sw{width:38px;height:22px;border-radius:11px;background:var(--g);position:relative}.sw:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:16px 20px}.form label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.fld{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff}
+.secs{display:flex;flex-direction:column;gap:8px}.sec{border:1px solid var(--line);border-radius:8px;background:#fff}
+.sec summary{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;list-style:none;font-weight:600}.sec summary::-webkit-details-marker{display:none}
+.sec summary:before{content:"\25B8";color:var(--mut);transition:transform .15s}.sec[open] summary:before{transform:rotate(90deg)}.sec .nm{flex:1}
+.sec ul{list-style:none;margin:0;padding:4px 14px 10px 38px;border-top:1px solid #edf1ef}.sec li{display:flex;gap:16px;padding:5px 0;border-bottom:1px dotted #e3e9e6}.sec li:last-child{border:0}
+.sec li span:first-child{width:90px}.sec .wd{width:90px;color:var(--mut)}.sec .ex{color:var(--mut)}
+</style></head><body>
+<p class="eyebrow">PONTAJ</p><h1>Sold angajat · Popescu Ion</h1>
+<p class="muted">Mockup (nimic din aceasta pagina nu este implementat). Apasa iconita de vizualizare dintr-o luna.</p>
+<div class="note"><b>1. Functia angajatului</b> – comutatorul nou din formularul functiei (Pontaj → Nomenclatoare → Angajati):</div>
+<div class="card" style="margin-bottom:22px"><div class="form">
+<div><label>Functia</label><div class="fld">Electrician</div></div>
+<div><label>Normare</label><div class="fld">Norma pe zi · 8 h</div></div>
+<div><label>Bon de masa</label><div class="toggle"><span class="sw"></span><b>Genereaza bon de masa: On</b></div></div></div></div>
+
+<div class="note"><b>2. Sold angajat → tab nou „Bonuri de masa”</b> (selector de an + tabel cu luni)</div>
+<div class="tabs"><div class="tab">De recuperat</div><div class="tab">Lucrat in plus</div><div class="tab">Sold</div><div class="tab on">Bonuri de masa</div></div>
+<div class="card"><div class="card-head"><h2>Bonuri de masa <span class="badge">12</span></h2><span class="sp"></span>
+<div class="yr"><button class="arrow" aria-label="Anul anterior">‹</button><b>2026</b><button class="arrow" aria-label="Anul urmator">›</button></div></div>
+<table id="t"><thead><tr><th class="nr">Nr.</th><th>Luna</th><th class="num">Zile lucratoare</th><th class="num">Zile lucrate</th><th class="num">Bonuri de masa</th><th></th></tr></thead><tbody></tbody></table></div>
+
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-labelledby="dt">
+<div class="dh"><h3 id="dt">Situatie bonuri de masa · Decembrie 2026</h3><span class="sp"></span><span class="help">Ajutor</span></div>
+<div class="db"><p class="who"><b>Popescu Ion</b> · Electrician · norma 8 h/zi</p>
+<div class="stats"><div class="st"><small>Zile lucratoare in luna</small><strong>23</strong></div><div class="st"><small>Zile lucrate</small><strong>21</strong></div><div class="st"><small>Zile cu alt pontaj</small><strong>13</strong></div><div class="st hl"><small>Bonuri de masa cuvenite</small><strong>21</strong></div></div>
+<h4>Zilele pontate altfel decat „lucrat” <span class="badge">13</span></h4>
+<div class="secs"><details class="sec"><summary><span class="chip c-we">ZL</span><span class="nm">Zi liberă (weekend)</span><span class="badge">8</span></summary><ul><li><span>05.12.2026</span><span class="wd">sâmbătă</span><span class="ex"></span></li><li><span>06.12.2026</span><span class="wd">duminică</span><span class="ex"></span></li><li><span>12.12.2026</span><span class="wd">sâmbătă</span><span class="ex"></span></li><li><span>13.12.2026</span><span class="wd">duminică</span><span class="ex"></span></li><li><span>19.12.2026</span><span class="wd">sâmbătă</span><span class="ex"></span></li><li><span>20.12.2026</span><span class="wd">duminică</span><span class="ex"></span></li><li><span>26.12.2026</span><span class="wd">sâmbătă</span><span class="ex"></span></li><li><span>27.12.2026</span><span class="wd">duminică</span><span class="ex"></span></li></ul></details><details class="sec"><summary><span class="chip c-leg">LL</span><span class="nm">Liber legal</span><span class="badge">2</span></summary><ul><li><span>01.12.2026</span><span class="wd">marți</span><span class="ex">Ziua Națională a României</span></li><li><span>25.12.2026</span><span class="wd">vineri</span><span class="ex">Crăciun</span></li></ul></details><details class="sec"><summary><span class="chip c-co">CO</span><span class="nm">Concediu de odihnă</span><span class="badge">2</span></summary><ul><li><span>08.12.2026</span><span class="wd">marți</span><span class="ex"></span></li><li><span>09.12.2026</span><span class="wd">miercuri</span><span class="ex"></span></li></ul></details><details class="sec"><summary><span class="chip c-np">–</span><span class="nm">Zi lucrătoare nepontată</span><span class="badge">1</span></summary><ul><li><span>29.12.2026</span><span class="wd">marți</span><span class="ex"></span></li></ul></details></div>
+<p class="fn">Zilele de weekend si de sarbatoare lucrate se numara ca zile lucrate. Numele de salvare precompletat: <code>Popescu Ion-Electrician-Situatie bonuri de masa-12-2026</code></p></div>
+<div class="df"><button class="primary">Imprima</button><button class="exp">Export Excel</button><button class="exp">Export PDF</button><span class="sp"></span><button class="close" onclick="ov.classList.remove('on')">Inchide</button></div></div></div>
+
+<script>
+const L=["Ianuarie","Februarie","Martie","Aprilie","Mai","Iunie","Iulie","August","Septembrie","Octombrie","Noiembrie","Decembrie"];
+const W=[21,20,22,21,20,22,23,21,22,22,21,23],K=[21,19,22,21,19,22,22,21,22,21,20,21];
+const eye='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+let h="",tw=0,tk=0;L.forEach((m,i)=>{tw+=W[i];tk+=K[i];h+=`<tr class="${i==11?'cur':''}"><td class="nr">${i+1}</td><td><b>${m} 2026</b></td><td class="num">${W[i]}</td><td class="num">${K[i]}</td><td class="num"><b>${K[i]}</b></td><td class="num"><button class="ico" title="Vizualizeaza situatia ${m} 2026" aria-label="Vizualizeaza situatia ${m} 2026">${eye}</button></td></tr>`});
+h+=`<tr class="tot"><td></td><td>Total 2026</td><td class="num">${tw}</td><td class="num">${tk}</td><td class="num">${tk}</td><td></td></tr>`;
+document.querySelector('#t tbody').innerHTML=h;
+document.querySelectorAll('.ico').forEach(b=>b.onclick=()=>ov.classList.add('on'));
+</script></body></html>

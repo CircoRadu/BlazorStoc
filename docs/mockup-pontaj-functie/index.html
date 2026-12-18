@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="ro"><head><meta charset="utf-8"><title>Mockup – formularul functiei (Pontaj)</title><style>
+body{margin:0;padding:24px;font:14px/1.4 Segoe UI,Arial,sans-serif;background:#f3f6f4;color:#1d2b26}h1{font-size:22px;margin:0 0 4px}.muted{color:#68766f}
+.card{background:#fff;border:1px solid #d9e2de;border-radius:8px;padding:16px 20px;margin:14px 0;max-width:980px}.card h2{margin:0 0 12px;font-size:15px}
+.form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 18px;align-items:end}label{display:grid;gap:6px;font-size:12px;font-weight:600}
+.f{border:1px solid #d9e2de;border-radius:6px;padding:9px 12px;font-weight:400;font-size:14px;background:#fff}
+.tg{display:flex;align-items:center;gap:12px}.sw{width:38px;height:22px;border-radius:11px;background:#9aa8a1;position:relative;flex:none}.sw:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg small{font-size:12px;font-weight:700;color:#5c706d;display:block}.wide{grid-column:1/-1}.note{grid-column:1/-1;font-size:12px;color:#68766f;margin-top:-8px}
+.hl{outline:2px dashed #1f7a5c;outline-offset:4px;border-radius:6px}
+</style></head><body><h1>Formularul functiei – comutatorul „Genereaza bon de masa”</h1>
+<p class="muted">Mockup (nimic nu este implementat). Comutatorul sta singur pe rand, pe toata latimea; norma trece pe randul de dedesubt, alaturi de datele angajarii.</p>
+<div class="card"><h2>Actual</h2><div class="form">
+<label>Functie<span class="f">Electrician</span></label><label>Normare<span class="f">Norma pe zi (ore)</span></label><span></span>
+<div class="tg"><span><span class="sw"></span><small>Nu</small></span><span>Genereaza bon de masa (o zi lucrata = un bon)</span></div><label>Norma pe zi (ore)<span class="f">8.00</span></label><label>Data angajarii<span class="f">01/01/2020</span></label>
+</div></div>
+<div class="card"><h2>Propus</h2><div class="form">
+<label>Functie<span class="f">Electrician</span></label><label>Normare<span class="f">Norma pe zi (ore)</span></label><span></span>
+<div class="tg wide hl"><span><span class="sw"></span><small>Nu</small></span><span>Genereaza bon de masa (o zi lucrata = un bon)</span></div>
+<label>Norma pe zi (ore)<span class="f">8.00</span></label><label>Data angajarii<span class="f">01/01/2020</span></label><label>Data incetarii contractului<span class="f">zz/ll/aaaa</span></label>
+<div class="note">Pontajul lunii se precompleteaza cu aceasta norma in zilele lucratoare.</div>
+</div></div></body></html>

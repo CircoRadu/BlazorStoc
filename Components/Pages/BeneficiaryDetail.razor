@@ -66,6 +66,13 @@ else if (beneficiary is not null)
         <BeneficiaryEditor @key="beneficiaryEditorKey" Original="beneficiary" Saved="BeneficiarySavedAsync" Closed="CloseEditBeneficiaryAsync" />
     }
 
+    @if (editingProject is not null)
+    {
+        @* PROP-0078: a particular project is edited in a popup (the same editor as on the page of the project). *@
+        <AppDialog PanelClass="template-popup" LabelledBy="project-editor-title">
+            <ProjectEditor @key="editorKey" Original="editingProject" Saved="ProjectEditedAsync" Closed="CloseEditProject" />
+        </AppDialog>
+    }
     @if (addingProject)
     {
         <AppDialog PanelClass="template-popup" LabelledBy="project-editor-title">
@@ -266,12 +273,12 @@ else if (beneficiary is not null)
         }
         else
         {
-            <div class="table-scroll"><table id="particular-projects-table"><thead><tr><th class="num-col">NR.</th><th>PROIECT</th><th>OBIECTIV</th>@SortHeader("c", "DATA CREARE", particularSort, particularDescending, ToggleParticularSort)@SortHeader("m", "ULTIMA MODIFICARE", particularSort, particularDescending, ToggleParticularSort)@if (canNotes) { <th><span class="sr-only">Acțiuni</span></th> }</tr></thead><tbody>
+            <div class="table-scroll"><table id="particular-projects-table"><thead><tr><th class="num-col">NR.</th><th>PROIECT</th><th>OBIECTIV</th>@SortHeader("c", "DATA CREARE", particularSort, particularDescending, ToggleParticularSort)@SortHeader("m", "ULTIMA MODIFICARE", particularSort, particularDescending, ToggleParticularSort)@if (canNotes || permEdit) { <th><span class="sr-only">Acțiuni</span></th> }</tr></thead><tbody>
             @{ var particularNumber = projectPageSize == 0 ? 0 : (pageNumber - 1) * projectPageSize; }
             @foreach (var project in PagedProjects)
             {
                 particularNumber++;
-                <tr @key="project.Id"><td class="num-col">@particularNumber</td><td><a class="category-table-link" data-restore-scroll href="@($"/proiecte/{project.Id}")"><strong>@project.DisplayName</strong></a></td><td>@ObjectiveLabel(project)</td><td>@project.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@project.UpdatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>@if (canNotes) { <td class="row-actions">@if (projectsWithEquipment.Contains(project.Id)) { <button type="button" class="row-icon receipt" aria-label="Generează bon de consum pentru proiectul @project.Name" title="Generează bon de consum pentru proiectul @project.Name" @onclick="() => OpenGenerateNoteAsync(project)"></button> }</td> }</tr>
+                <tr @key="project.Id"><td class="num-col">@particularNumber</td><td><a class="category-table-link" data-restore-scroll href="@($"/proiecte/{project.Id}")"><strong>@project.DisplayName</strong></a></td><td>@ObjectiveLabel(project)</td><td>@project.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@project.UpdatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>@if (canNotes || permEdit) { <td class="row-actions">@if (permEdit) { <button type="button" class="row-icon edit" id="project-edit-@project.Id" disabled="@(addingProject || editingProject is not null || editingBeneficiary)" aria-label="Editează proiectul @project.Name" title="Editează proiectul @project.Name" @onclick="() => OpenEditProjectAsync(project)"></button> }@if (canNotes && projectsWithEquipment.Contains(project.Id)) { <button type="button" class="row-icon receipt" aria-label="Generează bon de consum pentru proiectul @project.Name" title="Generează bon de consum pentru proiectul @project.Name" @onclick="() => OpenGenerateNoteAsync(project)"></button> }</td> }</tr>
             }
             </tbody></table></div>
             <AuditPager Id="beneficiary-projects-page-size" Label="Proiecte pe pagină" PageSizes="pageSizes" PageSize="projectPageSize" Page="pageNumber" Total="FilteredProjects.Count" PageChanged="GoToPage" PageSizeChanged="value => { projectPageSize = value; pageNumber = 1; SyncState(); }" />
@@ -802,6 +809,15 @@ else if (beneficiary is not null)
         await LoadProjectsAsync();
     }
 
+    private Project? editingProject;
+    private Task OpenEditProjectAsync(Project project) { editingProject = project; editorKey = Guid.NewGuid(); notice = null; return Task.CompletedTask; }
+    private Task CloseEditProject() { editingProject = null; return Task.CompletedTask; }
+    private async Task ProjectEditedAsync(Project project)
+    {
+        editingProject = null;
+        notice = "Proiectul a fost modificat.";
+        await LoadProjectsAsync();
+    }
     private Task OpenAddProjectAsync() { addingProject = true; editorKey = Guid.NewGuid(); notice = null; return Task.CompletedTask; }
     private Task CloseAddProjectAsync()
     {

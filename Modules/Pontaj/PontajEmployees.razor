@@ -38,7 +38,8 @@
                         <div class="pontaj-position-head static"><span class="pontaj-position-title">@PositionTitle(position)</span></div>
                         <div class="pontaj-view pontaj-position-body">
                             <span class="muted">Funcție</span><span>@(position.JobTitle.Length == 0 ? "–" : position.JobTitle)</span>
-                            <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
+                            <span class="muted">@NormLabel(position)</span><span>@NormValue(position)</span>
+                            <span class="muted">Bon de masă</span><span>@(position.MealVouchers ? "Da" : "Nu")</span>
                             <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
                             <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
                             <span class="muted">Vechime în funcție</span><span id="@($"pontaj-seniority-view-{positions.IndexOf(position)}")">@Seniority(position)</span>
@@ -74,7 +75,8 @@
                         {
                             <div class="pontaj-view pontaj-position-body">
                                 <span class="muted">Funcție</span><span>@(position.JobTitle.Length == 0 ? "–" : position.JobTitle)</span>
-                                <span class="muted">Norma pe zi</span><span>@Hours(position.Norm) h</span>
+                                <span class="muted">@NormLabel(position)</span><span>@NormValue(position)</span>
+                                <span class="muted">Bon de masă</span><span>@(position.MealVouchers ? "Da" : "Nu")</span>
                                 <span class="muted">Data angajării</span><span>@(position.Hire is null ? "–" : Date(DateOnly.FromDateTime(position.Hire.Value)))</span>
                                 <span class="muted">Data încetării contractului</span><span>@(position.End is null ? "–" : Date(DateOnly.FromDateTime(position.End.Value)))</span>
                                 <span class="muted">Vechime în funcție</span><span id="@($"pontaj-seniority-{positions.IndexOf(position)}")">@Seniority(position)</span>
@@ -87,7 +89,18 @@
                             <div class="pontaj-position-body">
                                 <div class="pontaj-form">
                                     <label>Funcție<input @bind="position.JobTitle" maxlength="150" required aria-required="true" aria-label="Funcție" /></label>
-                                    <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="position.Norm" required aria-required="true" aria-label="Norma pe zi" /></label>
+                                    <label>Normare<select aria-label="Normarea funcției" @bind="position.NormKind"><option value="@PontajNorm.Daily">Normă pe zi (ore)</option><option value="@PontajNorm.Monthly">Normă pe lună (ore)</option></select></label>
+                                    <div class="row-toggle pontaj-meal-toggle"><ToggleSwitch Value="position.MealVouchers" ValueChanged="value => position.MealVouchers = value" OnText="Da" OffText="Nu" AriaLabel="Generează bon de masă" /><span>Generează bon de masă (o zi lucrată = un bon)</span></div>
+                                    @if (position.NormKind == PontajNorm.Monthly)
+                                    {
+                                        <label>Norma pe lună (ore)<input type="number" step="1" min="1" max="@PontajNorm.MaximumMonthlyHours" @bind="position.MonthlyNorm" required aria-required="true" aria-label="Norma pe lună" /></label>
+                                        <small class="form-note">Pontajul lunii nu se precompletează pentru această funcție: cine face pontajul stabilește când și câte ore a lucrat angajatul.</small>
+                                    }
+                                    else
+                                    {
+                                        <label>Norma pe zi (ore)<input type="number" step="0.25" min="0.25" max="24" @bind="position.Norm" required aria-required="true" aria-label="Norma pe zi" /></label>
+                                        <small class="form-note">Pontajul lunii se precompletează cu această normă în zilele lucrătoare.</small>
+                                    }
                                     <label>Data angajării<DateField TValue="DateTime?" @bind-Value="position.Hire" Required="true" AriaLabel="Data angajării" /></label>
                                     <label>Data încetării contractului<DateField TValue="DateTime?" @bind-Value="position.End" AriaLabel="Data încetării contractului" /></label>
                                     <label>Vechime în funcție<input readonly tabindex="-1" id="@($"pontaj-seniority-edit-{at}")" value="@Seniority(position)" aria-label="Vechime în funcție (se calculează din data angajării)" title="Se calculează din data angajării pe această funcție; nu se introduce manual" /></label>
@@ -131,7 +144,7 @@
     else
     {
         <Paged Items="Filtered" Id="pontaj-employees-size" Context="rows">
-            <div class="table-scroll"><table><thead><tr>@if (CanEdit) { <th class="drag-column"><span class="sr-only">Mută</span></th> }<th class="pontaj-emp-nr" title="Numărul curent al angajatului în nomenclator">NR.</th><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>ANGAJAT DE LA</th><th>ÎNCETARE CONTRACT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+            <div class="table-scroll"><table><thead><tr>@if (CanEdit) { <th class="drag-column"><span class="sr-only">Mută</span></th> }<th class="pontaj-emp-nr" title="Numărul curent al angajatului în nomenclator">NR.</th><th>ANGAJAT</th><th>FUNCȚIE</th><th class="number">NORMĂ / ZI</th><th>BON DE MASĂ</th><th>ANGAJAT DE LA</th><th>ÎNCETARE CONTRACT</th><th>ACTIV</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
             @foreach (var employee in rows)
             {
                 <tr @key="employee.Id" data-task-index="@(DragEnabled ? Place(employee) : null)" data-task-title="@employee.FullName">
@@ -145,7 +158,7 @@
                             }</td>
                     }
                     <td class="pontaj-emp-nr">@employee.Number</td>
-                    <td>@employee.FullName</td><td>@employee.JobTitle</td><td class="number">@Hours(employee.NormHours) h</td>
+                    <td>@employee.FullName</td><td>@employee.JobTitle</td><td class="number">@employee.NormText</td><td><span class="pontaj-chip @(employee.MealVouchers ? "pontaj-color-verde" : "pontaj-color-gri")" title="@(employee.MealVouchers ? "Funcția generează bon de masă" : "Funcția nu generează bon de masă")">@(employee.MealVouchers ? "DA" : "NU")</span></td>
                     <td>@(employee.HireDate is null ? "–" : Date(employee.HireDate.Value))</td><td>@(employee.EndDate is null ? "–" : Date(employee.EndDate.Value))</td>
                     <td><ToggleSwitch Compact="true" Value="employee.Active" Disabled="@(Busy || !CanEdit)" AriaLabel="@($"Activ: {employee.FullName}")" ValueChanged="value => ToggleAsync(employee, value)" /></td>
                     <td>
@@ -186,6 +199,9 @@
         public bool Active { get; set; } = true;
         public string JobTitle { get; set; } = "";
         public decimal Norm { get; set; } = 8m;
+        public string NormKind { get; set; } = PontajNorm.Daily;
+        public decimal MonthlyNorm { get; set; } = 160m;
+        public bool MealVouchers { get; set; }
         public DateTime? Hire { get; set; }
         public DateTime? End { get; set; }
         public string Notes { get; set; } = "";
@@ -258,7 +274,7 @@
     private string DialogTitle => viewing ? $"Angajat · {lastName} {firstName}".Trim() : personKey is null ? "Angajat nou" : "Modifică angajatul";
 
     private string PositionTitle(PositionForm position) =>
-        $"Funcția {positions.IndexOf(position) + 1} · {(position.JobTitle.Length == 0 ? "fără funcție" : position.JobTitle)} · {Hours(position.Norm)} h{(position.Id == 0 ? " · nouă" : "")}";
+        $"Funcția {positions.IndexOf(position) + 1} · {(position.JobTitle.Length == 0 ? "fără funcție" : position.JobTitle)} · {(position.NormKind == PontajNorm.Monthly ? $"{Hours(position.MonthlyNorm)} h/lună" : $"{Hours(position.Norm)} h/zi")}{(position.Id == 0 ? " · nouă" : "")}";
 
     // From the summary of the balances (PROP-0062) the pencil of "Informații personale" opens this window for that employee: /pontaj/angajati?modifica=<id>&inapoi=<id>.
     // Closing the window (saved or not) returns to the balances of that employee.
@@ -298,9 +314,12 @@
         dialogOpen = true;
     }
 
+    private string NormLabel(PositionForm position) => position.NormKind == PontajNorm.Monthly ? "Norma pe lună" : "Norma pe zi";
+    private string NormValue(PositionForm position) => position.NormKind == PontajNorm.Monthly ? $"{Hours(position.MonthlyNorm)} h" : $"{Hours(position.Norm)} h";
+
     private static PositionForm FromEmployee(PontajEmployee employee) => new()
     {
-        Id = employee.Id, Version = employee.Version, Active = employee.Active, JobTitle = employee.JobTitle, Norm = employee.NormHours,
+        Id = employee.Id, Version = employee.Version, Active = employee.Active, JobTitle = employee.JobTitle, Norm = employee.NormHours, NormKind = employee.NormKind, MonthlyNorm = employee.MonthlyNormHours > 0 ? employee.MonthlyNormHours : 160m, MealVouchers = employee.MealVouchers,
         Hire = employee.HireDate?.ToDateTime(TimeOnly.MinValue), End = employee.EndDate?.ToDateTime(TimeOnly.MinValue), Notes = employee.Notes
     };
 
@@ -345,7 +364,7 @@
     {
         if (position.Id == 0) return true;
         if (employees.FirstOrDefault(item => item.Id == position.Id) is not { } current) return true;
-        return current.JobTitle != position.JobTitle || current.NormHours != position.Norm || current.Notes != position.Notes
+        return current.JobTitle != position.JobTitle || current.NormHours != position.Norm || current.NormKind != position.NormKind || current.MealVouchers != position.MealVouchers || (position.NormKind == PontajNorm.Monthly && current.MonthlyNormHours != position.MonthlyNorm) || current.Notes != position.Notes
             || current.HireDate != (position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null) || current.EndDate != (position.End is { } end ? DateOnly.FromDateTime(end) : null)
             || position.LeaveDays != position.OriginalLeave;
     }
@@ -367,7 +386,7 @@
         var employee = new PontajEmployee(position.Id, lastName, firstName, position.JobTitle, position.Norm,
             position.Hire is { } hire ? DateOnly.FromDateTime(hire) : null, position.End is { } end ? DateOnly.FromDateTime(end) : null, position.Notes, position.Active, position.Version,
             wasNew ? personKey : employees.FirstOrDefault(item => item.Id == position.Id)?.PersonId,
-            phone, email, birth is { } born ? DateOnly.FromDateTime(born) : null);
+            phone, email, birth is { } born ? DateOnly.FromDateTime(born) : null, NormKind: position.NormKind, MonthlyNormHours: position.NormKind == PontajNorm.Monthly ? position.MonthlyNorm : 0m, MealVouchers: position.MealVouchers);
         PontajEmployee? saved = null;
         if (!await RunAsync(async () =>
             {
