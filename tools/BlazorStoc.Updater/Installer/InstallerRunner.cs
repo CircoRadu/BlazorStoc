@@ -40,7 +40,7 @@ public interface IInstallerHost
     bool IsSignedByMicrosoft(string file);
     /// <summary>Runs an installer of a prerequisite and returns its exit code.</summary>
     Task<int> RunPrerequisiteAsync(string file, IReadOnlyList<string> arguments, CancellationToken cancellationToken);
-    /// <summary>Null when the .NET runtimes the updater and the application need (Microsoft.NETCore.App 9 and Microsoft.AspNetCore.App 9) are there, else what is missing.</summary>
+    /// <summary>Null when the .NET runtimes the updater and the application need (Microsoft.NETCore.App 10 and Microsoft.AspNetCore.App 10) are there, else what is missing.</summary>
     Task<string?> RuntimeProblemAsync(string dotnet, CancellationToken cancellationToken);
     /// <summary>A new folder only administrators can use, for the updater and the package taken out of the payload.</summary>
     string CreateWorkFolder();

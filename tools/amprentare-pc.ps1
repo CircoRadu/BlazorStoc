@@ -33,7 +33,7 @@ else {
     Write-Host '== Updater (build)'
     dotnet build $project -c Release --nologo -v q
     if ($LASTEXITCODE -ne 0) { throw 'Build-ul Updater-ului a esuat.' }
-    $tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net9.0\BlazorStoc.Updater.dll'
+    $tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net10.0\BlazorStoc.Updater.dll'
 }
 if (-not $Out) { $Out = Join-Path $base ("{0}.bsr" -f (($Name -replace '[^\w\-]', '-').Trim('-'))) }
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null

@@ -1,3 +1,11 @@
+## 0.6.71 | 18.12.2026
+### Diverse
+- Aplicația rulează acum pe .NET 10 (cel mai nou runtime cu patch-uri de securitate; .NET 9 nu mai primește). Pe server trebuie instalat înainte runtime-ul ASP.NET Core 10.0.16 sau mai nou, cu programul BlazorStoc.RuntimeInstaller.exe.
+- Pachete actualizate: Microsoft.Data.SqlClient 6.1.7 și System.Security.Cryptography.Pkcs 10.0.16, care corectează vulnerabilități raportate.
+- Installerul și actualizatorul caută runtime-ul .NET 10; programul BlazorStoc.RuntimeInstaller.exe instalează runtime-ul .NET 10 pe un server, cu fereastră.
+- Corecție la închiderea unei ferestre de dialog (AppDialog) pe .NET 10.
+- Modulul Facturi 1.16.3 (compatibilitate .NET 10).
+
 ## 0.6.70 | 17.12.2026
 ### Diverse
 - Formulare: dacă lipsește ceva, se deschide un singur popup „Completează formularul” cu toate elementele necompletate sau greșite, grupate pe secțiuni, în loc de mesaje pe rând sau un singur mesaj de eroare

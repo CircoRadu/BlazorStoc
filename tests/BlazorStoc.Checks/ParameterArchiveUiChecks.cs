@@ -102,7 +102,14 @@ public static class ParameterArchiveUiChecks
         check(panel.Find(".restore-table tr.restore-problem .restore-new").TextContent.Contains("CAM-2 nou", StringComparison.Ordinal),
             "Parameters panel: a model typed by hand shows the name it gives the product");
         panel.Find(".restore-table tr.restore-problem input[aria-label^='Modelul produsului']").Input("");
-        check(panel.Find(".restore-dialog .editor-actions button.primary").HasAttribute("disabled"), "Parameters panel: the restore cannot be applied while a typed model is empty");
+        // The button is no longer disabled by errors: pressing it with an empty typed model lists what is missing in the validation popup and applies nothing.
+        check(!panel.Find(".restore-dialog .editor-actions button.primary").HasAttribute("disabled"), "Parameters panel: the restore button is not disabled by an empty typed model");
+        panel.Find(".restore-dialog .editor-actions button.primary").Click();
+        panel.WaitForAssertion(() => Expect(panel.FindAll(".validation-dialog").Count == 1));
+        check(panel.Find(".validation-dialog .validation-list").TextContent.Contains("Modelul", StringComparison.OrdinalIgnoreCase) && panel.FindAll(".restore-dialog").Count == 1,
+            "Parameters panel: the restore with an empty typed model shows the validation popup and the restore stays open");
+        panel.Find("#validation-ok").Click();
+        panel.WaitForAssertion(() => Expect(panel.FindAll(".validation-dialog").Count == 0));
         panel.Find(".restore-dialog .editor-actions button.act-close").Click();
         panel.WaitForAssertion(() => Expect(panel.FindAll(".restore-dialog").Count == 0));
 

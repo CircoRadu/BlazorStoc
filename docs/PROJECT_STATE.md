@@ -1,10 +1,10 @@
-# Starea curenta a proiectului
+﻿# Starea curenta a proiectului
 
 Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`). Istoricul vechi: `docs/arhiva/` (vezi `docs/arhiva/INDEX.md`). Cand ceva de aici se invecheste, se inlocuieste, nu se aduna.
 
 ## Aplicatia
 
-- Blazor Interactive Server, .NET 9, MariaDB, doar Release. Fara SQLite sau mod demo in aplicatie; fara Docker in aplicatia rulata (permis pentru dezvoltare/testare); copierea backup-urilor pe NAS este optionala, din Setari -> Backup -> Backup NAS.
+- Blazor Interactive Server, .NET 10, MariaDB, doar Release. Fara SQLite sau mod demo in aplicatie; fara Docker in aplicatia rulata (permis pentru dezvoltare/testare); copierea backup-urilor pe NAS este optionala, din Setari -> Backup -> Backup NAS.
 - Module: produse/stoc, categorii, beneficiari/proiecte, vehicule, mentenanta (contracte, interventii, harta), notificari, jurnal, furnizori si facturi, preluare factura PDF/OCR cu sabloane, preluare inventar.
 - Motorul de facturi este geometric (`Services/Invoices`); utilizatorii obisnuiti creeaza/modifica sabloane, stergerea ramane administratorului.
 - Harta codului: `docs/HARTA_COD.md`. Reguli permanente: `CLAUDE.md`.
@@ -20,8 +20,8 @@ Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`)
 - Meniul Facturi, pagina Modules/Invoices/InvoiceManualPickup, tip preluare total/partial (migrarile 120-121), pe produs raman 3 origini, GroupSelect in loc de GroupTreePicker, decorul de Craciun in prim plan. Detalii in IMPLEMENTED.md; ramas: help/capturi (docs/HELP_DE_REGENERAT.md), fluxul XML ramane in asteptare, preluarea RO-eFactura nu seteaza tipul.
 
 ## Ultimul lucru facut (08.12.2026): Pontaj 1.20.1, Setari aplicatie, pachetul 0.6.50 (branch pontaj)
-- Pontaj: tip de zi „Uzual” + „Toate tipurile de zile” (PROP-0068), „Cum se socotesc orele zilei” (BUG-0058), hover taburi roz (PROP-0069), creion/cos pe zi descrise, sold angajat tiparit/PDF/Excel (`PontajEmployeeReport.cs`, endpointuri `/api/pontaj/sold-angajat.*`, actiuni de jurnal noi), concediu cu pas 1.
-- Setari: pagina „Setari aplicatie” cu 6 grupe de carduri (`Settings.razor` `TileGroups`), redenumiri de taburi; „Arata parola” sub campul Parola; cautare cu fundal alb.
+- Pontaj: tip de zi â€žUzualâ€ + â€žToate tipurile de zileâ€ (PROP-0068), â€žCum se socotesc orele zileiâ€ (BUG-0058), hover taburi roz (PROP-0069), creion/cos pe zi descrise, sold angajat tiparit/PDF/Excel (`PontajEmployeeReport.cs`, endpointuri `/api/pontaj/sold-angajat.*`, actiuni de jurnal noi), concediu cu pas 1.
+- Setari: pagina â€žSetari aplicatieâ€ cu 6 grupe de carduri (`Settings.razor` `TileGroups`), redenumiri de taburi; â€žArata parolaâ€ sub campul Parola; cautare cu fundal alb.
 - Verificat: suita completa inainte de commit, browser pe instante de test. Pachet 0.6.50 construit si copiat (download 8099, release principal).
 
 ## Ultimul lucru facut (08.12.2026): Chei de amprentare, etapa 1 (branch pontaj, necomis)
@@ -176,10 +176,10 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Ultimul lucru facut (24.10.2026): versiunea 0.5.17 (tema dark, ajutor unificat, Setari -> Jurnal activitate, versiuni pe module)
 - Tema dark: tokenuri de culoare in `app.css`, paleta in `wwwroot/theme-dark.css` (generata din `:root` cu luminozitatea inversata, apoi ajustata), comutator `wwwroot/theme.js` in bara de sus, alegerea in localStorage (cheia `blazorstoc-theme`). Help si capturi numai pentru light.
-- Ajutor unificat: `Services/Help/HelpContents.cs` (sectiuni dupa prefixul cheii topicului), endpoint `/ajutor/cuprins`, intrarea „Ajutor" in meniu si placa pe pagina principala; cautarea apare in orice fereastra de ajutor.
+- Ajutor unificat: `Services/Help/HelpContents.cs` (sectiuni dupa prefixul cheii topicului), endpoint `/ajutor/cuprins`, intrarea â€žAjutor" in meniu si placa pe pagina principala; cautarea apare in orice fereastra de ajutor.
 - Setari -> Jurnal activitate (`Modules/Journal/JournalSettings*.cs`, migrarea 51 `journal_settings`, cheia `setari-jurnal`): evenimentele recente afisate implicit (50-50 000, implicit 500); jurnalul nu se sterge niciodata.
 - Versiuni pe module: `Modules/module-versions.json` + `tools/module-version.ps1` (-Bump, -Init, -Refresh, -Status) + grupul de teste `moduleversions`.
-- Help: capturile au fost regenerate (`--all`, tema light) dupa intrarea „Ajutor" din meniu; vezi `docs/HELP_DE_REGENERAT.md` pentru ce ramane.
+- Help: capturile au fost regenerate (`--all`, tema light) dupa intrarea â€žAjutor" din meniu; vezi `docs/HELP_DE_REGENERAT.md` pentru ce ramane.
 - Pachetul de update 0.5.17 se construieste cu `tools\release.ps1`; instalarea pe serverul real ramane pasul utilizatorului (Teste utilizator/09).
 
 ## Ultimul lucru facut (23.10.2026): versiunile 0.5.7 - 0.5.11 (Preluare tichete ActivityApp, Setari ca panou)
@@ -232,7 +232,7 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 ## Ultimul lucru facut (10.10.2026, analize de risc)
 
 - Analize de risc pe punct de lucru: migrarea 39, `Services/RiskAnalyses.cs`, `MariaRiskAnalysisRepository`, sursa de notificari `analiza-risc.expirare` (`RiskAnalysisNotificationSources`, prag 60 zile), pagina `/analize-risc`, sectiunea de pe fisa beneficiarului (`RiskAnalysesSection`, `RiskAnalysisEditor`, `RiskAnalysisRenewalForm`). Propunere si decizii: `docs/PROPUNERE_ANALIZE_RISC.md`.
-- Verificat: MariaDB sectiunea „Risk analyses” 45 trecute (migrarea 39 aplicata manual pe `blazorstoc_test`; pe baza BlazorStoc se aplica la pornirea aplicatiei), grupurile structure+ui 337 trecute. Suita completa nerulata. De verificat in browser: `Teste utilizator/15_Analize_de_risc.md` (UI nevazut inca; previzualizarea nu a fost republicata).
+- Verificat: MariaDB sectiunea â€žRisk analysesâ€ 45 trecute (migrarea 39 aplicata manual pe `blazorstoc_test`; pe baza BlazorStoc se aplica la pornirea aplicatiei), grupurile structure+ui 337 trecute. Suita completa nerulata. De verificat in browser: `Teste utilizator/15_Analize_de_risc.md` (UI nevazut inca; previzualizarea nu a fost republicata).
 
 ## Ultimul lucru facut (10.10.2026, refactorizare fara schimbari de functionalitate)
 
@@ -276,25 +276,25 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Ultimul lucru facut (08.10.2026, a treia parte)
 
-- ANAF: reguli pe camp aplicate in formulare (`AnafApplyRules`, dialogul „Date diferite in ANAF”), coloana „Folosit in”, versiunile configuratiei cu slider de activare si stergere (jurnal exact), HTTP 404 cu corp `notFound` = CUI inexistent (nu adresa gresita).
-- Pagina produsului: taburi Intrare/Iesire (golesc formularul la schimbare), filtre ca in Jurnal (cautare, liste, etichete „Filtre active”, valori filtrabile in tabel, stare in adresa, filtru pe zi), carduri in doua coloane, validare cantitate reala la stoc negativ.
+- ANAF: reguli pe camp aplicate in formulare (`AnafApplyRules`, dialogul â€žDate diferite in ANAFâ€), coloana â€žFolosit inâ€, versiunile configuratiei cu slider de activare si stergere (jurnal exact), HTTP 404 cu corp `notFound` = CUI inexistent (nu adresa gresita).
+- Pagina produsului: taburi Intrare/Iesire (golesc formularul la schimbare), filtre ca in Jurnal (cautare, liste, etichete â€žFiltre activeâ€, valori filtrabile in tabel, stare in adresa, filtru pe zi), carduri in doua coloane, validare cantitate reala la stoc negativ.
 - Interfata: butoane colorate dupa actiune si de aceeasi inalime (40 / 32 px), insigne `count-badge`, spatiu dupa randuri de butoane, liste de alegere deschise peste card, fonturi uniforme, cutie de cautare cu lupa SVG, fieldset fara chenar, tooltip pe butoane cu o glifa, camp drag and drop la preluarea inventarului (regulile sunt in `CLAUDE.md`).
 
 ## Ultimul lucru facut (08.10.2026, a doua parte)
 
-- Setari -> Backup este un tab principal cu sub-taburile „Backup si restaurare” (generare, notificare, stergere pachete vechi, tabel cu pachetele de pe server si NAS), „Backup NAS” si „Verificare ora”. Pagina de restaurare separata a disparut.
-- Backup programat doar in zilele alese (migrarea 35); stergere automata a pachetelor vechi o data pe zi si pe loc la salvarea unui prag nou (cu confirmarea listei); ultimele 4 pachete se pastreaza; pe NAS se sterge automat doar cu comutatorul „Stergere automata de pe NAS” (migrarea 108, oprit implicit), cu prag propriu (minim 4 zile, niciodata mai mic decat cel al serverului), tot cu ultimele 4 pachete pastrate; fara comutator pe NAS nu se sterge nimic din aplicatie (doar manual din tabel).
-- Ora serverului se compara cu internetul (NTP alese in Setari, apoi antet HTTPS): stergerea asteapta cand ceasul difera cu peste 5 min; backup-ul cu ceas decalat peste 15 min ia ora de pe internet; ora imposibil de verificat marcheaza pachetul „ora neverificata” (exclus din stergerea automata, sters doar manual de administrator). Notificare noua „Ceas server decalat” (migrarea 34).
+- Setari -> Backup este un tab principal cu sub-taburile â€žBackup si restaurareâ€ (generare, notificare, stergere pachete vechi, tabel cu pachetele de pe server si NAS), â€žBackup NASâ€ si â€žVerificare oraâ€. Pagina de restaurare separata a disparut.
+- Backup programat doar in zilele alese (migrarea 35); stergere automata a pachetelor vechi o data pe zi si pe loc la salvarea unui prag nou (cu confirmarea listei); ultimele 4 pachete se pastreaza; pe NAS se sterge automat doar cu comutatorul â€žStergere automata de pe NASâ€ (migrarea 108, oprit implicit), cu prag propriu (minim 4 zile, niciodata mai mic decat cel al serverului), tot cu ultimele 4 pachete pastrate; fara comutator pe NAS nu se sterge nimic din aplicatie (doar manual din tabel).
+- Ora serverului se compara cu internetul (NTP alese in Setari, apoi antet HTTPS): stergerea asteapta cand ceasul difera cu peste 5 min; backup-ul cu ceas decalat peste 15 min ia ora de pe internet; ora imposibil de verificat marcheaza pachetul â€žora neverificataâ€ (exclus din stergerea automata, sters doar manual de administrator). Notificare noua â€žCeas server decalatâ€ (migrarea 34).
 - Notificari: un tab pe categorie cu numarul de sabloane, sabloane implicite pentru toate evenimentele (migrarea 32); iconite pe randurile tabelelor (regula in `CLAUDE.md`).
 
 ## Ultimul lucru facut (08.10.2026, prima parte)
 
-- Completari stoc: iesire rapida din lista, cardul „Unde sunt bucatile", nivel tinta pe vehicul + „Completeaza la nivel" (migrarea 28), stoc minim, termen pe proiect (migrarea 29), notificarile „Stoc sub minim" / „Rezervare fara miscare" / „Deficit la proiect cu termen", pagina `/consum` (export CSV). Suita MariaDB: 1518 trecute, componente: 185.
+- Completari stoc: iesire rapida din lista, cardul â€žUnde sunt bucatile", nivel tinta pe vehicul + â€žCompleteaza la nivel" (migrarea 28), stoc minim, termen pe proiect (migrarea 29), notificarile â€žStoc sub minim" / â€žRezervare fara miscare" / â€žDeficit la proiect cu termen", pagina `/consum` (export CSV). Suita MariaDB: 1518 trecute, componente: 185.
 
 ## Anterior (07.10.2026)
 
-- Stoc doar pe bucati; operatia de iesire / iesirea multipla, bon PDF, storno, retur, consum net; lista „De regularizat" (cauza iesirii peste stoc).
-- Nomenclator „Tipuri de sisteme" (`/nomenclator`), componente pe proiect, sabloane de oferte xlsx (`/oferte/sabloane`), preluarea ofertelor (`/oferte/preluare`, `/oferte`, revizii cu diferente).
+- Stoc doar pe bucati; operatia de iesire / iesirea multipla, bon PDF, storno, retur, consum net; lista â€žDe regularizat" (cauza iesirii peste stoc).
+- Nomenclator â€žTipuri de sisteme" (`/nomenclator`), componente pe proiect, sabloane de oferte xlsx (`/oferte/sabloane`), preluarea ofertelor (`/oferte/preluare`, `/oferte`, revizii cu diferente).
 - Situatia proiectului pe componente (`/proiecte/{id}/situatie`, export PDF/CSV, lista de achizitie), iesiri legate de componente (migrarea 26) cu lamurire la scoaterea componentei.
 - Rezervari pe proiect (migrarea 27): stoc liber = stoc - rezervari, consum la iesire, avertisment fara blocare, propuneri dupa intrare, intrari legate de oferta (si la preluarea facturii).
 - Backup/restore: tabelele migrarilor 22-27 au fost adaugate in lista tabelelor (`MariaArchiveSchema.MigratedTables`).
@@ -307,7 +307,7 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Preview
 
-- `tools\start-preview.ps1` publica si porneste pe `http://127.0.0.1:5087/`, pe MariaDB locala (port 3307, `local-secrets/application-connection.private.json`). Se republica doar la „review”/„preview”.
+- `tools\start-preview.ps1` publica si porneste pe `http://127.0.0.1:5087/`, pe MariaDB locala (port 3307, `local-secrets/application-connection.private.json`). Se republica doar la â€žreviewâ€/â€žpreviewâ€.
 
 ## Probleme deschise
 
@@ -449,8 +449,8 @@ Il stabileste utilizatorul.
 
 ## Actualizare 19.10.2026 - modulul Observatii proiect
 - Al paisprezecelea modul, `observatii-proiect` (`Modules/ProjectObservations/`): observatiile unui proiect si fisierele lor (pagina unei observatii, editorul, legatura /observatii/{id} din Jurnal, lista si butonul de pe pagina proiectului, descarcarea unui fisier). `IProjectRepository : IProjectObservationRepository` si `IProjectFileStore : IObservationFiles` (aceeasi schema ca la Jurnal): paginile modulului folosesc interfetele inguste, prin circuit breaker; depozitele ramase intregi nu s-au schimbat. Stergerea unui proiect (arhiveaza proiectul + observatiile + fisierele in aceeasi tranzactie) ramane in nucleu si citeste observatiile direct, deci functioneaza si cu modulul oprit.
-- Pagina proiectului ramane in nucleu si isi arata proiectul oricand: cu modulul oprit lista de observatii e inlocuita de o nota, butonul „Adauga observatie” dispare, iar o eroare la incarcarea observatiilor da un rand „Observatiile nu au putut fi incarcate” fara sa strice pagina.
-- Verificat: suita in memorie 1509 PASS (17 verificari noi in `ProjectObservationsModuleChecks`, grupul `modules` 241), MariaDB 2292 PASS. In browser pe baza de test (5092): modul pornit (adaugare, fisier PDF atasat, descarcare 200 application/pdf, lista pe proiect, editare cu motivare, stergere cu arhivare), defectiune reala (data corupta in `project_observations.created_utc`: dupa 3 incarcari modulul iese din functiune, pagina proiectului si stocul merg, pagina observatiei spune „Modul indisponibil”, descarcarea da 503, Jurnalul are „Oprire modul”; dupa refacerea datei si 30 s revine singur, „Revenire modul”), oprit din configurare (nota pe proiect, 503, `/observatii/{id}` „Modul indisponibil”) si stergerea unui proiect cu observatie + fisier cu modulul oprit (proiectul, observatia si fisierul in arhiva). Datele de proba sterse.
+- Pagina proiectului ramane in nucleu si isi arata proiectul oricand: cu modulul oprit lista de observatii e inlocuita de o nota, butonul â€žAdauga observatieâ€ dispare, iar o eroare la incarcarea observatiilor da un rand â€žObservatiile nu au putut fi incarcateâ€ fara sa strice pagina.
+- Verificat: suita in memorie 1509 PASS (17 verificari noi in `ProjectObservationsModuleChecks`, grupul `modules` 241), MariaDB 2292 PASS. In browser pe baza de test (5092): modul pornit (adaugare, fisier PDF atasat, descarcare 200 application/pdf, lista pe proiect, editare cu motivare, stergere cu arhivare), defectiune reala (data corupta in `project_observations.created_utc`: dupa 3 incarcari modulul iese din functiune, pagina proiectului si stocul merg, pagina observatiei spune â€žModul indisponibilâ€, descarcarea da 503, Jurnalul are â€žOprire modulâ€; dupa refacerea datei si 30 s revine singur, â€žRevenire modulâ€), oprit din configurare (nota pe proiect, 503, `/observatii/{id}` â€žModul indisponibilâ€) si stergerea unui proiect cu observatie + fisier cu modulul oprit (proiectul, observatia si fisierul in arhiva). Datele de proba sterse.
 - Din nucleu nu se mai poate izola nimic fara sa se strice altceva (stocul, utilizatorii/permisiunile, beneficiarii/proiectele, nomenclatorul).
 
 ## Actualizare 19.10.2026 - oprire/pornire manuala a modulelor
@@ -532,7 +532,7 @@ Actualizat: 09.11.2026, Europe/Bucharest (Claude, agent unic, mod `claude_only`)
 
 ## Aplicatia
 
-- Blazor Interactive Server, .NET 9, MariaDB, doar Release. Fara SQLite sau mod demo in aplicatie; fara Docker in aplicatia rulata (permis pentru dezvoltare/testare); copierea backup-urilor pe NAS este optionala, din Setari -> Backup -> Backup NAS.
+- Blazor Interactive Server, .NET 10, MariaDB, doar Release. Fara SQLite sau mod demo in aplicatie; fara Docker in aplicatia rulata (permis pentru dezvoltare/testare); copierea backup-urilor pe NAS este optionala, din Setari -> Backup -> Backup NAS.
 - Module: produse/stoc, categorii, beneficiari/proiecte, vehicule, mentenanta (contracte, interventii, harta), notificari, jurnal, furnizori si facturi, preluare factura PDF/OCR cu sabloane, preluare inventar.
 - Motorul de facturi este geometric (`Services/Invoices`); utilizatorii obisnuiti creeaza/modifica sabloane, stergerea ramane administratorului.
 - Harta codului: `docs/HARTA_COD.md`. Reguli permanente: `CLAUDE.md`.
@@ -675,10 +675,10 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Ultimul lucru facut (24.10.2026): versiunea 0.5.17 (tema dark, ajutor unificat, Setari -> Jurnal activitate, versiuni pe module)
 - Tema dark: tokenuri de culoare in `app.css`, paleta in `wwwroot/theme-dark.css` (generata din `:root` cu luminozitatea inversata, apoi ajustata), comutator `wwwroot/theme.js` in bara de sus, alegerea in localStorage (cheia `blazorstoc-theme`). Help si capturi numai pentru light.
-- Ajutor unificat: `Services/Help/HelpContents.cs` (sectiuni dupa prefixul cheii topicului), endpoint `/ajutor/cuprins`, intrarea „Ajutor" in meniu si placa pe pagina principala; cautarea apare in orice fereastra de ajutor.
+- Ajutor unificat: `Services/Help/HelpContents.cs` (sectiuni dupa prefixul cheii topicului), endpoint `/ajutor/cuprins`, intrarea â€žAjutor" in meniu si placa pe pagina principala; cautarea apare in orice fereastra de ajutor.
 - Setari -> Jurnal activitate (`Modules/Journal/JournalSettings*.cs`, migrarea 51 `journal_settings`, cheia `setari-jurnal`): evenimentele recente afisate implicit (50-50 000, implicit 500); jurnalul nu se sterge niciodata.
 - Versiuni pe module: `Modules/module-versions.json` + `tools/module-version.ps1` (-Bump, -Init, -Refresh, -Status) + grupul de teste `moduleversions`.
-- Help: capturile au fost regenerate (`--all`, tema light) dupa intrarea „Ajutor" din meniu; vezi `docs/HELP_DE_REGENERAT.md` pentru ce ramane.
+- Help: capturile au fost regenerate (`--all`, tema light) dupa intrarea â€žAjutor" din meniu; vezi `docs/HELP_DE_REGENERAT.md` pentru ce ramane.
 - Pachetul de update 0.5.17 se construieste cu `tools\release.ps1`; instalarea pe serverul real ramane pasul utilizatorului (Teste utilizator/09).
 
 ## Ultimul lucru facut (23.10.2026): versiunile 0.5.7 - 0.5.11 (Preluare tichete ActivityApp, Setari ca panou)
@@ -731,7 +731,7 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 ## Ultimul lucru facut (10.10.2026, analize de risc)
 
 - Analize de risc pe punct de lucru: migrarea 39, `Services/RiskAnalyses.cs`, `MariaRiskAnalysisRepository`, sursa de notificari `analiza-risc.expirare` (`RiskAnalysisNotificationSources`, prag 60 zile), pagina `/analize-risc`, sectiunea de pe fisa beneficiarului (`RiskAnalysesSection`, `RiskAnalysisEditor`, `RiskAnalysisRenewalForm`). Propunere si decizii: `docs/PROPUNERE_ANALIZE_RISC.md`.
-- Verificat: MariaDB sectiunea „Risk analyses” 45 trecute (migrarea 39 aplicata manual pe `blazorstoc_test`; pe baza BlazorStoc se aplica la pornirea aplicatiei), grupurile structure+ui 337 trecute. Suita completa nerulata. De verificat in browser: `Teste utilizator/15_Analize_de_risc.md` (UI nevazut inca; previzualizarea nu a fost republicata).
+- Verificat: MariaDB sectiunea â€žRisk analysesâ€ 45 trecute (migrarea 39 aplicata manual pe `blazorstoc_test`; pe baza BlazorStoc se aplica la pornirea aplicatiei), grupurile structure+ui 337 trecute. Suita completa nerulata. De verificat in browser: `Teste utilizator/15_Analize_de_risc.md` (UI nevazut inca; previzualizarea nu a fost republicata).
 
 ## Ultimul lucru facut (10.10.2026, refactorizare fara schimbari de functionalitate)
 
@@ -775,25 +775,25 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Ultimul lucru facut (08.10.2026, a treia parte)
 
-- ANAF: reguli pe camp aplicate in formulare (`AnafApplyRules`, dialogul „Date diferite in ANAF”), coloana „Folosit in”, versiunile configuratiei cu slider de activare si stergere (jurnal exact), HTTP 404 cu corp `notFound` = CUI inexistent (nu adresa gresita).
-- Pagina produsului: taburi Intrare/Iesire (golesc formularul la schimbare), filtre ca in Jurnal (cautare, liste, etichete „Filtre active”, valori filtrabile in tabel, stare in adresa, filtru pe zi), carduri in doua coloane, validare cantitate reala la stoc negativ.
+- ANAF: reguli pe camp aplicate in formulare (`AnafApplyRules`, dialogul â€žDate diferite in ANAFâ€), coloana â€žFolosit inâ€, versiunile configuratiei cu slider de activare si stergere (jurnal exact), HTTP 404 cu corp `notFound` = CUI inexistent (nu adresa gresita).
+- Pagina produsului: taburi Intrare/Iesire (golesc formularul la schimbare), filtre ca in Jurnal (cautare, liste, etichete â€žFiltre activeâ€, valori filtrabile in tabel, stare in adresa, filtru pe zi), carduri in doua coloane, validare cantitate reala la stoc negativ.
 - Interfata: butoane colorate dupa actiune si de aceeasi inalime (40 / 32 px), insigne `count-badge`, spatiu dupa randuri de butoane, liste de alegere deschise peste card, fonturi uniforme, cutie de cautare cu lupa SVG, fieldset fara chenar, tooltip pe butoane cu o glifa, camp drag and drop la preluarea inventarului (regulile sunt in `CLAUDE.md`).
 
 ## Ultimul lucru facut (08.10.2026, a doua parte)
 
-- Setari -> Backup este un tab principal cu sub-taburile „Backup si restaurare” (generare, notificare, stergere pachete vechi, tabel cu pachetele de pe server si NAS), „Backup NAS” si „Verificare ora”. Pagina de restaurare separata a disparut.
+- Setari -> Backup este un tab principal cu sub-taburile â€žBackup si restaurareâ€ (generare, notificare, stergere pachete vechi, tabel cu pachetele de pe server si NAS), â€žBackup NASâ€ si â€žVerificare oraâ€. Pagina de restaurare separata a disparut.
 - Backup programat doar in zilele alese (migrarea 35); stergere automata a pachetelor vechi o data pe zi si pe loc la salvarea unui prag nou (cu confirmarea listei); ultimele 4 pachete se pastreaza; pe NAS nu se sterge nimic din aplicatie.
-- Ora serverului se compara cu internetul (NTP alese in Setari, apoi antet HTTPS): stergerea asteapta cand ceasul difera cu peste 5 min; backup-ul cu ceas decalat peste 15 min ia ora de pe internet; ora imposibil de verificat marcheaza pachetul „ora neverificata” (exclus din stergerea automata, sters doar manual de administrator). Notificare noua „Ceas server decalat” (migrarea 34).
+- Ora serverului se compara cu internetul (NTP alese in Setari, apoi antet HTTPS): stergerea asteapta cand ceasul difera cu peste 5 min; backup-ul cu ceas decalat peste 15 min ia ora de pe internet; ora imposibil de verificat marcheaza pachetul â€žora neverificataâ€ (exclus din stergerea automata, sters doar manual de administrator). Notificare noua â€žCeas server decalatâ€ (migrarea 34).
 - Notificari: un tab pe categorie cu numarul de sabloane, sabloane implicite pentru toate evenimentele (migrarea 32); iconite pe randurile tabelelor (regula in `CLAUDE.md`).
 
 ## Ultimul lucru facut (08.10.2026, prima parte)
 
-- Completari stoc: iesire rapida din lista, cardul „Unde sunt bucatile", nivel tinta pe vehicul + „Completeaza la nivel" (migrarea 28), stoc minim, termen pe proiect (migrarea 29), notificarile „Stoc sub minim" / „Rezervare fara miscare" / „Deficit la proiect cu termen", pagina `/consum` (export CSV). Suita MariaDB: 1518 trecute, componente: 185.
+- Completari stoc: iesire rapida din lista, cardul â€žUnde sunt bucatile", nivel tinta pe vehicul + â€žCompleteaza la nivel" (migrarea 28), stoc minim, termen pe proiect (migrarea 29), notificarile â€žStoc sub minim" / â€žRezervare fara miscare" / â€žDeficit la proiect cu termen", pagina `/consum` (export CSV). Suita MariaDB: 1518 trecute, componente: 185.
 
 ## Anterior (07.10.2026)
 
-- Stoc doar pe bucati; operatia de iesire / iesirea multipla, bon PDF, storno, retur, consum net; lista „De regularizat" (cauza iesirii peste stoc).
-- Nomenclator „Tipuri de sisteme" (`/nomenclator`), componente pe proiect, sabloane de oferte xlsx (`/oferte/sabloane`), preluarea ofertelor (`/oferte/preluare`, `/oferte`, revizii cu diferente).
+- Stoc doar pe bucati; operatia de iesire / iesirea multipla, bon PDF, storno, retur, consum net; lista â€žDe regularizat" (cauza iesirii peste stoc).
+- Nomenclator â€žTipuri de sisteme" (`/nomenclator`), componente pe proiect, sabloane de oferte xlsx (`/oferte/sabloane`), preluarea ofertelor (`/oferte/preluare`, `/oferte`, revizii cu diferente).
 - Situatia proiectului pe componente (`/proiecte/{id}/situatie`, export PDF/CSV, lista de achizitie), iesiri legate de componente (migrarea 26) cu lamurire la scoaterea componentei.
 - Rezervari pe proiect (migrarea 27): stoc liber = stoc - rezervari, consum la iesire, avertisment fara blocare, propuneri dupa intrare, intrari legate de oferta (si la preluarea facturii).
 - Backup/restore: tabelele migrarilor 22-27 au fost adaugate in lista tabelelor (`MariaArchiveSchema.MigratedTables`).
@@ -806,7 +806,7 @@ elease.ps1 -PackageOnly`; ultima: 0.5.99. Neverificat in browser: butonul din PR
 
 ## Preview
 
-- `tools\start-preview.ps1` publica si porneste pe `http://127.0.0.1:5087/`, pe MariaDB locala (port 3307, `local-secrets/application-connection.private.json`). Se republica doar la „review”/„preview”.
+- `tools\start-preview.ps1` publica si porneste pe `http://127.0.0.1:5087/`, pe MariaDB locala (port 3307, `local-secrets/application-connection.private.json`). Se republica doar la â€žreviewâ€/â€žpreviewâ€.
 
 ## Probleme deschise
 
@@ -948,8 +948,8 @@ Il stabileste utilizatorul.
 
 ## Actualizare 19.10.2026 - modulul Observatii proiect
 - Al paisprezecelea modul, `observatii-proiect` (`Modules/ProjectObservations/`): observatiile unui proiect si fisierele lor (pagina unei observatii, editorul, legatura /observatii/{id} din Jurnal, lista si butonul de pe pagina proiectului, descarcarea unui fisier). `IProjectRepository : IProjectObservationRepository` si `IProjectFileStore : IObservationFiles` (aceeasi schema ca la Jurnal): paginile modulului folosesc interfetele inguste, prin circuit breaker; depozitele ramase intregi nu s-au schimbat. Stergerea unui proiect (arhiveaza proiectul + observatiile + fisierele in aceeasi tranzactie) ramane in nucleu si citeste observatiile direct, deci functioneaza si cu modulul oprit.
-- Pagina proiectului ramane in nucleu si isi arata proiectul oricand: cu modulul oprit lista de observatii e inlocuita de o nota, butonul „Adauga observatie” dispare, iar o eroare la incarcarea observatiilor da un rand „Observatiile nu au putut fi incarcate” fara sa strice pagina.
-- Verificat: suita in memorie 1509 PASS (17 verificari noi in `ProjectObservationsModuleChecks`, grupul `modules` 241), MariaDB 2292 PASS. In browser pe baza de test (5092): modul pornit (adaugare, fisier PDF atasat, descarcare 200 application/pdf, lista pe proiect, editare cu motivare, stergere cu arhivare), defectiune reala (data corupta in `project_observations.created_utc`: dupa 3 incarcari modulul iese din functiune, pagina proiectului si stocul merg, pagina observatiei spune „Modul indisponibil”, descarcarea da 503, Jurnalul are „Oprire modul”; dupa refacerea datei si 30 s revine singur, „Revenire modul”), oprit din configurare (nota pe proiect, 503, `/observatii/{id}` „Modul indisponibil”) si stergerea unui proiect cu observatie + fisier cu modulul oprit (proiectul, observatia si fisierul in arhiva). Datele de proba sterse.
+- Pagina proiectului ramane in nucleu si isi arata proiectul oricand: cu modulul oprit lista de observatii e inlocuita de o nota, butonul â€žAdauga observatieâ€ dispare, iar o eroare la incarcarea observatiilor da un rand â€žObservatiile nu au putut fi incarcateâ€ fara sa strice pagina.
+- Verificat: suita in memorie 1509 PASS (17 verificari noi in `ProjectObservationsModuleChecks`, grupul `modules` 241), MariaDB 2292 PASS. In browser pe baza de test (5092): modul pornit (adaugare, fisier PDF atasat, descarcare 200 application/pdf, lista pe proiect, editare cu motivare, stergere cu arhivare), defectiune reala (data corupta in `project_observations.created_utc`: dupa 3 incarcari modulul iese din functiune, pagina proiectului si stocul merg, pagina observatiei spune â€žModul indisponibilâ€, descarcarea da 503, Jurnalul are â€žOprire modulâ€; dupa refacerea datei si 30 s revine singur, â€žRevenire modulâ€), oprit din configurare (nota pe proiect, 503, `/observatii/{id}` â€žModul indisponibilâ€) si stergerea unui proiect cu observatie + fisier cu modulul oprit (proiectul, observatia si fisierul in arhiva). Datele de proba sterse.
 - Din nucleu nu se mai poate izola nimic fara sa se strice altceva (stocul, utilizatorii/permisiunile, beneficiarii/proiectele, nomenclatorul).
 
 ## Actualizare 19.10.2026 - oprire/pornire manuala a modulelor

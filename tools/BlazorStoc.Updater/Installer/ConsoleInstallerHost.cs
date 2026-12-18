@@ -55,9 +55,9 @@ public sealed class ConsoleInstallerHost : IInstallerHost
             using var process = Process.Start(start) ?? throw new InvalidOperationException("dotnet could not be started.");
             var output = await process.StandardOutput.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            var missing = new[] { "Microsoft.NETCore.App", "Microsoft.AspNetCore.App" }.Where(runtime => !output.Contains(runtime + " 9.", StringComparison.Ordinal)).ToArray();
+            var missing = new[] { "Microsoft.NETCore.App", "Microsoft.AspNetCore.App" }.Where(runtime => !output.Contains(runtime + " 10.", StringComparison.Ordinal)).ToArray();
             return missing.Length == 0 ? null
-                : $"The .NET 9 runtime ({string.Join(" and ", missing)} 9.x) is not installed on this machine; the application and this updater need it. Install it and run the installer again.";
+                : $"The .NET 10 runtime ({string.Join(" and ", missing)} 10.x) is not installed on this machine; the application and this updater need it. Install it and run the installer again.";
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException) { return $"{dotnet} could not be run: {exception.Message}"; }
     }

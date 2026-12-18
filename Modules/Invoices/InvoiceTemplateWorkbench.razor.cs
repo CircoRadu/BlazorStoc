@@ -66,7 +66,7 @@ public partial class InvoiceTemplateWorkbench
         {
             if (preview is null) return "";
             var valueColumn = preview.Columns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Value);
-            var total = preview.Fields.FirstOrDefault(field => field.Meaning == InvoiceFieldMeanings.TotalNet);
+            var total = preview.Fields.FirstOrDefault(item => item.Meaning == InvoiceFieldMeanings.TotalNet);
             if (valueColumn is null || total is null) return "";
             var sum = preview.Rows.Sum(row => InvoiceValues.ParseNumber(row.Cells.GetValueOrDefault(valueColumn.Id, ""), decimalHint) ?? 0);
             var expected = InvoiceValues.ParseNumber(total.Value, decimalHint);

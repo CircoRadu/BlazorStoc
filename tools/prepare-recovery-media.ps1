@@ -51,7 +51,7 @@ if (Test-Path $runbook) { Copy-Item $runbook $destination -Force; $copied += (Jo
 Copy-Item (Join-Path $PSScriptRoot 'recovery\recover-on-server.ps1') $destination -Force
 
 # the public fingerprint of the signing key of this machine (never the key)
-$tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net9.0\BlazorStoc.Updater.dll'
+$tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net10.0\BlazorStoc.Updater.dll'
 $fingerprint = if (Test-Path $tool) { ((& dotnet $tool fingerprint) -join ' ') } else { '(build the updater first: dotnet build tools\BlazorStoc.Updater -c Release)' }
 Set-Content (Join-Path $destination 'FINGERPRINT.txt') -Value @("Amprenta cheii de semnare (publica), la $(Get-Date -Format 'dd.MM.yyyy HH:mm'):", $fingerprint, '', 'Se compara cu cea afisata de release.ps1 si cu cea din runbook inainte de "trust add".') -Encoding ASCII
 

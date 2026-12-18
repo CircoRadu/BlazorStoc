@@ -520,8 +520,8 @@
                                                   ]
                                   },
                     "Invoices":  {
-                                     "version":  "1.16.2",
-                                     "hash":  "46f9d2ba009daa931774e14b364e6650e96b3db55ce870954696a33e103219d0",
+                                     "version":  "1.16.3",
+                                     "hash":  "1401532e2561e664a3efabcf46ca61f595791351518c98f0400ace52b68aeb1f",
                                      "history":  [
                                                      {
                                                          "version":  "1.0.0",
@@ -712,6 +712,11 @@
                                                          "version":  "1.16.2",
                                                          "date":  "17.12.2026",
                                                          "note":  "Curatenie in editorul de sabloane (camp nefolosit dupa popupul de validare)"
+                                                     },
+                                                     {
+                                                         "version":  "1.16.3",
+                                                         "date":  "18.12.2026",
+                                                         "note":  "Compatibilitate .NET 10 (cuvantul cheie field din C# 14)"
                                                      }
                                                  ]
                                  },

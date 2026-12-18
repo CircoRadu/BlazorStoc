@@ -10,7 +10,7 @@ Data redactarii: 02.10.2026. Scripturile de mai jos au fost verificate pe o inst
 |---|---|---|---|
 | Windows | 10 sau 11, x64 | - | Proiectul foloseste biblioteci native Windows (`OpenCvSharp4.runtime.win`); nu este pregatit pentru Linux/macOS |
 | Git | orice versiune recenta | `winget install Git.Git` | |
-| .NET SDK | **9.x** (testat cu 9.0.318) | `winget install Microsoft.DotNet.SDK.9` | `TargetFramework` este `net9.0`; nu exista `global.json` |
+| .NET SDK | **10.x** (10.0.16 sau mai nou) | `winget install Microsoft.DotNet.SDK.10` | `TargetFramework` este `net10.0`; nu exista `global.json` |
 | Microsoft Visual C++ Redistributable x64 | 2015-2022 | `winget install Microsoft.VCRedist.2015+.x64` | Necesar bibliotecilor native (Tesseract, OpenCV, PDFium) pentru OCR si PDF; instaleaza-l daca apare o eroare de DLL lipsa |
 | MariaDB Server | **11.4.13** (zip Windows x64) | descarcat automat de `tools\setup-dev-environment.ps1` | SHA-256 verificat: `D62986D433EEEBFDE218560B276103831604A61E929E87F1A17F5AEBD80257E2`; NU ca serviciu Windows, proces pornit de script |
 | Claude Code | - | instalarea oficiala | Optional, pentru a continua cu agentul |
@@ -36,7 +36,7 @@ Repository-ul este privat; la primul `git clone`/`git push` se deschide Git Cred
 
 Parametri: `-MariaRoot` (implicit `C:\Dev\BlazorStoc-MariaDB`), `-Port` (implicit 3307), `-SecretsDir` (implicit `local-secrets` din repository), `-MariaBinDir` (foloseste o distributie MariaDB deja existenta in loc sa descarce), `-SkipTestDatabase`.
 
-1. Verifica .NET 9 SDK si Git (daca lipsesc, se opreste cu comanda `winget` de rulat).
+1. Verifica .NET 10 SDK si Git (daca lipsesc, se opreste cu comanda `winget` de rulat).
 2. Descarca distributia MariaDB 11.4.13 de pe `archive.mariadb.org`, verifica SHA-256 si o dezarhiveaza in `-MariaRoot`. Nu continua daca hashul nu se potriveste.
 3. Initializeaza directorul de date (`mariadb-install-db`), scrie `my.ini` (loopback `127.0.0.1`, port 3307, `utf8mb4`, UTC `+00:00`, `STRICT_ALL_TABLES`, `skip-name-resolve`) si `admin.private.cnf` cu parola root generata. Toate sunt in afara repository-ului.
 4. Porneste serverul (`tools\dev-mariadb.ps1`).

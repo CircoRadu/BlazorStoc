@@ -46,7 +46,7 @@ public sealed record InvoiceTemplateDefinition(int Schema, string SourceKind, do
     public const string XmlSourceKind = "xml";
     [JsonIgnore] public bool IsXml => Xml is not null;
     public const int CurrentSchema = 1;
-    public int UsedFieldCount => Fields.Count(field => field.Use);
+    public int UsedFieldCount => Fields.Count(item => item.Use);
     public int UsedColumnCount => Table?.Columns.Count(column => column.Use && column.Meaning != InvoiceColumnMeanings.Ignore) ?? 0;
 }
 

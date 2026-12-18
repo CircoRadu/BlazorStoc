@@ -58,7 +58,7 @@ function Write-Json([string]$Path, $Value) {
 # --- 1. Prerequisites -------------------------------------------------------------------------------------------------
 Write-Step 'Prerequisites'
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue) -or -not ((& dotnet --list-sdks) -match '^9\.')) {
-    throw '.NET 9 SDK is missing. Install it: winget install Microsoft.DotNet.SDK.9'
+    throw '.NET 10 SDK is missing. Install it: winget install Microsoft.DotNet.SDK.10'
 }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git is missing. Install it: winget install Git.Git' }
 New-Item -ItemType Directory -Force $MariaRoot, $SecretsDir | Out-Null

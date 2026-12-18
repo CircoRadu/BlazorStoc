@@ -73,8 +73,8 @@ public sealed record InvoiceTable(int HeaderPage, double HeaderTop, double Heade
 public sealed record InvoiceAnalysis(IReadOnlyList<InvoicePageData> Pages, IReadOnlyList<InvoiceHeaderField> Fields, InvoiceTable? Table,
     IReadOnlyList<string> Warnings)
 {
-    public string SupplierName => Fields.FirstOrDefault(field => field.Meaning == InvoiceFieldMeanings.SupplierName)?.Value ?? "";
-    public string SupplierCui => InvoiceValues.NormalizeCui(Fields.FirstOrDefault(field => field.Meaning == InvoiceFieldMeanings.SupplierCui)?.Value);
+    public string SupplierName => Fields.FirstOrDefault(item => item.Meaning == InvoiceFieldMeanings.SupplierName)?.Value ?? "";
+    public string SupplierCui => InvoiceValues.NormalizeCui(Fields.FirstOrDefault(item => item.Meaning == InvoiceFieldMeanings.SupplierCui)?.Value);
     public string Source => Pages.Count == 0 ? InvoiceSources.Text : Pages.Any(page => page.Source == InvoiceSources.Ocr) ? InvoiceSources.Ocr : InvoiceSources.Text;
 }
 

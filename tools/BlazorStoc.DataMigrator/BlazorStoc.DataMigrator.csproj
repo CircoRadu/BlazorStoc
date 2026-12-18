@@ -4,7 +4,7 @@
        window, which shows its output; nothing else is needed on the PC. Published as one self-contained file: dotnet publish tools/BlazorStoc.DataMigrator -c Release -o <folder>. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

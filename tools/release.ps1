@@ -10,7 +10,7 @@
   5. writes artifacts\release\BlazorStoc-<version>.bsu and verifies it again from the file, the way a server will;
   6. makes artifacts\release\BlazorStoc-Actualizare-<version>.exe, the installer for a server: the launcher (tools\BlazorStoc.Installer, self-contained, one file) with the package and the
      updater of this version appended; its SHA-256 is printed so the copy on the server can be compared (Get-FileHash), and it is checked once here (--check: payload, checksum, signature).
-  The installer also carries the installers of what a server may lack: the .NET 9 runtime and the ASP.NET Core 9 runtime (the same 9.0.x as on this build machine) and the Visual C++
+  The installer also carries the installers of what a server may lack: the .NET 10 runtime and the ASP.NET Core 10 runtime (the same 10.0.x as on this build machine) and the Visual C++
   runtime (x64). They are downloaded from Microsoft once into artifacts\prerequisites, refused unless their Authenticode signature is valid and Microsoft's, and run by the installer only
   when the server lacks the runtime (-SkipPrerequisites leaves them out).
   The version is the <Version> of BlazorStoc.csproj unless -Version says otherwise. The key of a machine is never replaced by accident: a server trusts its fingerprint.
@@ -97,7 +97,7 @@ if ($described.version -ne $Version) { throw "The published application says ver
 
 Step 'Updater tool'
 Run-Native 'dotnet build (updater)' { dotnet build $updater -c Release --nologo -v q }
-$tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net9.0\BlazorStoc.Updater.dll'
+$tool = Join-Path $repo 'tools\BlazorStoc.Updater\bin\Release\net10.0\BlazorStoc.Updater.dll'
 $keyArguments = @(); if ($KeyFolder) { $keyArguments = @('--key-dir', $KeyFolder) }
 
 Step 'Signing key of this machine'
@@ -144,12 +144,12 @@ if ($ServerRoot) {
 
 $prerequisites = $null
 if (-not $SkipPrerequisites -and -not $PackageOnly) {
-    Step 'Prerequisites for the installer (.NET 9 runtimes, Visual C++ runtime)'
+    Step 'Prerequisites for the installer (.NET 10 runtimes, Visual C++ runtime)'
     $runtimeVersion = $null
     foreach ($line in (& dotnet --list-runtimes)) {
-        if ($line -match '^Microsoft\.AspNetCore\.App (9\.\d+\.\d+) ') { $candidate = [version]$Matches[1]; if (-not $runtimeVersion -or $candidate -gt $runtimeVersion) { $runtimeVersion = $candidate } }
+        if ($line -match '^Microsoft\.AspNetCore\.App (10\.\d+\.\d+) ') { $candidate = [version]$Matches[1]; if (-not $runtimeVersion -or $candidate -gt $runtimeVersion) { $runtimeVersion = $candidate } }
     }
-    if (-not $runtimeVersion) { throw 'No Microsoft.AspNetCore.App 9.x runtime on this machine to take the version from (install it, or use -SkipPrerequisites).' }
+    if (-not $runtimeVersion) { throw 'No Microsoft.AspNetCore.App 10.x runtime on this machine to take the version from (install it, or use -SkipPrerequisites).' }
     $cache = Join-Path $repo 'artifacts\prerequisites'
     $prerequisites = Join-Path $root 'prerequisites'
     New-Item -ItemType Directory -Force $cache, $prerequisites | Out-Null
