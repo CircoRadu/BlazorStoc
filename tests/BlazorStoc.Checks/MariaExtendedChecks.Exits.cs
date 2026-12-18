@@ -179,7 +179,7 @@ public static partial class MariaExtendedChecks
         var supplier = await suppliers.CreateAsync(new SupplierInput { Name = $"Furnizor Scen {suffix}", Cui = SupplierChecks.ValidCui(Random.Shared.Next(1_000_000, 9_999_999)) });
         var car = await vehicles.CreateAsync(new VehicleInput { PlateNumber = "TS-93-" + Letters(), Description = "Ext scenarii", ItpExpiry = Expiry, InsuranceExpiry = Expiry, RovinietaExpiry = Expiry });
         var beneficiary = await beneficiaries.CreateAsync(Legal($"Ext Scen Beneficiar {suffix} SRL", "RO" + Random.Shared.Next(60000000, 69999999)));
-        var project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Scen Proiect {suffix}" });
+        var project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Scen Proiect {suffix}" });
         try
         {
             StockMovementInput In(int quantity, string text, DateOnly? date = null) => new() { Kind = StockMovementKind.Entry, Date = date ?? today, Quantity = quantity, Description = text };
@@ -509,7 +509,7 @@ public static partial class MariaExtendedChecks
         var first = await products.CreateAsync(new ProductInput { Name = $"Ext Sto A {suffix}", Category = category, Subcategory = subcategory });
         var second = await products.CreateAsync(new ProductInput { Name = $"Ext Sto B {suffix}", Category = category, Subcategory = subcategory });
         var beneficiary = await beneficiaries.CreateAsync(Legal($"Ext Sto Beneficiar {suffix} SRL", "RO" + Random.Shared.Next(60000000, 69999999)));
-        var project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Sto Proiect {suffix}" });
+        var project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Sto Proiect {suffix}" });
         try
         {
             ExitOperationLine Line(int productId, int quantity, string text) => new(productId, new StockMovementInput
@@ -645,8 +645,8 @@ public static partial class MariaExtendedChecks
         await products.CreateSubcategoryAsync(category, subcategory);
         var product = await products.CreateAsync(new ProductInput { Name = $"Ext Rez Produs {suffix}", Category = category, Subcategory = subcategory });
         var beneficiary = await beneficiaries.CreateAsync(Legal($"Ext Rez Client {suffix} SRL", "RO" + Random.Shared.Next(60000000, 69999999)));
-        var first = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Rez Proiect A {suffix}" });
-        var second = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Rez Proiect B {suffix}" });
+        var first = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Rez Proiect A {suffix}" });
+        var second = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Rez Proiect B {suffix}" });
         // "No project" below means the mandatory project every beneficiary has: it holds no reservation.
         var own = (await projects.GetForBeneficiaryAsync(beneficiary.Id)).First(item => item.Id != first.Id && item.Id != second.Id);
         var type = await types.CreateAsync($"Ext Rez Sistem {suffix}");

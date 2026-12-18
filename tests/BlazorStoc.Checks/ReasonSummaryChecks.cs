@@ -37,6 +37,8 @@ public static class ReasonSummaryChecks
         context.Services.AddSingleton(Stub<IBeneficiaryRepository>());
         context.Services.AddSingleton(Stub<IAnafService>());
         context.Services.AddSingleton(Stub<IProjectRepository>());
+        context.Services.AddSingleton(Stub<IObjectiveRepository>());
+        context.Services.AddSingleton(Stub<IWorkPointRepository>());
         context.Services.AddSingleton(Stub<IProjectObservationRepository>());
         context.Services.AddSingleton(Stub<IUserRepository>());
         context.Services.AddSingleton<IUserTypeRepository>(new FakeUserTypeRepository());
@@ -71,7 +73,7 @@ public static class ReasonSummaryChecks
             cut => Set(cut, "#beneficiary-phone", "0722333444"), "Telefon",
             cut => Set(cut, "#beneficiary-address", "Strada Test 1"), p => p.Add(x => x.Original, beneficiary));
 
-        var project = new Project(2, 1, "Proiect Test", "Observatii initiale", 1, now, now);
+        var project = new Project(2, 1, "Proiect Test", "Observatii initiale", 1, now, now) { ObjectiveId = 5 };
         Form<ProjectEditor>("Project edit", "project-change-reason",
             cut => Set(cut, "#project-name", "Proiect redenumit"), "Denumire proiect",
             cut => Set(cut, "#project-observations", "Alte observatii"), "Observații",

@@ -2,6 +2,30 @@
 
 Fluxul: Administrare -> Beneficiari (PF sau PJ cu preluare ANAF) -> pagina beneficiarului -> proiecte -> observatii, echipamente si fisiere. Iesirile din stoc spre beneficiar/proiect se aleg din combobox.
 
+### 18.12.2026 - Fila Proiecte: doua tabele (PROP-0077)
+
+**Ce s-a adaugat:** fila „Proiecte” a fisei beneficiarului are doua tabele numerotate: „Proiecte generice” (proiectele obligatorii din Nomenclator) si „Proiecte particulare” (definite manual, cu coloana „Obiectiv”, paginat).
+
+**Ce face acum:**
+1. „Proiecte generice” arata proiectele obligatorii (Reparatii sisteme existente, Service etc.), fara obiectiv, cu „Nr.”, „Data creare” si „Ultima modificare”.
+2. „+ Adauga proiect” adauga proiectul in „Proiecte particulare”; numele apare „Proiect - Obiectiv” si exista si coloana „Obiectiv” (pentru un punct de lucru: „Punct de lucru: nume”).
+3. Clic pe antetul „Data creare” sau „Ultima modificare”: ordonare crescatoare, descrescatoare, apoi ordinea initiala (fiecare tabel separat).
+4. „Nr.” continua de la o pagina la alta (pagina 2 incepe la 11); cautarea cauta si dupa obiectiv.
+
+### 18.12.2026 - Obiectivele beneficiarului (PROP-0074)
+
+**Ce s-a adaugat:** fila „Obiective” pe fisa beneficiarului (lista cu adaugare/editare in popup si stergere) si campul „Obiectiv” (obligatoriu) in formularul de proiect, cu butonul „+ Obiectiv nou”. Un obiectiv are denumire obligatorie, adresa si coordonate GPS optionale; este separat de punctele de lucru. Migrarea 123.
+
+**Ce face acum:**
+1. Pe fisa unui beneficiar cu proiecte vechi, fila „Obiective” arata obiectivul „General” cu numarul proiectelor lui; proiectele vechi apar in fila „Proiecte” cu denumirea neschimbata (obiectivul „General” nu se afiseaza lipit de nume). Proiectele obligatorii (Nomenclator -> Proiecte obligatorii) nu primesc „General” si nu au obiectiv; se editeaza fara camp de obiectiv.
+2. „+ Adauga obiectiv”: scrie o denumire (adresa si coordonatele, de ex. 46.804307, 23.6159, sunt optionale) si salveaza; acelasi nume la acelasi beneficiar este refuzat; coordonate gresite sunt refuzate.
+3. „+ Adauga proiect”: butoanele „Obiectiv” / „Punct de lucru” aleg cu ce se leaga proiectul (exact una); pe „Punct de lucru” se alege dintre punctele existente ale beneficiarului (nu se pot crea de aici), numele apare „Proiect - Punct”, acelasi nume nu se repeta la acelasi punct, iar un punct cu proiecte nu se poate sterge. Fara obiectiv sau punct ales, salvarea este refuzata (fereastra de validare: „Selecteaza obiectivul proiectului”); lista de obiective NU contine „General”; „+ Obiectiv nou” deschide acelasi popup, iar obiectivul creat se selecteaza singur; proiectul apare in lista ca „Proiect - Obiectiv”, la fel in iesiri, rezervari, situatia proiectului, bon si export consum.
+4. Pe pagina proiectului, „Editeaza” permite mutarea pe alt obiectiv sau pe un punct de lucru (jurnal: „Schimbare punct de lucru proiect”; rezumatul apare ca „Obiectiv: A -> B”; jurnalul inregistreaza „Schimbare obiectiv proiect”); un proiect nu poate fi mutat pe „General”, dar unul aflat deja pe „General” se poate edita acolo.
+5. Un obiectiv cu proiecte nu se poate sterge (iconita dezactivata); unul fara proiecte se sterge si apare „Stergere obiectiv” in jurnal.
+6. Daca redenumesti obiectivul „General”, el devine un obiectiv obisnuit si apare lipit de numele proiectelor lui.
+7. Doua proiecte cu acelasi nume pot exista la obiective diferite ale aceluiasi beneficiar, dar nu la acelasi obiectiv.
+8. La preluarea unei oferte intr-un proiect nou (Oferte -> Preluare, pasul 3) trebuie ales sau creat un obiectiv (fara „General”).
+
 ### 09.11.2026 - Registru beneficiari: Cautare simpla si Cautare extinsa
 
 **Ce s-a adaugat:** sub campul de cautare din Beneficiari -> Registru beneficiari, un comutator intre „Căutare simplă” (implicit, oprit) si „Căutare extinsă”. Totul ramane in aceeasi pagina, fara file.

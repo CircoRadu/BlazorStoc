@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Mockup PROP-0077 - Fisa beneficiarului, fila Proiecte (2 tabele)</title>
+<style>
+:root{--ink:#192d31;--muted:#748387;--green:#13796a;--line:#e4eae8;--paper:#f5f7f6;--th:#60766c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font-family:Inter,'Segoe UI',sans-serif;color:var(--ink);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px}
+.note{background:#fff8e1;border:1px solid #f0dd9b;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:13px;line-height:1.55}
+.note b{font-weight:700}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.tab{display:inline-block;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;padding:9px 16px;font-weight:600;color:var(--green)}
+.card{background:#fff;border:1px solid var(--line);border-radius:0 8px 8px 8px;padding:0 0 18px;margin-bottom:20px}
+.card.second{border-radius:8px}
+.head{display:flex;align-items:center;gap:10px;padding:22px 24px 14px}
+.head h2{margin:0;font-size:18px}
+.badge{background:#eef2f0;color:#5a6b66;border-radius:6px;font-size:12px;font-weight:700;padding:3px 9px}
+.head .grow{flex:1}
+.head small{color:var(--muted);font-size:12px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:6px;height:40px;padding:0 16px;font-weight:600;cursor:pointer}
+.search{margin:0 24px 14px;border:1px solid var(--line);border-radius:8px;height:40px;display:flex;align-items:center;padding:0 12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--th);text-align:left;padding:11px 12px;background:#f7faf8;border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--green)}
+th .arrow{display:inline-block;width:14px;color:var(--green)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.nr,th.nr{width:56px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+td.date{white-space:nowrap;font-variant-numeric:tabular-nums;color:#34484c}
+td a{color:var(--green);font-weight:700;text-decoration:none}
+td a:hover{text-decoration:underline}
+td .obj{color:#34484c}
+td .dash{color:#b3bcbb}
+.row-actions{text-align:right;white-space:nowrap;width:120px}
+.ico{display:inline-block;width:30px;height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-left:4px;position:relative;cursor:pointer}
+.ico:after{content:"";position:absolute;inset:8px;background:#6b7d79;border-radius:2px;opacity:.7}
+.ico.bon:after{border-radius:1px}
+.ico.del:after{background:#b4473f}
+.pager{display:flex;align-items:center;gap:12px;padding:14px 24px 0;font-size:12px;color:var(--muted)}
+.pager select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font:inherit;color:var(--ink)}
+.pager .grow{flex:1}
+.pager button{width:30px;height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+.lock{color:var(--muted);font-size:12px;padding:0 24px 6px}
+.legend{font-size:12px;color:var(--muted);margin:6px 2px 24px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><b>Mockup PROP-0077 - Reorganizare tabel (nu este implementat).</b> Fila „Proiecte” a fisei beneficiarului are acum doua tabele: <b>1. Proiecte generice</b> (proiectele obligatorii din Nomenclator) si <b>2. Proiecte particulare</b> (definite manual; „+ Adauga proiect” le adauga aici). Ambele au numar curent si coloanele de data (creare si ultima modificare). Pe coloanele de data se poate ordona (clic pe antet, ca la restul tabelelor); tabelul 2 are coloana „Obiectiv” si paginare. Datele sunt de exemplu.</div>
+
+  <h1>ASOCIATIA DE PROPRIETARI NR.58 HUNEDOARA</h1>
+  <div class="sub">CUI 4670089 · STR. TRANDAFIRILOR, NR.12, MUN. HUNEDOARA, HUNEDOARA</div>
+  <div class="tab">Proiecte <span class="badge">14</span></div>
+
+  <!-- Tabel 1 -->
+  <section class="card">
+    <div class="head"><h2>Proiecte generice</h2><span class="badge">2</span><span class="grow"></span><small>Obligatorii, preluate din Nomenclator; nu au obiectiv</small></div>
+    <table id="t1">
+      <thead><tr><th class="nr">Nr.</th><th>Proiect</th><th class="sortable" data-key="c">Data creare<span class="arrow"></span></th><th class="sortable" data-key="m">Ultima modificare<span class="arrow"></span></th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- Tabel 2 -->
+  <section class="card second">
+    <div class="head"><h2>Proiecte particulare</h2><span class="badge" id="t2count">12</span><span class="grow"></span><button class="btn">+ Adauga proiect</button></div>
+    <div class="search">&#128269;&nbsp; Cauta dupa denumire sau obiectiv...</div>
+    <table id="t2">
+      <thead><tr><th class="nr">Nr.</th><th>Proiect</th><th>Obiectiv</th><th class="sortable" data-key="c">Data creare<span class="arrow"></span></th><th class="sortable" data-key="m">Ultima modificare<span class="arrow"></span></th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="pager"><b style="color:var(--ink)">Proiecte pe pagina</b>
+      <select id="size"><option>5</option><option selected>10</option><option>25</option><option>Toate</option></select>
+      <span id="range"></span><span class="grow"></span><span id="pageinfo"></span>
+      <button id="prev">&lsaquo;</button><button id="next">&rsaquo;</button></div>
+  </section>
+  <div class="legend">Numerele din coloana „Nr.” urmeaza ordinea afisata si continua de la o pagina la alta (pagina 2 incepe la 11). Numele din lista este „Denumire proiect — Obiectiv”, cum se afiseaza deja in celelalte liste ale aplicatiei; coloana „Obiectiv” permite si ordonarea/cautarea separata. Un proiect legat de un punct de lucru (PROP-0074) arata punctul de lucru in coloana „Obiectiv”.</div>
+</div>
+<script>
+const generic=[
+ {n:'Reparatii sisteme existente',c:'17.11.2026 10:34',m:'14.12.2026 14:00'},
+ {n:'Service',c:'17.11.2026 10:34',m:'14.12.2026 14:00'}];
+const part=[
+ ['Instalatie electrica scara A','Bloc A, scara A','02.03.2026 09:12','18.12.2026 11:02'],
+ ['Instalatie electrica scara B','Bloc A, scara B','02.03.2026 09:20','10.11.2026 15:40'],
+ ['Iluminat de siguranta','Bloc A, scara A','15.04.2026 13:05','15.04.2026 13:05'],
+ ['Interfon','Bloc A, scara A','21.05.2026 08:30','03.12.2026 10:15'],
+ ['Iluminat exterior','Parcare','09.06.2026 16:45','09.06.2026 16:45'],
+ ['Bariera acces','Parcare','10.06.2026 11:00','27.10.2026 09:00'],
+ ['Tablou general','Camera tehnica','30.06.2026 10:10','12.09.2026 14:22'],
+ ['Verificare paratrasnet','Acoperis bloc A','14.07.2026 12:00','14.07.2026 12:00'],
+ ['Camere video','Parcare','01.09.2026 09:00','25.11.2026 17:30'],
+ ['Instalatie electrica scara A','Bloc B, scara A','18.09.2026 08:15','18.09.2026 08:15'],
+ ['Iluminat casa scarii','Punct de lucru: Bloc B','05.10.2026 14:40','21.11.2026 10:05'],
+ ['Priza ghena','Punct de lucru: Bloc B','12.10.2026 10:30','12.10.2026 10:30']
+].map(a=>({n:a[0],o:a[1],c:a[2],m:a[3]}));
+const key=s=>{const[d,t]=s.split(' ');const[dd,mm,yy]=d.split('.');return yy+mm+dd+t.replace(':','')};
+let sort2=null,page=1;
+function sortRows(rows,s){return s?[...rows].sort((a,b)=>(key(a[s.k])<key(b[s.k])?-1:1)*(s.d?-1:1)):rows}
+function fill(id,rows,withObj,from){const tb=document.querySelector('#'+id+' tbody');tb.innerHTML=rows.map((r,i)=>`<tr><td class="nr">${from+i+1}</td><td><a href="#">${r.n}${withObj?` <span class="obj" style="font-weight:600;color:#34484c">— ${r.o.replace('Punct de lucru: ','')}</span>`:''}</a></td>${withObj?`<td class="obj">${r.o}</td>`:''}<td class="date">${r.c}</td><td class="date">${r.m}</td><td class="row-actions"><span class="ico bon" title="Bon de consum"></span><span class="ico" title="Editeaza"></span>${withObj?'<span class="ico del" title="Sterge"></span>':''}</td></tr>`).join('')}
+function arrows(id,s){document.querySelectorAll('#'+id+' th.sortable').forEach(th=>{th.querySelector('.arrow').textContent=s&&s.k===th.dataset.key?(s.d?'▼':'▲'):''})}
+let sort1=null;
+function draw1(){fill('t1',sortRows(generic,sort1),false,0);arrows('t1',sort1)}
+function draw2(){const size=document.getElementById('size').value;const all=sortRows(part,sort2);const per=size==='Toate'?all.length:+size;const pages=Math.max(1,Math.ceil(all.length/per));page=Math.min(page,pages);const from=(page-1)*per;fill('t2',all.slice(from,from+per),true,from);arrows('t2',sort2);
+ document.getElementById('range').textContent=`${from+1}–${Math.min(from+per,all.length)} din ${all.length} rezultate`;document.getElementById('pageinfo').textContent=`Pagina ${page} din ${pages}`;
+ document.getElementById('prev').disabled=page<=1;document.getElementById('next').disabled=page>=pages}
+function hook(id,get,set,redraw){document.querySelectorAll('#'+id+' th.sortable').forEach(th=>th.onclick=()=>{const cur=get();const k=th.dataset.key;set(!cur||cur.k!==k?{k,d:false}:!cur.d?{k,d:true}:null);page=1;redraw()})}
+hook('t1',()=>sort1,v=>sort1=v,draw1);hook('t2',()=>sort2,v=>sort2=v,draw2);
+document.getElementById('size').onchange=()=>{page=1;draw2()};
+document.getElementById('prev').onclick=()=>{page--;draw2()};document.getElementById('next').onclick=()=>{page++;draw2()};
+draw1();draw2();
+</script>
+</body>
+</html>

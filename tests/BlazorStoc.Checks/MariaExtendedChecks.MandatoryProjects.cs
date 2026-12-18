@@ -38,9 +38,9 @@ public static partial class MariaExtendedChecks
             await types.EnsureProjectsAsync();   // beneficiaries made by other checks since the first run may still lack the project
             var again = await types.EnsureProjectsAsync();
             var mandatory = afterAdd.First(project => project.Name == added.Name);
-            var rename = await Rejects<ProjectOperationException>(() => projects.UpdateAsync(mandatory, new ProjectInput { BeneficiaryId = first.Id, Name = mandatory.Name + " x", Reason = "test" }), "A mandatory project cannot be renamed");
+            var rename = await Rejects<ProjectOperationException>(() => projects.UpdateAsync(mandatory, new ProjectInput { UseGeneralObjective = true, BeneficiaryId = first.Id, Name = mandatory.Name + " x", Reason = "test" }), "A mandatory project cannot be renamed");
             var delete = await Rejects<ProjectOperationException>(() => projects.DeleteAsync(mandatory, "test"), "A mandatory project cannot be deleted on its own");
-            var edited = await projects.UpdateAsync(mandatory, new ProjectInput { BeneficiaryId = first.Id, Name = mandatory.Name, Observations = "Nota", Reason = "test" });
+            var edited = await projects.UpdateAsync(mandatory, new ProjectInput { UseGeneralObjective = true, BeneficiaryId = first.Id, Name = mandatory.Name, Observations = "Nota", Reason = "test" });
             Check(again == 0, $"The start-up check changes nothing when everything exists (made {again})");
             Check(rename is not null && delete is not null && edited.Observations == "Nota",
                 $"A mandatory project keeps its name and is not deleted on its own; its observations can be edited (observations '{edited.Observations}')");

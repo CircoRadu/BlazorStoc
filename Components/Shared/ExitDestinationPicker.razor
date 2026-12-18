@@ -156,7 +156,7 @@
     private IReadOnlyList<SelectOption> BeneficiaryOptions =>
         Beneficiaries.Select(beneficiary => new SelectOption(beneficiary.Id, beneficiary.Name, $"{beneficiary.Cui} {beneficiary.Phone}")).ToArray();
 
-    private IReadOnlyList<SelectOption> ProjectOptions => Projects.Select(project => new SelectOption(project.Id, project.Name)).ToArray();
+    private IReadOnlyList<SelectOption> ProjectOptions => Projects.Select(project => new SelectOption(project.Id, project.DisplayName)).ToArray();
 
     private int Available(int vehicleId) =>
         (VehicleStocks.FirstOrDefault(stock => stock.VehicleId == vehicleId)?.Quantity ?? 0) +

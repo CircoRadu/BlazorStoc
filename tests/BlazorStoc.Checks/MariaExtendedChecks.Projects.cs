@@ -16,7 +16,7 @@ public static partial class MariaExtendedChecks
         var beneficiaries = new MariaBeneficiaryRepository(configuration, admin, audit);
         var projects = new MariaProjectRepository(configuration, new TestWebHostEnvironment(Path.GetTempPath()), admin, audit);
         var beneficiary = await beneficiaries.CreateAsync(Legal($"Ext Comp Beneficiar {suffix} SRL", "RO" + Random.Shared.Next(60000000, 69999999)));
-        var project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Comp Proiect {suffix}" });
+        var project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Comp Proiect {suffix}" });
         var alarm = await types.CreateAsync($"Ext Alarma {suffix}");
         var video = await types.CreateAsync($"Ext Video {suffix}");
         var fire = await types.CreateAsync($"Ext Incendiu {suffix}");
@@ -286,7 +286,7 @@ public static partial class MariaExtendedChecks
             await Rejects<BeneficiaryOperationException>(() => beneficiaries.UpdateAsync(b, noReason), "A beneficiary edit without a reason is rejected");
             await Rejects<BeneficiaryOperationException>(() => beneficiaries.DeleteAsync(b, " "), "A beneficiary deletion without a reason is rejected");
 
-            project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = a.Id, Name = $"Ext Proiect Viu {suffix}" });
+            project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = a.Id, Name = $"Ext Proiect Viu {suffix}" });
             await Rejects<BeneficiaryOperationException>(() => beneficiaries.DeleteAsync(a, "Ext"), "Deleting a beneficiary is blocked while a live project exists");
             await projects.DeleteAsync(project, "Ext curatare proiect"); project = null;
             await beneficiaries.DeleteAsync(a, "Ext stergere");
@@ -413,14 +413,14 @@ public static partial class MariaExtendedChecks
             var name = $"Ext Proiect {suffix}";
             var attempts = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
             {
-                try { return await new MariaProjectRepository(configuration, environment, admin, audit).CreateAsync(new ProjectInput { BeneficiaryId = one.Id, Name = name }); }
+                try { return await new MariaProjectRepository(configuration, environment, admin, audit).CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = one.Id, Name = name }); }
                 catch (ProjectOperationException) { return null; }
             }));
             Check(attempts.Count(item => item is not null) == 1, "Two concurrent sessions cannot create the same project name for one beneficiary");
             project = attempts.Single(item => item is not null)!;
-            var duplicate = await Rejects<ProjectOperationException>(() => projects.CreateAsync(new ProjectInput { BeneficiaryId = one.Id, Name = name.ToUpperInvariant() }), "A duplicate project name is rejected");
-            Check(duplicate!.Message.Contains(one.Name), "The duplicate project message names the beneficiary");
-            var other = await projects.CreateAsync(new ProjectInput { BeneficiaryId = two.Id, Name = name });
+            var duplicate = await Rejects<ProjectOperationException>(() => projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = one.Id, Name = name.ToUpperInvariant() }), "A duplicate project name is rejected");
+            Check(duplicate!.Message.Contains("General"), "The duplicate project message names the objective (a project name is unique inside its objective)");
+            var other = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = two.Id, Name = name });
             await projects.DeleteAsync(other, "Ext acelasi nume alt beneficiar");
             Check(true, "The same project name is allowed for a different beneficiary");
 

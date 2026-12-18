@@ -20,7 +20,7 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
     private readonly IArchiveService archiver = archiveService ?? new ArchiveService(accessControl);
 
     private const string SelectMovement = """
-        SELECT m.id,m.product_id,m.kind,m.quantity,m.movement_date,m.description,m.beneficiary_id,b.name,m.project_id,p.name,
+        SELECT m.id,m.product_id,m.kind,m.quantity,m.movement_date,m.description,m.beneficiary_id,b.name,m.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),
                m.operator,m.version,m.created_utc,m.updated_utc,
                EXISTS(SELECT 1 FROM stock_movement_history h WHERE h.movement_id=m.id),
                m.destination,m.vehicle_id,dv.plate_number,m.source_vehicle_id,sv.plate_number,
@@ -438,7 +438,7 @@ public sealed class MariaStockMovementRepository(IConfiguration configuration, I
         await EnsureAnyKeyAsync(ReadKeys, cancellationToken).ConfigureAwait(false);
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
-            SELECT e.id,e.operation_id,e.movement_date,e.reference,b.name,p.name,e.quantity,
+            SELECT e.id,e.operation_id,e.movement_date,e.reference,b.name,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),e.quantity,
                    (SELECT COALESCE(SUM(r.quantity),0) FROM stock_movements r WHERE r.return_of_movement_id=e.id AND r.voided_utc IS NULL)
             FROM stock_movements e LEFT JOIN beneficiaries b ON b.id=e.beneficiary_id LEFT JOIN projects p ON p.id=e.project_id
             WHERE e.product_id=@product AND e.kind=0 AND e.destination=@beneficiary AND e.voided_utc IS NULL

@@ -48,18 +48,18 @@ public static partial class FullRun
             throw new Exception("Expected project rejection: " + message);
         }
         var projectNow = new DateTime(2026, 9, 24, 12, 0, 0, DateTimeKind.Utc);
-        var projectInput = new ProjectInput { BeneficiaryId = 1, Name = "  Hală   producție  ", Observations = "  Montaj în două etape  " }.Validated();
+        var projectInput = new ProjectInput { UseGeneralObjective = true, BeneficiaryId = 1, Name = "  Hală   producție  ", Observations = "  Montaj în două etape  " }.Validated();
         Check(projectInput.Name == "Hala productie" && projectInput.Observations == "Montaj in doua etape",
             "Project name and general observations use the existing trimming, space and diacritic rules");
-        ProjectRejected(() => new ProjectInput { BeneficiaryId = 1, Name = "   " }.Validated(), "Project name is required");
-        ProjectRejected(() => new ProjectInput { BeneficiaryId = 0, Name = "Proiect" }.Validated(), "Project requires a beneficiary");
-        ProjectRejected(() => new ProjectInput { BeneficiaryId = 1, Name = new string('P', 201) }.Validated(), "Project name is limited to 200 characters");
+        ProjectRejected(() => new ProjectInput { UseGeneralObjective = true, BeneficiaryId = 1, Name = "   " }.Validated(), "Project name is required");
+        ProjectRejected(() => new ProjectInput { UseGeneralObjective = true, BeneficiaryId = 0, Name = "Proiect" }.Validated(), "Project requires a beneficiary");
+        ProjectRejected(() => new ProjectInput { UseGeneralObjective = true, BeneficiaryId = 1, Name = new string('P', 201) }.Validated(), "Project name is limited to 200 characters");
         var project = ProjectRules.Create(10, projectInput, projectNow);
         Check(project.Version == 0 && project.CreatedAtUtc == projectNow && project.UpdatedAtUtc == projectNow &&
               project.CreatedAtUtc.Kind == DateTimeKind.Utc, "New projects start at version 0 with UTC creation and update timestamps");
         try { ProjectRules.Create(11, projectInput, DateTime.SpecifyKind(projectNow, DateTimeKind.Local)); throw new Exception("Local project timestamp accepted"); }
         catch (ArgumentException) { Check(true, "Project timestamps must be UTC"); }
-        var existingProjects = new[] { project, ProjectRules.Create(12, new ProjectInput { BeneficiaryId = 2, Name = "Alt proiect" }.Validated(), projectNow) };
+        var existingProjects = new[] { project, ProjectRules.Create(12, new ProjectInput { UseGeneralObjective = true, BeneficiaryId = 2, Name = "Alt proiect" }.Validated(), projectNow) };
         ProjectRejected(() => ProjectRules.EnsureUniqueName(existingProjects, 1, "  HALĂ  PRODUCȚIE ", null, "Construct Demo SRL"),
             "Project names are unique per beneficiary regardless of case, diacritics and spacing");
         ProjectRules.EnsureUniqueName(existingProjects, 2, "Hala productie", null, "Atelier Tehnic SRL");
@@ -74,13 +74,13 @@ public static partial class FullRun
         }
         Check(ProjectRules.NormalizedName("  hală   PRODUCȚIE ") == ProjectRules.NormalizedName("Hala productie"),
             "Normalized project name key is stable for the per-beneficiary unique index");
-        var projectEdit = ProjectInput.From(project); projectEdit.Name = "Hala noua";
+        var projectEdit = ProjectInput.From(project); projectEdit.UseGeneralObjective = true; projectEdit.Name = "Hala noua";
         ProjectRejected(() => projectEdit.Validated(true), "Project edits require a reason");
         projectEdit.Reason = "Corectie denumire";
         var editedProject = ProjectRules.Edited(project, projectEdit.Validated(true), projectNow.AddMinutes(5));
         Check(editedProject.Version == 1 && editedProject.BeneficiaryId == project.BeneficiaryId && editedProject.CreatedAtUtc == projectNow &&
               editedProject.UpdatedAtUtc == projectNow.AddMinutes(5), "Project edits increment the version and keep the creation timestamp");
-        var projectMoveAttempt = ProjectInput.From(project); projectMoveAttempt.BeneficiaryId = project.BeneficiaryId + 1; projectMoveAttempt.Reason = "Mutare";
+        var projectMoveAttempt = ProjectInput.From(project); projectMoveAttempt.UseGeneralObjective = true; projectMoveAttempt.BeneficiaryId = project.BeneficiaryId + 1; projectMoveAttempt.Reason = "Mutare";
         try { ProjectRules.Edited(project, projectMoveAttempt.Validated(true), projectNow.AddMinutes(5)); throw new Exception("Project moved to another beneficiary"); }
         catch (ProjectOperationException exception) { Check(exception.Message == ProjectRules.BeneficiaryLockedMessage, "A project edit cannot change the beneficiary chosen at creation"); }
         ProjectRejected(() => ProjectRules.CheckCurrent(editedProject, project), "Stale project version is rejected");

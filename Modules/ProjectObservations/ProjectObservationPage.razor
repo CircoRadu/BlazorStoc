@@ -28,9 +28,9 @@ else if (error is not null)
 }
 else if (observation is not null && project is not null)
 {
-    <a class="nav-back" href="@($"/proiecte/{ProjectId}")"><span>←</span> @project.Name</a>
+    <a class="nav-back" href="@($"/proiecte/{ProjectId}")"><span>←</span> @project.DisplayName</a>
     <div class="page-heading">
-        <div><p class="eyebrow">OBSERVAȚIE · @project.Name</p><h1>@observation.Name</h1><p class="muted">@observation.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @observation.Author</p></div>
+        <div><p class="eyebrow">OBSERVAȚIE · @project.DisplayName</p><h1>@observation.Name</h1><p class="muted">@observation.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · @observation.Author</p></div>
         <div class="heading-actions">
             <button class="primary" disabled="@editing" @onclick="OpenEditAsync">Editează</button>
             <button class="danger" disabled="@editing" @onclick="() => { deleting = true; deleteError = null; }">Șterge observația</button>

@@ -23,8 +23,8 @@ else if (error is not null)
 }
 else if (project is not null)
 {
-    <a class="nav-back" href="@($"/proiecte/{Id}")"><span>←</span> @project.Name</a>
-    <div class="page-heading"><div><p class="eyebrow">PROIECT · @project.Name</p><h1>Echipamente</h1><p class="muted">Produsele și cantitățile din proiect, așa cum rezultă acum din ieșirile spre proiect și din retururile de pe proiect.</p></div></div>
+    <a class="nav-back" href="@($"/proiecte/{Id}")"><span>←</span> @project.DisplayName</a>
+    <div class="page-heading"><div><p class="eyebrow">PROIECT · @project.DisplayName</p><h1>Echipamente</h1><p class="muted">Produsele și cantitățile din proiect, așa cum rezultă acum din ieșirile spre proiect și din retururile de pe proiect.</p></div></div>
     <section class="catalog" id="project-equipment-now">
         <div class="catalog-heading"><h2>Echipamente în proiect <span class="count-badge">@equipment.Count</span></h2><small>Calculat la deschiderea paginii</small></div>
         @if (equipment.Count == 0)

@@ -123,6 +123,8 @@ public sealed class MariaWorkPointRepository(
                 throw RiskAnalysisRules.WorkPointHasAnalysis(analysisNumber);
             if (await MariaServiceInterventionRepository.CountAsync(connection, null, "work_point_id", original.Id, cancellationToken).ConfigureAwait(false) is var interventions and > 0)
                 throw ServiceInterventionRules.WorkPointHasInterventions(interventions);
+            if (await MariaProjectRepository.CountForWorkPointAsync(connection, null, original.Id, cancellationToken).ConfigureAwait(false) is var projectCount and > 0)
+                throw WorkPointRules.HasProjects(projectCount);
         }
         var liveRoot = MariaAssetPaths.ServicePhotos(configuration);
         var archiveRoot = MariaAssetPaths.ArchiveFiles(configuration);
@@ -140,6 +142,8 @@ public sealed class MariaWorkPointRepository(
                         throw RiskAnalysisRules.WorkPointHasAnalysis(analysisNow);
                     if (await MariaServiceInterventionRepository.CountAsync(connection, transaction, "work_point_id", original.Id, token).ConfigureAwait(false) is var interventionsNow and > 0)
                         throw ServiceInterventionRules.WorkPointHasInterventions(interventionsNow);
+                    if (await MariaProjectRepository.CountForWorkPointAsync(connection, transaction, original.Id, token).ConfigureAwait(false) is var projectsNow and > 0)
+                        throw WorkPointRules.HasProjects(projectsNow);
                     var current = await ServicePhotoArchive.ReadAsync(connection, transaction, "work_point_id=@id", token, ("@id", original.Id)).ConfigureAwait(false);
                     if (!current.Select(photo => photo.Id).Order().SequenceEqual(photos.Select(photo => photo.Id).Order())) throw WorkPointRules.Changed();
                     var currentAttached = await MariaAttachedWorkPointRepository.ReadAsync(connection, transaction, "a.work_point_id=@id", token, ("@id", original.Id)).ConfigureAwait(false);

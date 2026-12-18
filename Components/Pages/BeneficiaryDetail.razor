@@ -5,6 +5,7 @@
 @using BlazorStoc.Modules.RiskAnalyses
 @inject IBeneficiaryRepository Beneficiaries
 @inject IProjectRepository Projects
+@inject IObjectiveRepository ObjectiveStore
 @inject IWorkPointRepository WorkPointStore
 @inject IAttachedWorkPointRepository AttachedStore
 @inject IBeneficiaryCheckService OriginChecks
@@ -70,6 +71,14 @@ else if (beneficiary is not null)
         <AppDialog PanelClass="template-popup" LabelledBy="project-editor-title">
                 <ProjectEditor @key="editorKey" Original="null" FixedBeneficiaryId="Id" FixedBeneficiaryName="@beneficiary.Name"
                                Saved="ProjectSavedAsync" Closed="CloseAddProjectAsync" />
+        </AppDialog>
+    }
+
+    @if (addingObjective || editingObjective is not null)
+    {
+        <AppDialog PanelClass="template-popup" LabelledBy="objective-editor-title">
+            <ObjectiveEditor @key="objectiveEditorKey" BeneficiaryId="Id" BeneficiaryName="@beneficiary.Name" Original="editingObjective"
+                             Saved="ObjectiveSavedAsync" Closed="CloseObjectiveEditor" />
         </AppDialog>
     }
 
@@ -185,12 +194,68 @@ else if (beneficiary is not null)
     <BeneficiaryFilesSection BeneficiaryId="Id" CountChanged="count => filesCount = count" />
     </div>
 
-    <div class="section-tab-panel" id="subpanel-bf-proiecte" role="tabpanel" aria-labelledby="subtab-bf-proiecte" data-tab="proiecte" hidden="@(sectionTab != "proiecte")">
+    <div class="section-tab-panel" id="subpanel-bf-obiective" role="tabpanel" aria-labelledby="subtab-bf-obiective" data-tab="obiective" hidden="@(sectionTab != "obiective")">
     <section class="catalog">
-        <details class="catalog-collapse"><summary class="catalog-heading"><h2>Proiecte <span>@FilteredProjects.Count</span></h2>
+        <div class="catalog-heading"><h2>Obiective <span>@objectives.Count</span></h2>
+            @if (permEdit) { <button class="refresh act-confirm" id="objective-add-new" disabled="@(addingObjective || editingObjective is not null || editingBeneficiary || objectiveBusy)" @onclick="OpenAddObjective">+ Adaugă obiectiv</button> }
+        </div>
+        @if (objectiveError is not null) { <div class="error-banner" role="alert">@objectiveError</div> }
+        @if (objectives.Count == 0)
+        {
+            <div class="empty-state"><span class="empty-icon">▦</span><h3>Beneficiarul nu are obiective</h3><p>Adaugă un obiectiv; un proiect nou se face pentru un obiectiv.</p></div>
+        }
+        else
+        {
+            <Paged Items="objectives" Id="beneficiary-objectives-page-size" Context="objectiveRows">
+            <div class="table-scroll"><table id="objectives-table"><thead><tr><th>OBIECTIV</th><th>ADRESĂ</th><th>COORDONATE GPS</th><th>PROIECTE</th>@if (permEdit) { <th></th> }</tr></thead><tbody>
+            @foreach (var objective in objectiveRows)
+            {
+                var objectiveProjects = projects.Count(project => project.ObjectiveId == objective.Id);
+                <tr @key="objective.Id"><td><strong>@objective.Name</strong></td><td>@objective.Address</td><td>@(objective.HasCoordinates ? WorkPointCoordinates.Format(objective.Latitude, objective.Longitude) : "")</td><td>@objectiveProjects</td>
+                    @if (permEdit)
+                    {
+                        <td class="row-actions">
+                            <button class="row-icon edit" disabled="@(objectiveBusy || addingObjective || editingObjective is not null)" aria-label="Editează obiectivul @objective.Name" title="Editează obiectivul @objective.Name" @onclick="() => OpenEditObjective(objective)"></button>
+                            <button class="row-icon delete" disabled="@(objectiveBusy || objectiveProjects > 0)" aria-label="Șterge obiectivul @objective.Name" title="@(objectiveProjects > 0 ? $"Obiectivul {objective.Name} are proiecte și nu poate fi șters" : $"Șterge obiectivul {objective.Name}")" @onclick="() => DeleteObjectiveAsync(objective)"></button>
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody></table></div>
+            </Paged>
+        }
+    </section>
+    </div>
+
+    <div class="section-tab-panel" id="subpanel-bf-proiecte" role="tabpanel" aria-labelledby="subtab-bf-proiecte" data-tab="proiecte" hidden="@(sectionTab != "proiecte")">
+    @* PROP-0077: two tables - 1. generic projects (the mandatory ones taken from the Nomenclator, no objective); 2. particular projects (defined by hand, with objective, paged). Both are numbered and can be ordered by their dates. *@
+    <section class="catalog" id="beneficiary-generic-projects">
+        <div class="catalog-heading"><h2>Proiecte generice <span>@GenericProjects.Count</span></h2><small>Obligatorii, preluate din Nomenclator; nu au obiectiv</small></div>
+        @if (projectsLoading)
+        {
+            <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă proiectele</h3></div>
+        }
+        else if (GenericProjects.Count == 0)
+        {
+            <div class="empty-state compact"><p>Nu există proiecte generice pentru căutarea curentă.</p></div>
+        }
+        else
+        {
+            <div class="table-scroll"><table id="generic-projects-table"><thead><tr><th class="num-col">NR.</th><th>PROIECT</th>@SortHeader("c", "DATA CREARE", genericSort, genericDescending, ToggleGenericSort)@SortHeader("m", "ULTIMA MODIFICARE", genericSort, genericDescending, ToggleGenericSort)@if (canNotes) { <th><span class="sr-only">Acțiuni</span></th> }</tr></thead><tbody>
+            @{ var genericNumber = 0; }
+            @foreach (var project in GenericProjects)
+            {
+                genericNumber++;
+                <tr @key="project.Id"><td class="num-col">@genericNumber</td><td><a class="category-table-link" data-restore-scroll href="@($"/proiecte/{project.Id}")"><strong>@project.DisplayName</strong></a></td><td>@project.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@project.UpdatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>@if (canNotes) { <td class="row-actions">@if (projectsWithEquipment.Contains(project.Id)) { <button type="button" class="row-icon receipt" aria-label="Generează bon de consum pentru proiectul @project.Name" title="Generează bon de consum pentru proiectul @project.Name" @onclick="() => OpenGenerateNoteAsync(project)"></button> }</td> }</tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
+    <section class="catalog" id="beneficiary-particular-projects">
+        <details class="catalog-collapse"><summary class="catalog-heading"><h2>Proiecte particulare <span>@FilteredProjects.Count</span></h2>
             @if (permAdd) { <button class="primary" disabled="@(addingProject || editingBeneficiary)" @onclick="OpenAddProjectAsync">+ Adaugă proiect</button> }
         </summary>
-        <div class="filters"><label class="search-box"><span>⌕</span><input aria-label="Caută proiecte" placeholder="Caută după denumire…" @bind="query" @bind:event="oninput" @bind:after="QueryChanged" /></label></div>
+        <div class="filters"><label class="search-box"><span>⌕</span><input aria-label="Caută proiecte" placeholder="Caută după denumire sau obiectiv…" @bind="query" @bind:event="oninput" @bind:after="QueryChanged" /></label></div>
         @if (projectsLoading)
         {
             <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă proiectele</h3></div>
@@ -201,15 +266,17 @@ else if (beneficiary is not null)
         }
         else
         {
-            <div class="table-scroll"><table><thead><tr><th>PROIECT</th><th>ULTIMA MODIFICARE</th>@if (canNotes) { <th><span class="sr-only">Acțiuni</span></th> }</tr></thead><tbody>
+            <div class="table-scroll"><table id="particular-projects-table"><thead><tr><th class="num-col">NR.</th><th>PROIECT</th><th>OBIECTIV</th>@SortHeader("c", "DATA CREARE", particularSort, particularDescending, ToggleParticularSort)@SortHeader("m", "ULTIMA MODIFICARE", particularSort, particularDescending, ToggleParticularSort)@if (canNotes) { <th><span class="sr-only">Acțiuni</span></th> }</tr></thead><tbody>
+            @{ var particularNumber = projectPageSize == 0 ? 0 : (pageNumber - 1) * projectPageSize; }
             @foreach (var project in PagedProjects)
             {
-                <tr @key="project.Id"><td><a class="category-table-link" data-restore-scroll href="@($"/proiecte/{project.Id}")"><strong>@project.Name</strong></a></td><td>@project.UpdatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>@if (canNotes) { <td class="row-actions">@if (projectsWithEquipment.Contains(project.Id)) { <button type="button" class="row-icon receipt" aria-label="Generează bon de consum pentru proiectul @project.Name" title="Generează bon de consum pentru proiectul @project.Name" @onclick="() => OpenGenerateNoteAsync(project)"></button> }</td> }</tr>
+                particularNumber++;
+                <tr @key="project.Id"><td class="num-col">@particularNumber</td><td><a class="category-table-link" data-restore-scroll href="@($"/proiecte/{project.Id}")"><strong>@project.DisplayName</strong></a></td><td>@ObjectiveLabel(project)</td><td>@project.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@project.UpdatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>@if (canNotes) { <td class="row-actions">@if (projectsWithEquipment.Contains(project.Id)) { <button type="button" class="row-icon receipt" aria-label="Generează bon de consum pentru proiectul @project.Name" title="Generează bon de consum pentru proiectul @project.Name" @onclick="() => OpenGenerateNoteAsync(project)"></button> }</td> }</tr>
             }
             </tbody></table></div>
             <AuditPager Id="beneficiary-projects-page-size" Label="Proiecte pe pagină" PageSizes="pageSizes" PageSize="projectPageSize" Page="pageNumber" Total="FilteredProjects.Count" PageChanged="GoToPage" PageSizeChanged="value => { projectPageSize = value; pageNumber = 1; SyncState(); }" />
         }
-    </details>
+        </details>
     </section>
     @if (canNotes) { <ConsumptionNotesSection BeneficiaryId="Id" Refresh="notesRefresh" /> }
     </div>
@@ -254,7 +321,7 @@ else if (beneficiary is not null)
         catch (Exception exception) { Logger.LogDebug("The balance for the tab could not be read ({ErrorType}).", exception.GetType().Name); return null; }
     }
     // BUG-0038: the sections of the page are tabs (scripts/section-tabs.js keeps their <details> open); the balance of Elcomtur is the last one.
-    private static readonly (string Id, string Title)[] SectionTabs = [("puncte", "Puncte de lucru"), ("consum", "Echipamente montate"), ("mentenanta", "Mentenanță"), ("analize", "Analize de risc"), ("taskuri", "Taskuri"), ("fisiere", "Fișiere beneficiar"), ("proiecte", "Proiecte"), ("balanta", "Balanță Elcomtur")];
+    private static readonly (string Id, string Title)[] SectionTabs = [("puncte", "Puncte de lucru"), ("consum", "Echipamente montate"), ("mentenanta", "Mentenanță"), ("analize", "Analize de risc"), ("taskuri", "Taskuri"), ("fisiere", "Fișiere beneficiar"), ("obiective", "Obiective"), ("proiecte", "Proiecte"), ("balanta", "Balanță Elcomtur")];
     private string sectionTab = "puncte";
     private int? filesCount;
     // BUG-0055: the form of the risk analysis opens in its own tab, so the tab is shown first (the icon sits on a row of the work points tab).
@@ -297,15 +364,41 @@ else if (beneficiary is not null)
     private Guid editorKey, beneficiaryEditorKey;
     private readonly CancellationTokenSource lifetime = new();
 
-    private List<Project> FilteredProjects
+    // PROP-0077: the mandatory projects (Nomenclator) form the first table, the others the second one; the dates of both tables can order them (click: ascending, descending, back to the name order).
+    private string genericSort = "", particularSort = "";
+    private bool genericDescending, particularDescending;
+    private IEnumerable<Project> MatchingProjects
     {
         get
         {
             var trimmed = query.Trim();
-            var filtered = trimmed.Length == 0 ? projects : projects.Where(project => project.Name.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
-            return filtered.OrderBy(project => project.Name).ToList();
+            return trimmed.Length == 0 ? projects : projects.Where(project => project.DisplayName.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
+                || project.ObjectiveName.Contains(trimmed, StringComparison.OrdinalIgnoreCase) || project.WorkPointName.Contains(trimmed, StringComparison.OrdinalIgnoreCase));
         }
     }
+    private static IEnumerable<Project> Ordered(IEnumerable<Project> list, string key, bool descending) => key switch
+    {
+        "c" => descending ? list.OrderByDescending(project => project.CreatedAtUtc).ThenBy(project => project.DisplayName) : list.OrderBy(project => project.CreatedAtUtc).ThenBy(project => project.DisplayName),
+        "m" => descending ? list.OrderByDescending(project => project.UpdatedAtUtc).ThenBy(project => project.DisplayName) : list.OrderBy(project => project.UpdatedAtUtc).ThenBy(project => project.DisplayName),
+        _ => list.OrderBy(project => project.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+    };
+    private List<Project> GenericProjects => Ordered(MatchingProjects.Where(project => project.IsMandatory), genericSort, genericDescending).ToList();
+    private List<Project> FilteredProjects => Ordered(MatchingProjects.Where(project => !project.IsMandatory), particularSort, particularDescending).ToList();
+    private static string ObjectiveLabel(Project project) => project.WorkPointId > 0 ? $"Punct de lucru: {project.WorkPointName}" : project.ObjectiveName;
+    private void ToggleGenericSort(string key) { (genericSort, genericDescending) = NextSort(genericSort, genericDescending, key); }
+    private void ToggleParticularSort(string key) { (particularSort, particularDescending) = NextSort(particularSort, particularDescending, key); pageNumber = 1; SyncState(); }
+    private static (string Key, bool Descending) NextSort(string current, bool descending, string key) =>
+        current != key ? (key, false) : !descending ? (key, true) : ("", false);
+    private RenderFragment SortHeader(string key, string title, string current, bool descending, Action<string> toggle) => builder =>
+    {
+        var direction = current != key ? "none" : descending ? "descending" : "ascending";
+        builder.OpenElement(0, "th"); builder.AddAttribute(1, "scope", "col"); builder.AddAttribute(2, "aria-sort", direction);
+        builder.OpenElement(3, "button"); builder.AddAttribute(4, "type", "button");
+        builder.AddAttribute(5, "class", "sort-header" + (direction == "none" ? "" : " active")); builder.AddAttribute(6, "data-sort", key);
+        builder.AddAttribute(7, "title", "Ordonează după această coloană"); builder.AddAttribute(8, "onclick", EventCallback.Factory.Create(this, () => toggle(key)));
+        builder.AddContent(9, title + " "); builder.OpenElement(10, "span"); builder.AddAttribute(11, "class", "sort-arrow"); builder.AddAttribute(12, "aria-hidden", "true");
+        builder.AddContent(13, direction == "ascending" ? "▲" : direction == "descending" ? "▼" : "↕"); builder.CloseElement(); builder.CloseElement(); builder.CloseElement();
+    };
     private int TotalPages => projectPageSize == 0 ? 1 : Math.Max(1, (int)Math.Ceiling(FilteredProjects.Count / (double)projectPageSize));
     private IEnumerable<Project> PagedProjects => projectPageSize == 0 ? FilteredProjects : FilteredProjects.Skip((pageNumber - 1) * projectPageSize).Take(projectPageSize);
     private IDisposable? changeSubscription;
@@ -411,6 +504,7 @@ else if (beneficiary is not null)
         try
         {
             projects = await Projects.GetForBeneficiaryAsync(Id, lifetime.Token);
+            objectives = await ObjectiveStore.GetForBeneficiaryAsync(Id, lifetime.Token);
             await LoadNoteProjectsAsync();
             if (pageNumber > TotalPages) { pageNumber = TotalPages; SyncState(); }
         }
@@ -460,6 +554,7 @@ else if (beneficiary is not null)
         try
         {
             projects = await Projects.GetForBeneficiaryAsync(Id, lifetime.Token);
+            objectives = await ObjectiveStore.GetForBeneficiaryAsync(Id, lifetime.Token);
             await LoadNoteProjectsAsync();
             if (pageNumber > TotalPages) { pageNumber = TotalPages; SyncState(); }
         }
@@ -678,6 +773,34 @@ else if (beneficiary is not null)
     }
 
     private void CloseWorkPointFiles() => filesWorkPoint = null;
+
+    // PROP-0074: the objectives of the beneficiary (the projects are done for one of them); the popup adds and edits, a deletion is one step.
+    private IReadOnlyList<BeneficiaryObjective> objectives = [];
+    private bool addingObjective, objectiveBusy;
+    private BeneficiaryObjective? editingObjective;
+    private string? objectiveError;
+    private Guid objectiveEditorKey;
+    private void OpenAddObjective() { addingObjective = true; editingObjective = null; objectiveEditorKey = Guid.NewGuid(); objectiveError = null; }
+    private void OpenEditObjective(BeneficiaryObjective objective) { addingObjective = false; editingObjective = objective; objectiveEditorKey = Guid.NewGuid(); objectiveError = null; }
+    private void CloseObjectiveEditor() { addingObjective = false; editingObjective = null; }
+    private async Task ObjectiveSavedAsync(BeneficiaryObjective saved) { CloseObjectiveEditor(); await LoadProjectsAsync(); }
+    private async Task DeleteObjectiveAsync(BeneficiaryObjective objective)
+    {
+        if (objectiveBusy) return;
+        objectiveBusy = true;
+        objectiveError = null;
+        try { await ObjectiveStore.DeleteAsync(objective, lifetime.Token); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (ProjectOperationException exception) { objectiveError = exception.Message; }
+        catch (AccessDeniedException exception) { objectiveError = exception.Message; }
+        catch (Exception exception)
+        {
+            Logger.LogError("Objective deletion failed ({ErrorType}).", exception.GetType().Name);
+            objectiveError = "Obiectivul nu a putut fi șters.";
+        }
+        finally { objectiveBusy = false; }
+        await LoadProjectsAsync();
+    }
 
     private Task OpenAddProjectAsync() { addingProject = true; editorKey = Guid.NewGuid(); notice = null; return Task.CompletedTask; }
     private Task CloseAddProjectAsync()

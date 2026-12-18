@@ -6,7 +6,20 @@ namespace BlazorStoc.Services;
 // A project always belongs to one beneficiary; its name is unique only within that beneficiary.
 // "Observations" is the project's general text field, separate from the list of ProjectObservation entries.
 public sealed record Project(int Id, int BeneficiaryId, string Name, string Observations, long Version,
-    DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
+    DateTime CreatedAtUtc, DateTime UpdatedAtUtc)
+{
+    // PROP-0074: a project belongs to an objective of its beneficiary. 0 = no objective: a mandatory project (Nomenclator -> Proiecte obligatorii) never has one.
+    public int ObjectiveId { get; init; }
+    // Read together with the project (the name and the "General" mark of the objective); they are not part of what a save compares (see ProjectRules.CheckCurrent).
+    public string ObjectiveName { get; init; } = "";
+    public bool ObjectiveIsDefault { get; init; }
+    public bool IsMandatory { get; init; }
+    // A project is linked to an objective OR to an existing work point of its beneficiary (PROP-0074): WorkPointId > 0 means the second case (ObjectiveId is then 0).
+    public int WorkPointId { get; init; }
+    public string WorkPointName { get; init; } = "";
+    /// <summary>The name shown in lists: "Project — Objective" (the default objective adds nothing).</summary>
+    public string DisplayName => WorkPointId > 0 && WorkPointName.Length > 0 ? $"{Name} — {WorkPointName}" : ObjectiveRules.DisplayName(Name, ObjectiveName, ObjectiveIsDefault);
+}
 
 public sealed record ProjectObservation(int Id, int ProjectId, string Name, string Content, string Author, long Version,
     DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
@@ -20,6 +33,19 @@ public sealed class ProjectOperationException(string message) : Exception(messag
 public sealed class ProjectInput
 {
     public int BeneficiaryId { get; set; }
+
+    // The objective of the beneficiary the project is done for (required, except for a mandatory project, which has none).
+    public int ObjectiveId { get; set; }
+
+    // The existing work point of the beneficiary the project is done at (instead of an objective). Work points are only chosen here, never created from the project page.
+    public int WorkPointId { get; set; }
+
+    // Set by the form of a mandatory project: it has no objective and the form does not ask for one.
+    public bool NoObjective { get; set; }
+
+    // Only for code that creates a project without a person choosing (test data): the project goes to the "General" objective of the beneficiary.
+    // The forms never set it; a person always chooses the objective.
+    public bool UseGeneralObjective { get; set; }
 
     [Required(ErrorMessage = "Completează denumirea proiectului.")]
     [StringLength(ProjectRules.NameMaximumLength, ErrorMessage = "Denumirea proiectului poate avea cel mult 200 de caractere.")]
@@ -36,6 +62,10 @@ public sealed class ProjectInput
         var normalized = new ProjectInput
         {
             BeneficiaryId = BeneficiaryId,
+            ObjectiveId = ObjectiveId,
+            WorkPointId = WorkPointId,
+            NoObjective = NoObjective,
+            UseGeneralObjective = UseGeneralObjective,
             Name = TextNormalization.ForObjectNameOrCode(Name),
             Observations = TextNormalization.ForStorage(Observations),
             Reason = ChangeReasonRules.Normalize(Reason)
@@ -43,13 +73,17 @@ public sealed class ProjectInput
         ProjectRules.Validate(normalized);
         if (normalized.BeneficiaryId <= 0)
             throw new ProjectOperationException("Selectează beneficiarul proiectului.");
+        if (normalized.ObjectiveId > 0 && normalized.WorkPointId > 0)
+            throw new ProjectOperationException(ObjectiveRules.BothMessage);
+        if (normalized.ObjectiveId <= 0 && normalized.WorkPointId <= 0 && !normalized.UseGeneralObjective && !normalized.NoObjective)
+            throw new ProjectOperationException(ObjectiveRules.RequiredMessage);
         if (requiresReason && ChangeReasonRules.ValidationError(normalized.Reason) is { } reasonError)
             throw new ProjectOperationException(reasonError);
         return normalized;
     }
 
     public static ProjectInput From(Project project) =>
-        new() { BeneficiaryId = project.BeneficiaryId, Name = project.Name, Observations = project.Observations };
+        new() { BeneficiaryId = project.BeneficiaryId, ObjectiveId = project.ObjectiveId, WorkPointId = project.WorkPointId, NoObjective = project.IsMandatory, Name = project.Name, Observations = project.Observations };
 }
 
 public sealed class ProjectObservationInput
@@ -88,13 +122,19 @@ public static class ProjectRules
     public const int TextMaximumLength = 4000;
     public const int ObservationContentMaximumLength = 8000;
     public const string ConcurrentDuplicateMessage =
-        "Denumirea a fost folosită între timp pentru alt proiect al aceluiași beneficiar. Actualizează lista și alege altă denumire.";
+        "Denumirea a fost folosită între timp pentru alt proiect al aceluiași obiectiv. Actualizează lista și alege altă denumire.";
 
     // Stored next to the beneficiary id so the database can enforce (beneficiary, normalized name) uniqueness.
     public static string NormalizedName(string? name) => TextNormalization.UniquenessKey(name);
 
     public static string DuplicateMessage(string existingName, string beneficiaryName) =>
         $"Beneficiarul «{beneficiaryName}» are deja proiectul «{existingName}». Alege altă denumire.";
+
+    public static string DuplicateInWorkPointMessage(string existingName, string workPointName) =>
+        $"Punctul de lucru «{workPointName}» are deja proiectul «{existingName}». Alege altă denumire.";
+
+    public static string DuplicateInObjectiveMessage(string existingName, string objectiveName) =>
+        $"Obiectivul «{objectiveName}» are deja proiectul «{existingName}». Alege altă denumire.";
 
     public static void EnsureUniqueName(IEnumerable<Project> projects, int beneficiaryId, string name, int? excludedId,
         string beneficiaryName)
@@ -108,7 +148,7 @@ public static class ProjectRules
     public static Project Create(int id, ProjectInput validated, DateTime nowUtc)
     {
         RequireUtc(nowUtc);
-        return new(id, validated.BeneficiaryId, validated.Name, validated.Observations, 0, nowUtc, nowUtc);
+        return new Project(id, validated.BeneficiaryId, validated.Name, validated.Observations, 0, nowUtc, nowUtc) { ObjectiveId = validated.ObjectiveId, WorkPointId = validated.WorkPointId };
     }
 
     public const string BeneficiaryLockedMessage =
@@ -129,6 +169,8 @@ public static class ProjectRules
         {
             Name = validated.Name,
             Observations = validated.Observations,
+            ObjectiveId = original.IsMandatory ? 0 : validated.ObjectiveId,
+            WorkPointId = original.IsMandatory ? 0 : validated.WorkPointId,
             Version = checked(original.Version + 1),
             UpdatedAtUtc = nowUtc
         };
@@ -157,9 +199,12 @@ public static class ProjectRules
 
     public static void CheckCurrent(Project? current, Project original)
     {
-        if (current is null || current != original)
+        if (current is null || WithoutObjectiveLabel(current) != WithoutObjectiveLabel(original))
             throw new ProjectOperationException("Proiectul a fost modificat sau șters între timp. Actualizează pagina și reia operația.");
     }
+
+    // Renaming an objective does not make the projects "changed": only the link (ObjectiveId) is compared, not the label read with it.
+    private static Project WithoutObjectiveLabel(Project project) => project with { ObjectiveName = "", ObjectiveIsDefault = false, WorkPointName = "" };
 
     public static void CheckCurrent(ProjectObservation? current, ProjectObservation original)
     {

@@ -1,3 +1,10 @@
+## 0.6.73 | 18.12.2026
+### Funcționalități noi
+- PROP-0074: un beneficiar are acum obiective (denumire obligatorie și unică pe beneficiar, adresă și coordonate GPS opționale), adăugate și editate într-un popup din fila nouă „Obiective” a fișei beneficiarului. Un proiect nou se leagă fie de un obiectiv ales sau creat pe loc („+ Obiectiv nou”), fie de un punct de lucru existent al beneficiarului (punctele de lucru nu se creează din pagina proiectului), iar în liste numele apare ca „Proiect — Obiectiv” sau „Proiect — Punct de lucru”. Un punct de lucru cu proiecte nu se poate șterge. Proiectele existente primesc obiectivul „General”, care nu se mai poate alege pentru proiecte noi; proiectele obligatorii din Nomenclator nu primesc obiectiv.
+### Diverse
+- Preluarea unei oferte într-un proiect nou cere obiectivul proiectului; mutarea unui proiect pe alt obiectiv se jurnalizează separat („Schimbare obiectiv proiect”), iar jurnalul are acțiuni pentru adăugarea, modificarea și ștergerea obiectivelor.
+- Modulele Jurnal, Oferte, Observații proiect și Rapoarte proiect au versiuni noi.
+
 ## 0.6.71 | 18.12.2026
 ### Diverse
 - Aplicația rulează acum pe .NET 10 (cel mai nou runtime cu patch-uri de securitate; .NET 9 nu mai primește). Pe server trebuie instalat înainte runtime-ul ASP.NET Core 10.0.16 sau mai nou, cu programul BlazorStoc.RuntimeInstaller.exe.

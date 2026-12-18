@@ -412,7 +412,7 @@ public static class MariaIntegrationChecks
         var repository = new MariaProjectRepository(configuration, environment, admin, audit);
         var project = await repository.CreateAsync(new ProjectInput
         {
-            BeneficiaryId = checked((int)beneficiaryId), Name = "Integrare Test Proiect", Observations = "Observatii initiale"
+            UseGeneralObjective = true, BeneficiaryId = checked((int)beneficiaryId), Name = "Integrare Test Proiect", Observations = "Observatii initiale"
         }).ConfigureAwait(false);
         check(project.Id > 0 && project.BeneficiaryId == beneficiaryId, "A new project is created for the seeded beneficiary in blazorstoc_test");
 

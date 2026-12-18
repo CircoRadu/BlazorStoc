@@ -179,6 +179,7 @@ internal static class ServiceRegistration
     {
         services.AddScoped<IWorkPointRepository, MariaWorkPointRepository>();
         services.AddScoped<IAttachedWorkPointRepository, MariaAttachedWorkPointRepository>();
+        services.AddScoped<IObjectiveRepository, MariaObjectiveRepository>();
         services.AddScoped<IServicePhotoStore, MariaServicePhotoStore>();
         services.AddScoped<IEntityFileStore, MariaEntityFileStore>();
         services.AddScoped<EntityFileChanges>();

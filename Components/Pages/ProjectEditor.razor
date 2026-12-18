@@ -1,5 +1,7 @@
 @using BlazorStoc.Services
 @inject IProjectRepository Repository
+@inject IObjectiveRepository ObjectiveStore
+@inject IWorkPointRepository WorkPointStore
 @inject ILogger<ProjectEditor> Logger
 @inject IServiceProvider Services
 @implements IDisposable
@@ -16,6 +18,40 @@
                 @if (Original is null && FixedBeneficiaryId is not null)
                 {
                     <label class="full-width">Beneficiar<input value="@FixedBeneficiaryName" disabled /></label>
+                }
+                @if (!Mandatory)
+                {
+                    <div class="full-width target-mode" role="group" aria-label="Proiectul se leagă de">
+                        <span class="target-mode-label">Proiect pentru *</span>
+                        <button type="button" class="refresh act-nav" id="project-target-objective" aria-pressed="@(onWorkPoint ? "false" : "true")" disabled="@saving" @onclick="() => ChooseMode(false)">Obiectiv</button>
+                        <button type="button" class="refresh act-nav" id="project-target-work-point" aria-pressed="@(onWorkPoint ? "true" : "false")" disabled="@saving" @onclick="() => ChooseMode(true)">Punct de lucru</button>
+                    </div>
+                    @if (!onWorkPoint)
+                    {
+                        <div class="full-width objective-choice">
+                            <label for="project-objective">Obiectiv *<select id="project-objective" @bind="input.ObjectiveId">
+                                <option value="0">Alege obiectivul…</option>
+                                @foreach (var objective in Choosable)
+                                {
+                                    <option value="@objective.Id">@ObjectiveLabel(objective)</option>
+                                }
+                            </select></label>
+                            @if (CanAddObjective) { <button type="button" class="refresh act-confirm" id="project-objective-new" disabled="@saving" @onclick="() => addingObjective = true">+ Obiectiv nou</button> }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="full-width objective-choice">
+                            <label for="project-work-point">Punct de lucru *<select id="project-work-point" @bind="input.WorkPointId">
+                                <option value="0">Alege punctul de lucru…</option>
+                                @foreach (var workPoint in workPoints)
+                                {
+                                    <option value="@workPoint.Id">@(workPoint.Address.Length > 0 && workPoint.Address != workPoint.Name ? $"{workPoint.Name} — {workPoint.Address}" : workPoint.Name)</option>
+                                }
+                            </select></label>
+                        </div>
+                        <small class="form-note full-width">Punctele de lucru se aleg dintre cele existente ale beneficiarului; se adaugă din fișa lui.</small>
+                    }
                 }
                 <label class="full-width" for="project-name">Denumire proiect *<InputText id="project-name" @bind-Value="input.Name" maxlength="200" /><ValidationMessage For="() => input.Name" /></label>
                 <label class="full-width" for="project-observations">Observații<InputTextArea id="project-observations" @bind-Value="input.Observations" maxlength="4000" rows="4" /><ValidationMessage For="() => input.Observations" /></label>
@@ -41,6 +77,12 @@
         </fieldset>
     </EditForm>
 </section>
+@if (addingObjective)
+{
+    <AppDialog PanelClass="template-popup" BackdropClass="front" LabelledBy="objective-editor-title">
+        <ObjectiveEditor BeneficiaryId="input.BeneficiaryId" BeneficiaryName="@(FixedBeneficiaryName ?? "")" Saved="ObjectiveCreatedAsync" Closed="CloseObjectiveEditor" />
+    </AppDialog>
+}
 @if (pendingChanges is not null && Original is not null)
 {
     <SaveConfirmationDialog Title="Salvezi modificările proiectului?" ObjectLabel="@Original.Name" Changes="pendingChanges"
@@ -61,7 +103,7 @@
     // The reason of an edit: the summary of the changes made in the form (one on each line, following the form) or a text the user writes.
     private bool reasonAuto = true;
     private string customReason = "";
-    private string AutoSummary => Original is null ? "" : ChangeReasonSummary.Build([new("Denumire proiect", Original.Name, input.Name), new("Observații", Original.Observations, input.Observations)]);
+    private string AutoSummary => Original is null ? "" : ChangeReasonSummary.Build([new("Denumire proiect", Original.Name, input.Name), new("Obiectiv / punct de lucru", TargetOf(Original.ObjectiveId, Original.WorkPointId), TargetOf(input.ObjectiveId, input.WorkPointId)), new("Observații", Original.Observations, input.Observations)]);
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
     private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
@@ -82,6 +124,7 @@
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
         var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Proiect", message)).ToList();
+        if (!Mandatory && input.ObjectiveId <= 0 && input.WorkPointId <= 0) items.Add(new ValidationItem("Proiect", ObjectiveRules.RequiredMessage));
         if (reasonError is not null) items.Add(new ValidationItem("Proiect", reasonError));
         validation = items;
     }
@@ -92,7 +135,10 @@
         if (Original is null && FixedBeneficiaryId is { } fixedId) input.BeneficiaryId = fixedId;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) { validation = [new ValidationItem("Proiect", reasonError)]; return; }
+        var missing = new List<ValidationItem>();
+        if (!Mandatory && input.ObjectiveId <= 0 && input.WorkPointId <= 0) missing.Add(new ValidationItem("Proiect", ObjectiveRules.RequiredMessage));
+        if (reasonError is not null) missing.Add(new ValidationItem("Proiect", reasonError));
+        if (missing.Count > 0) { validation = missing; return; }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation of the changed fields.
@@ -100,7 +146,7 @@
             try
             {
                 var value = input.Validated(true);
-                pendingChanges = SaveSummary.Changed(new("Denumire proiect", Original.Name, value.Name), new("Observații", Original.Observations, value.Observations));
+                pendingChanges = SaveSummary.Changed(new("Denumire proiect", Original.Name, value.Name), new("Obiectiv / punct de lucru", TargetOf(Original.ObjectiveId, Original.WorkPointId), TargetOf(value.ObjectiveId, value.WorkPointId)), new("Observații", Original.Observations, value.Observations));
             }
             catch (ProjectOperationException exception) { error = exception.Message; }
             return;
@@ -115,8 +161,54 @@
     private readonly HashSet<int> chosenTypes = [];
     private void ChooseType(int id, bool value) { if (value) chosenTypes.Add(id); else chosenTypes.Remove(id); }
 
+    // PROP-0074: the objective of the project is chosen among the objectives of its beneficiary or created on the spot ("+ Obiectiv nou", the same popup as in the Obiective tab).
+    // A mandatory project (Nomenclator -> Proiecte obligatorii) has no objective. The "General" objective only keeps the projects that existed before objectives:
+    // a new project, or a project that is not on it already, cannot be put on it.
+    private IReadOnlyList<BeneficiaryObjective> objectives = [];
+    private bool addingObjective;
+    private bool Mandatory => Original?.IsMandatory == true;
+    private IEnumerable<BeneficiaryObjective> Choosable => objectives.Where(objective => !objective.IsDefault || objective.Id == Original?.ObjectiveId);
+    private bool CanAddObjective => input.BeneficiaryId > 0;
+    private static string ObjectiveLabel(BeneficiaryObjective objective) => objective.Address.Length > 0 ? $"{objective.Name} — {objective.Address}" : objective.Name;
+    // A project is linked to an objective OR to an existing work point of its beneficiary (work points are only chosen here, never created).
+    private IReadOnlyList<WorkPoint> workPoints = [];
+    private bool onWorkPoint;
+    private void ChooseMode(bool workPoint)
+    {
+        if (onWorkPoint == workPoint) return;
+        onWorkPoint = workPoint;
+        if (workPoint) input.ObjectiveId = 0; else input.WorkPointId = 0;
+    }
+    private string TargetOf(int objectiveId, int workPointId) =>
+        workPointId > 0 ? "Punct de lucru: " + (workPoints.FirstOrDefault(point => point.Id == workPointId)?.Name ?? Original?.WorkPointName ?? "")
+        : objectiveId > 0 ? "Obiectiv: " + ObjectiveNameOf(objectiveId) : "";
+    private string ObjectiveNameOf(int objectiveId) => objectives.FirstOrDefault(objective => objective.Id == objectiveId)?.Name ?? (objectiveId == 0 ? "" : Original?.ObjectiveName ?? "");
+    private void CloseObjectiveEditor() => addingObjective = false;
+    private async Task ObjectiveCreatedAsync(BeneficiaryObjective created)
+    {
+        addingObjective = false;
+        await LoadObjectivesAsync();
+        input.ObjectiveId = created.Id;
+    }
+
+    private async Task LoadObjectivesAsync()
+    {
+        if (input.BeneficiaryId <= 0 || Mandatory) return;
+        try
+        {
+            objectives = await ObjectiveStore.GetForBeneficiaryAsync(input.BeneficiaryId, lifetime.Token);
+            workPoints = await WorkPointStore.GetAsync(input.BeneficiaryId, lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception exception) { Logger.LogWarning("Objectives loading failed ({ErrorType}).", exception.GetType().Name); objectives = []; }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        onWorkPoint = input.WorkPointId > 0;
+        await LoadObjectivesAsync();
+        // A new project of a beneficiary with a single objective to choose from gets it selected.
+        if (Original is null && input.ObjectiveId == 0 && Choosable.Count() == 1) input.ObjectiveId = Choosable.First().Id;
         if (Original is not null || Services.GetService<ISystemTypeRepository>() is not { } typeRepository) return;
         try { chooseableTypes = (await typeRepository.GetAllAsync(lifetime.Token)).Where(type => type.Active).ToList(); }
         catch (Exception) { chooseableTypes = []; }

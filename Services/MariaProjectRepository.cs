@@ -28,10 +28,13 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
     public async Task<IReadOnlyList<Project>> GetForBeneficiaryAsync(int beneficiaryId, CancellationToken cancellationToken = default)
     {
         if (accessControl is not null) await accessControl.EnsureAnyPermissionAsync(cancellationToken).ConfigureAwait(false);
+        await MariaObjectiveRepository.EnsureDefaultsAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
-            SELECT id,beneficiary_id,name,observations,version,created_utc,updated_utc
-            FROM projects WHERE beneficiary_id=@beneficiary ORDER BY name,id
+            SELECT p.id,p.beneficiary_id,p.name,p.observations,p.version,p.created_utc,p.updated_utc,
+                COALESCE(p.objective_id,0),COALESCE(o.name,''),COALESCE(o.is_default,0),p.mandatory_type_id IS NOT NULL,COALESCE(p.work_point_id,0),COALESCE(w.name,'')
+            FROM projects p LEFT JOIN beneficiary_objectives o ON o.id=p.objective_id LEFT JOIN beneficiary_work_points w ON w.id=p.work_point_id
+            WHERE p.beneficiary_id=@beneficiary ORDER BY p.name,p.id
             """, ("@beneficiary", beneficiaryId));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var result = new List<Project>();
@@ -49,6 +52,7 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
     public async Task<Project?> GetAsync(int id, CancellationToken cancellationToken = default)
     {
         if (accessControl is not null) await accessControl.EnsureAnyPermissionAsync(cancellationToken).ConfigureAwait(false);
+        await MariaObjectiveRepository.EnsureDefaultsAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         return await GetAsync(connection, null, id, cancellationToken).ConfigureAwait(false);
     }
@@ -60,22 +64,31 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
         var nowUtc = MariaTimeText.Now(); // A15 fix: match Format/Parse precision so CheckCurrent equality survives a round trip
         try
         {
-            var (project, beneficiaryName) = await WriteAsync(async (connection, transaction) =>
+            var (project, beneficiaryName, objectiveName) = await WriteAsync(async (connection, transaction) =>
             {
                 var beneficiaryName = await GetBeneficiaryNameAsync(connection, transaction, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
                 ProjectRules.CheckBeneficiaryExists(beneficiaryName is null ? null : new Beneficiary(value.BeneficiaryId, beneficiaryName, ""));
-                await EnsureUniqueNameAsync(connection, transaction, value.BeneficiaryId, value.Name, null, beneficiaryName!, cancellationToken).ConfigureAwait(false);
+                // The project is linked to an objective OR to an existing work point of the beneficiary (never both).
+                var onWorkPoint = value.WorkPointId > 0;
+                var objectiveId = onWorkPoint ? 0 : value.ObjectiveId > 0 ? value.ObjectiveId
+                    : await MariaObjectiveRepository.EnsureGeneralAsync(connection, transaction, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
+                var objective = onWorkPoint ? (Id: 0, Name: "", IsDefault: false)
+                    : await LockObjectiveAsync(connection, transaction, objectiveId, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
+                var workPointName = onWorkPoint ? await LockWorkPointAsync(connection, transaction, value.WorkPointId, value.BeneficiaryId, cancellationToken).ConfigureAwait(false) : "";
+                if (objective.IsDefault && !value.UseGeneralObjective) throw new ProjectOperationException(ObjectiveRules.GeneralNotChoosableMessage);
+                if (onWorkPoint) await EnsureUniqueNameOnWorkPointAsync(connection, transaction, value.WorkPointId, value.Name, null, workPointName, cancellationToken).ConfigureAwait(false);
+                else await EnsureUniqueNameAsync(connection, transaction, objectiveId, value.Name, null, objective.Name, cancellationToken).ConfigureAwait(false);
                 await using var command = Command(connection, transaction, """
-                    INSERT INTO projects(beneficiary_id,name,normalized_name,observations,version,created_utc,updated_utc)
-                    VALUES(@beneficiary,@name,@normalized,@observations,0,@created,@updated)
-                    """, ("@beneficiary", value.BeneficiaryId), ("@name", value.Name),
+                    INSERT INTO projects(beneficiary_id,objective_id,work_point_id,name,normalized_name,observations,version,created_utc,updated_utc)
+                    VALUES(@beneficiary,@objective,@workPoint,@name,@normalized,@observations,0,@created,@updated)
+                    """, ("@beneficiary", value.BeneficiaryId), ("@objective", onWorkPoint ? DBNull.Value : objectiveId), ("@workPoint", onWorkPoint ? value.WorkPointId : DBNull.Value), ("@name", value.Name),
                     ("@normalized", ProjectRules.NormalizedName(value.Name)), ("@observations", value.Observations),
                     ("@created", MariaTimeText.Format(nowUtc)), ("@updated", MariaTimeText.Format(nowUtc)));
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-                return (ProjectRules.Create(checked((int)command.LastInsertedId), value, nowUtc), beneficiaryName!);
+                return (ProjectRules.Create(checked((int)command.LastInsertedId), value, nowUtc) with { ObjectiveId = objectiveId, ObjectiveName = objective.Name, ObjectiveIsDefault = objective.IsDefault, WorkPointId = onWorkPoint ? value.WorkPointId : 0, WorkPointName = workPointName }, beneficiaryName!, onWorkPoint ? workPointName : objective.Name);
             }, cancellationToken).ConfigureAwait(false);
             await AuditRecorder.RecordCreateAsync(auditTrail, accessControl, AuditEntities.Project, project.Id.ToString(), project.Name,
-                AuditDetails.Identification(("Denumire", project.Name), ("Beneficiar", beneficiaryName), ("Observații", project.Observations)),
+                AuditDetails.Identification(("Denumire", project.Name), ("Beneficiar", beneficiaryName), (project.WorkPointId > 0 ? "Punct de lucru" : "Obiectiv", objectiveName), ("Observații", project.Observations)),
                 cancellationToken).ConfigureAwait(false);
             return project;
         }
@@ -91,6 +104,8 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
         var value = input.Validated(true);
         var nowUtc = MariaTimeText.Now(); // A15 fix: match Format/Parse precision so CheckCurrent equality survives a round trip
         Project updated;
+        string objectiveBefore = "", objectiveAfter = "";
+        var toWorkPoint = false;
         try
         {
             updated = await WriteAsync(async (connection, transaction) =>
@@ -102,13 +117,35 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
                 ProjectRules.CheckBeneficiaryUnchanged(original, value.BeneficiaryId);
                 var beneficiaryName = await GetBeneficiaryNameAsync(connection, transaction, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
                 ProjectRules.CheckBeneficiaryExists(beneficiaryName is null ? null : new Beneficiary(value.BeneficiaryId, beneficiaryName, ""));
-                await EnsureUniqueNameAsync(connection, transaction, value.BeneficiaryId, value.Name, original.Id, beneficiaryName!, cancellationToken).ConfigureAwait(false);
-                var updated = ProjectRules.Edited(original, value, nowUtc);
+                // A mandatory project has no objective (and keeps none); any other project is always on an objective of its beneficiary.
+                var mandatory = await IsMandatoryAsync(connection, transaction, original.Id, cancellationToken).ConfigureAwait(false);
+                (int Id, string Name, bool IsDefault) objective = (0, "", false);
+                var workPointName = "";
+                if (!mandatory && value.WorkPointId > 0)
+                {
+                    toWorkPoint = true;
+                    workPointName = await LockWorkPointAsync(connection, transaction, value.WorkPointId, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
+                    objectiveAfter = $"Punct de lucru: {workPointName}";
+                    objectiveBefore = original.WorkPointId > 0 ? $"Punct de lucru: {(original.WorkPointId == value.WorkPointId ? workPointName : original.WorkPointName)}"
+                        : original.ObjectiveName.Length > 0 ? $"Obiectiv: {original.ObjectiveName}" : "";
+                    await EnsureUniqueNameOnWorkPointAsync(connection, transaction, value.WorkPointId, value.Name, original.Id, workPointName, cancellationToken).ConfigureAwait(false);
+                }
+                else if (!mandatory)
+                {
+                    objective = await LockObjectiveAsync(connection, transaction, value.ObjectiveId, value.BeneficiaryId, cancellationToken).ConfigureAwait(false);
+                    if (objective.IsDefault && original.ObjectiveId != objective.Id) throw new ProjectOperationException(ObjectiveRules.GeneralNotChoosableMessage);
+                    objectiveAfter = original.WorkPointId > 0 ? $"Obiectiv: {objective.Name}" : objective.Name;
+                    objectiveBefore = original.WorkPointId > 0 ? $"Punct de lucru: {original.WorkPointName}"
+                        : original.ObjectiveId == objective.Id ? objective.Name
+                        : original.ObjectiveName.Length > 0 ? original.ObjectiveName : original.ObjectiveId > 0 ? "" : ObjectiveRules.DefaultName;
+                    await EnsureUniqueNameAsync(connection, transaction, value.ObjectiveId, value.Name, original.Id, objective.Name, cancellationToken).ConfigureAwait(false);
+                }
+                var updated = ProjectRules.Edited(original, value, nowUtc) with { ObjectiveName = objective.Name, ObjectiveIsDefault = objective.IsDefault, WorkPointName = workPointName };
                 await using var command = Command(connection, transaction, """
-                    UPDATE projects SET beneficiary_id=@beneficiary,name=@name,normalized_name=@normalized,
+                    UPDATE projects SET beneficiary_id=@beneficiary,objective_id=@objective,work_point_id=@workPoint,name=@name,normalized_name=@normalized,
                         observations=@observations,version=@version,updated_utc=@updated
                     WHERE id=@id AND version=@oldVersion
-                    """, ("@beneficiary", value.BeneficiaryId), ("@name", value.Name),
+                    """, ("@beneficiary", value.BeneficiaryId), ("@objective", mandatory || toWorkPoint ? DBNull.Value : value.ObjectiveId), ("@workPoint", mandatory || !toWorkPoint ? DBNull.Value : value.WorkPointId), ("@name", value.Name),
                     ("@normalized", ProjectRules.NormalizedName(value.Name)), ("@observations", value.Observations),
                     ("@version", updated.Version), ("@updated", MariaTimeText.Format(nowUtc)),
                     ("@id", original.Id), ("@oldVersion", original.Version));
@@ -121,11 +158,19 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
         {
             throw new ProjectOperationException(ProjectRules.ConcurrentDuplicateMessage);
         }
-        await AuditRecorder.RecordEditAsync(auditTrail, accessControl, AuditEntities.Project, updated.Id.ToString(), updated.Name,
-            [new("Denumire", original.Name, updated.Name),
-             new("Beneficiar", original.BeneficiaryId.ToString(), updated.BeneficiaryId.ToString()),
-             new("Observații", original.Observations, updated.Observations)],
-            value.Reason, cancellationToken).ConfigureAwait(false);
+        // A move to another objective is its own named operation in the journal; the rest of the edit (if any) is recorded as an ordinary edit.
+        var moved = original.ObjectiveId != updated.ObjectiveId || original.WorkPointId != updated.WorkPointId;
+        if (moved)
+            await AuditRecorder.RecordEditAsync(auditTrail, accessControl, AuditEntities.Project, updated.Id.ToString(), updated.Name,
+                [new(toWorkPoint ? "Punct de lucru" : "Obiectiv", objectiveBefore, objectiveAfter)],
+                value.Reason.Length > 0 ? value.Reason : toWorkPoint ? ObjectiveRules.GeneratedProjectWorkPointReason : ObjectiveRules.GeneratedProjectMoveReason,
+                cancellationToken, toWorkPoint ? AuditActions.ChangeProjectWorkPoint : AuditActions.ChangeProjectObjective).ConfigureAwait(false);
+        if (!moved || original.Name != updated.Name || original.Observations != updated.Observations)
+            await AuditRecorder.RecordEditAsync(auditTrail, accessControl, AuditEntities.Project, updated.Id.ToString(), updated.Name,
+                [new("Denumire", original.Name, updated.Name),
+                 new("Beneficiar", original.BeneficiaryId.ToString(), updated.BeneficiaryId.ToString()),
+                 new("Observații", original.Observations, updated.Observations)],
+                value.Reason, cancellationToken).ConfigureAwait(false);
         return updated;
     }
 
@@ -319,8 +364,10 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
     private static async Task<Project?> GetAsync(MySqlConnection connection, MySqlTransaction? transaction, int id, CancellationToken token)
     {
         await using var command = Command(connection, transaction,
-            "SELECT id,beneficiary_id,name,observations,version,created_utc,updated_utc FROM projects WHERE id=@id",
-            ("@id", id));
+            """
+            SELECT p.id,p.beneficiary_id,p.name,p.observations,p.version,p.created_utc,p.updated_utc,COALESCE(p.objective_id,0),COALESCE(o.name,''),COALESCE(o.is_default,0),p.mandatory_type_id IS NOT NULL,COALESCE(p.work_point_id,0),COALESCE(w.name,'')
+            FROM projects p LEFT JOIN beneficiary_objectives o ON o.id=p.objective_id LEFT JOIN beneficiary_work_points w ON w.id=p.work_point_id WHERE p.id=@id
+            """, ("@id", id));
         await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
         return await reader.ReadAsync(token).ConfigureAwait(false) ? Read(reader) : null;
     }
@@ -328,7 +375,7 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
     private static async Task<Project?> GetLockedAsync(MySqlConnection connection, MySqlTransaction transaction, int id, CancellationToken token)
     {
         await using var command = Command(connection, transaction,
-            "SELECT id,beneficiary_id,name,observations,version,created_utc,updated_utc FROM projects WHERE id=@id FOR UPDATE",
+            "SELECT id,beneficiary_id,name,observations,version,created_utc,updated_utc,COALESCE(objective_id,0),'',0,mandatory_type_id IS NOT NULL,COALESCE(work_point_id,0),'' FROM projects WHERE id=@id FOR UPDATE",
             ("@id", id));
         await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
         return await reader.ReadAsync(token).ConfigureAwait(false) ? Read(reader) : null;
@@ -366,20 +413,71 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
         return await command.ExecuteScalarAsync(token).ConfigureAwait(false) as string;
     }
 
-    private static async Task EnsureUniqueNameAsync(MySqlConnection connection, MySqlTransaction transaction, int beneficiaryId,
-        string name, int? excludedId, string beneficiaryName, CancellationToken token)
+    // The name of a project is unique inside its objective (PROP-0074).
+    private static async Task EnsureUniqueNameAsync(MySqlConnection connection, MySqlTransaction transaction, int objectiveId,
+        string name, int? excludedId, string objectiveName, CancellationToken token)
     {
         await using var command = Command(connection, transaction, """
-            SELECT name FROM projects WHERE beneficiary_id=@beneficiary AND normalized_name=@normalized
+            SELECT name FROM projects WHERE objective_id=@objective AND normalized_name=@normalized
                 AND (@id IS NULL OR id<>@id) LIMIT 1 FOR UPDATE
-            """, ("@beneficiary", beneficiaryId), ("@normalized", ProjectRules.NormalizedName(name)),
+            """, ("@objective", objectiveId), ("@normalized", ProjectRules.NormalizedName(name)),
             ("@id", excludedId is null ? DBNull.Value : excludedId.Value));
         if (await command.ExecuteScalarAsync(token).ConfigureAwait(false) is string existingName)
-            throw new ProjectOperationException(ProjectRules.DuplicateMessage(existingName, beneficiaryName));
+            throw new ProjectOperationException(ProjectRules.DuplicateInObjectiveMessage(existingName, objectiveName));
+    }
+
+    /// <summary>The number of projects linked to a work point (a work point with projects cannot be deleted).</summary>
+    internal static async Task<int> CountForWorkPointAsync(MySqlConnection connection, MySqlTransaction? transaction, int workPointId, CancellationToken token)
+    {
+        await using var command = Command(connection, transaction, "SELECT COUNT(*) FROM projects WHERE work_point_id=@id", ("@id", workPointId));
+        return Convert.ToInt32(await command.ExecuteScalarAsync(token).ConfigureAwait(false));
+    }
+
+    // The name of a project is unique inside its work point as it is inside its objective.
+    private static async Task EnsureUniqueNameOnWorkPointAsync(MySqlConnection connection, MySqlTransaction transaction, int workPointId,
+        string name, int? excludedId, string workPointName, CancellationToken token)
+    {
+        await using var command = Command(connection, transaction, """
+            SELECT name FROM projects WHERE work_point_id=@workPoint AND normalized_name=@normalized
+                AND (@id IS NULL OR id<>@id) LIMIT 1 FOR UPDATE
+            """, ("@workPoint", workPointId), ("@normalized", ProjectRules.NormalizedName(name)),
+            ("@id", excludedId is null ? DBNull.Value : excludedId.Value));
+        if (await command.ExecuteScalarAsync(token).ConfigureAwait(false) is string existingName)
+            throw new ProjectOperationException(ProjectRules.DuplicateInWorkPointMessage(existingName, workPointName));
+    }
+
+    // The work point must exist and belong to the beneficiary of the project (it is only chosen, never created here); returns its name.
+    private static async Task<string> LockWorkPointAsync(MySqlConnection connection, MySqlTransaction transaction,
+        int workPointId, int beneficiaryId, CancellationToken token)
+    {
+        await using var command = Command(connection, transaction,
+            "SELECT beneficiary_id,name FROM beneficiary_work_points WHERE id=@id FOR UPDATE", ("@id", workPointId));
+        await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
+        if (!await reader.ReadAsync(token).ConfigureAwait(false)) throw new ProjectOperationException(ObjectiveRules.WorkPointMissingMessage);
+        if (reader.GetInt64(0) != beneficiaryId) throw new ProjectOperationException(ObjectiveRules.WorkPointWrongBeneficiaryMessage);
+        return reader.GetString(1);
+    }
+
+    // The objective must exist and belong to the beneficiary of the project.
+    private static async Task<(int Id, string Name, bool IsDefault)> LockObjectiveAsync(MySqlConnection connection, MySqlTransaction transaction,
+        int objectiveId, int beneficiaryId, CancellationToken token)
+    {
+        await using var command = Command(connection, transaction,
+            "SELECT beneficiary_id,name,is_default FROM beneficiary_objectives WHERE id=@id FOR UPDATE", ("@id", objectiveId));
+        await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
+        if (!await reader.ReadAsync(token).ConfigureAwait(false))
+            throw new ProjectOperationException("Obiectivul ales nu mai există. Actualizează pagina și alege alt obiectiv.");
+        if (reader.GetInt64(0) != beneficiaryId) throw ObjectiveRules.WrongBeneficiary();
+        return (objectiveId, reader.GetString(1), Convert.ToInt32(reader.GetValue(2)) == 1);
     }
 
     private static Project Read(MySqlDataReader reader) => new(reader.GetInt32(0), reader.GetInt32(1), reader.GetString(2),
-        reader.GetString(3), reader.GetInt64(4), MariaTimeText.Parse(reader.GetString(5)), MariaTimeText.Parse(reader.GetString(6)));
+        reader.GetString(3), reader.GetInt64(4), MariaTimeText.Parse(reader.GetString(5)), MariaTimeText.Parse(reader.GetString(6)))
+    {
+        ObjectiveId = Convert.ToInt32(reader.GetValue(7)), ObjectiveName = reader.GetString(8), ObjectiveIsDefault = Convert.ToInt32(reader.GetValue(9)) == 1,
+        IsMandatory = Convert.ToInt32(reader.GetValue(10)) == 1,
+        WorkPointId = Convert.ToInt32(reader.GetValue(11)), WorkPointName = reader.GetString(12)
+    };
 
     private static ProjectObservation ReadObservation(MySqlDataReader reader) => new(reader.GetInt32(0), reader.GetInt32(1),
         reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetInt64(5),
@@ -387,7 +485,7 @@ public sealed class MariaProjectRepository(IConfiguration configuration, IWebHos
 
     // The pre-check in EnsureUniqueNameAsync (locking read inside the same SERIALIZABLE transaction) should make
     // this unreachable in practice, but a concurrent insert racing the lock acquisition still hits
-    // uq_projects_1(beneficiary_id,normalized_name); translate it to the same Romanian message Sqlite uses.
+    // uq_projects_objective_name(objective_id,normalized_name); translate it to the same Romanian message Sqlite uses.
     private static bool IsProjectNameConflict(MySqlException exception) =>
         exception.ErrorCode == MySqlErrorCode.DuplicateKeyEntry &&
         exception.Message.Contains("projects", StringComparison.OrdinalIgnoreCase);

@@ -721,8 +721,8 @@
                                                  ]
                                  },
                     "Journal":  {
-                                    "version":  "1.11.7",
-                                    "hash":  "775c4cef71c2afb2082c72cd3a196150e5d94c8c24511ff115b314c70ab88f90",
+                                    "version":  "1.11.9",
+                                    "hash":  "047f6a8e4509b618381735c1475d1d4258d79002afdda6c84f1eeae905c7a902",
                                     "history":  [
                                                     {
                                                         "version":  "1.0.0",
@@ -1083,6 +1083,16 @@
                                                         "version":  "1.11.7",
                                                         "date":  "17.12.2026",
                                                         "note":  "Filtru jurnal: entitatea Monede si actiunile nomenclatorului de monede"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.8",
+                                                        "date":  "18.12.2026",
+                                                        "note":  "Obiective (PROP-0074): numele proiectului apare cu obiectivul; filtru jurnal pentru operatiile pe obiective; proiect nou din oferta cu obiectiv ales (fara General)"
+                                                    },
+                                                    {
+                                                        "version":  "1.11.9",
+                                                        "date":  "18.12.2026",
+                                                        "note":  "Obiective (PROP-0074): proiectul se leaga de un obiectiv sau de un punct de lucru existent; numele proiectului apare cu obiectivul sau punctul de lucru"
                                                     }
                                                 ]
                                 },
@@ -1365,8 +1375,8 @@
                                             ]
                             },
                     "Offers":  {
-                                   "version":  "1.1.6",
-                                   "hash":  "5753837a5068500f083f2588502a60273826a7937ba5e7b41d3233d622e16fc4",
+                                   "version":  "1.1.9",
+                                   "hash":  "1a3217da75c4328c17399e169c4acff1e5534b01be820790b3411bb7fad38b11",
                                    "history":  [
                                                    {
                                                        "version":  "1.0.0",
@@ -1407,12 +1417,27 @@
                                                        "version":  "1.1.6",
                                                        "date":  "14.12.2026",
                                                        "note":  "Legenda unitara a iconitelor deasupra tabelelor"
+                                                   },
+                                                   {
+                                                       "version":  "1.1.7",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Obiective (PROP-0074): numele proiectului apare cu obiectivul; filtru jurnal pentru operatiile pe obiective; proiect nou din oferta cu obiectiv ales (fara General)"
+                                                   },
+                                                   {
+                                                       "version":  "1.1.8",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Obiective (PROP-0074): proiectul se leaga de un obiectiv sau de un punct de lucru existent; numele proiectului apare cu obiectivul sau punctul de lucru"
+                                                   },
+                                                   {
+                                                       "version":  "1.1.9",
+                                                       "date":  "18.12.2026",
+                                                       "note":  "Obiective si puncte de lucru ale proiectelor (PROP-0074): butoane Obiectiv / Punct de lucru la proiectul nou din oferta"
                                                    }
                                                ]
                                },
                     "ProjectObservations":  {
-                                                "version":  "1.1.1",
-                                                "hash":  "b83c423261fa6be05719884d7f9591b78342e52f2c6f2dcba141df0d008028de",
+                                                "version":  "1.1.2",
+                                                "hash":  "31ccd1324c066a648a8462d9a498e4aff2673204ea503cb64a6a66b602070224",
                                                 "history":  [
                                                                 {
                                                                     "version":  "1.0.0",
@@ -1443,12 +1468,17 @@
                                                                     "version":  "1.1.1",
                                                                     "date":  "17.12.2026",
                                                                     "note":  "Formularul nu mai foloseste validarea nativa a browserului (novalidate)"
+                                                                },
+                                                                {
+                                                                    "version":  "1.1.2",
+                                                                    "date":  "18.12.2026",
+                                                                    "note":  "Obiective (PROP-0074): numele proiectului apare cu obiectivul; filtru jurnal pentru operatiile pe obiective; proiect nou din oferta cu obiectiv ales (fara General)"
                                                                 }
                                                             ]
                                             },
                     "ProjectReports":  {
-                                           "version":  "1.1.6",
-                                           "hash":  "6a5ba01702ac1a9fd1a86d9662c88ed8099be98255242f4d70f90f61335a9a10",
+                                           "version":  "1.1.8",
+                                           "hash":  "2437c22486c83779a20071843f019458b75dea672c1aec90c701e6dbf00c2241",
                                            "history":  [
                                                            {
                                                                "version":  "1.0.0",
@@ -1489,6 +1519,16 @@
                                                                "version":  "1.1.6",
                                                                "date":  "17.12.2026",
                                                                "note":  "Export consum: Beneficiar pe jumatate de latime cu butonul Preia din ActivityApp langa el, Proiect/De la/Pana la pe un rand"
+                                                           },
+                                                           {
+                                                               "version":  "1.1.7",
+                                                               "date":  "18.12.2026",
+                                                               "note":  "Obiective (PROP-0074): numele proiectului apare cu obiectivul; filtru jurnal pentru operatiile pe obiective; proiect nou din oferta cu obiectiv ales (fara General)"
+                                                           },
+                                                           {
+                                                               "version":  "1.1.8",
+                                                               "date":  "18.12.2026",
+                                                               "note":  "Obiective (PROP-0074): proiectul se leaga de un obiectiv sau de un punct de lucru existent; numele proiectului apare cu obiectivul sau punctul de lucru"
                                                            }
                                                        ]
                                        },

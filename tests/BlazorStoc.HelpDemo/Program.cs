@@ -162,7 +162,7 @@ var projectData = new (int Beneficiary, string Name, string Note, int[] Types)[]
 var projectRecords = new List<Project>();
 foreach (var data in projectData)
 {
-    var project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiaryRecords[data.Beneficiary].Id, Name = data.Name, Observations = data.Note });
+    var project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiaryRecords[data.Beneficiary].Id, Name = data.Name, Observations = data.Note });
     await components.AddAsync(project.Id, [.. data.Types.Select(index => typeRecords[index].Id)]);
     projectRecords.Add(project);
 }
@@ -350,7 +350,7 @@ for (var i = 1; i <= 12; i++)
 
 // More projects of the third beneficiary (the list of projects is paged by 10).
 for (var i = 1; i <= 10; i++)
-    await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiaryRecords[2].Id, Name = $"Extindere sistem – etapa {i}", Observations = $"Lucrări de extindere, etapa {i}." });
+    await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiaryRecords[2].Id, Name = $"Extindere sistem – etapa {i}", Observations = $"Lucrări de extindere, etapa {i}." });
 
 // Files: a sketch attached to an observation and two photos of a work point.
 var observationFiles = new MariaProjectFileStore(environment, configuration, admin);

@@ -183,6 +183,12 @@ public static class AuditActions
     // Attached work points (components of a work point): adding and editing are named; deleting one is the archived "Ștergere".
     public const string CreateAttachedWorkPoint = "Adăugare punct arondat";
     public const string EditAttachedWorkPoint = "Modificare punct arondat";
+    // Objectives of a beneficiary (PROP-0074): recorded under the beneficiary; a project moved to another objective has its own action.
+    public const string CreateObjective = "Adăugare obiectiv";
+    public const string EditObjective = "Modificare obiectiv";
+    public const string DeleteObjective = "Ștergere obiectiv";
+    public const string ChangeProjectObjective = "Schimbare obiectiv proiect";
+    public const string ChangeProjectWorkPoint = "Schimbare punct de lucru proiect";
     // Files attached to a work point, maintenance contract, intervention or risk analysis (entity_files).
     public const string AddAttachedFile = "Adăugare fișier atașat";
     public const string DeleteAttachedFile = "Ștergere fișier atașat";
@@ -575,7 +581,7 @@ public static class AuditActions
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
             or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditCompanyCui or EditGlobalTheme
-            or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
+            or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or CreateObjective or EditObjective or DeleteObjective or ChangeProjectObjective or ChangeProjectWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
             or EditContractReferenceDate or EditContractComponents or FreezeServiceContract or UnfreezeServiceContract

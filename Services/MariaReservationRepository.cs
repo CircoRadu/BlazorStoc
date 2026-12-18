@@ -13,7 +13,7 @@ public sealed class MariaReservationRepository(
 {
 
     private const string Select = """
-        SELECT r.id,r.project_id,p.name,r.project_component_id,t.name,r.product_id,pr.name,r.quantity
+        SELECT r.id,r.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),r.project_component_id,t.name,r.product_id,pr.name,r.quantity
         FROM project_reservations r INNER JOIN projects p ON p.id=r.project_id INNER JOIN products pr ON pr.id=r.product_id
         LEFT JOIN project_components c ON c.id=r.project_component_id LEFT JOIN system_types t ON t.id=c.system_type_id
         """;
@@ -156,8 +156,8 @@ internal static class ReservationSql
     public static async Task<IReadOnlyList<ReservationHolder>> HoldersAsync(MySqlConnection connection, MySqlTransaction? transaction, int productId, CancellationToken token)
     {
         await using var command = new MySqlCommand("""
-            SELECT r.project_id,p.name,SUM(r.quantity) FROM project_reservations r INNER JOIN projects p ON p.id=r.project_id
-            WHERE r.product_id=@product GROUP BY r.project_id,p.name HAVING SUM(r.quantity)>0 ORDER BY p.name
+            SELECT r.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),SUM(r.quantity) FROM project_reservations r INNER JOIN projects p ON p.id=r.project_id
+            WHERE r.product_id=@product GROUP BY r.project_id,p.name,p.objective_id,p.work_point_id HAVING SUM(r.quantity)>0 ORDER BY p.name
             """, connection, transaction);
         command.Parameters.AddWithValue("@product", productId);
         await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);

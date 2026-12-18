@@ -40,6 +40,10 @@ public sealed class OfferImportRequest
     // An existing project, or the name of a project to create (title of the offer by default).
     public int? ProjectId { get; set; }
     public string NewProjectName { get; set; } = "";
+    // The objective of the beneficiary the new project is done for (required with NewProjectName; the "General" objective cannot be chosen).
+    public int NewProjectObjectiveId { get; set; }
+    // Instead of an objective, the new project can be done at an existing work point of the beneficiary (exactly one of the two).
+    public int NewProjectWorkPointId { get; set; }
     // The component (type of system) of the project the offer is for; added to the project, or reactivated when it was taken out.
     public int? SystemTypeId { get; set; }
     public List<OfferImportLine> Lines { get; set; } = [];
@@ -56,6 +60,7 @@ public static class OfferMessages
 {
     public const string NumberRequired = "Completează numărul ofertei.";
     public const string BeneficiaryRequired = "Alege beneficiarul ofertei.";
+    public const string ObjectiveRequired = "Alege obiectivul sau punctul de lucru al proiectului nou.";
     public const string ProjectRequired = "Alege proiectul sau completează denumirea proiectului nou.";
     public const string NoLines = "Oferta nu are nicio linie de importat. Verifică șablonul și secțiunile importate.";
     public const string BeneficiaryMissing = "Beneficiarul ales nu mai există.";

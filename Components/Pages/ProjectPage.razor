@@ -15,7 +15,7 @@
 @implements IDisposable
 <PageBoundary>
 
-<PageTitle>@(project?.Name ?? "Proiect") · BlazorStoc</PageTitle>
+<PageTitle>@(project?.DisplayName ?? "Proiect") · BlazorStoc</PageTitle>
 <UnsavedChangesHost />
 
 @if (loading)
@@ -30,7 +30,7 @@ else if (project is not null)
 {
     <a class="nav-back" href="@ListContext.BeneficiaryUrl(project.BeneficiaryId)"><span>←</span> @beneficiaryName</a>
     <div class="page-heading">
-        <div><p class="eyebrow">PROIECT</p><h1>@project.Name</h1><p class="muted">Beneficiar: <a class="category-table-link" href="@($"/beneficiari/{project.BeneficiaryId}")">@beneficiaryName</a></p></div>
+        <div><p class="eyebrow">PROIECT</p><h1>@project.DisplayName</h1><p class="muted">Beneficiar: <a class="category-table-link" href="@($"/beneficiari/{project.BeneficiaryId}")">@beneficiaryName</a></p></div>
         <div class="heading-actions">
             <button class="primary" disabled="@editing" @onclick="OpenEditAsync">Editează</button>
             <button class="danger" disabled="@editing" @onclick="RequestDeleteAsync">Șterge proiectul</button>

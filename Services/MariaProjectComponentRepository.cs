@@ -198,12 +198,12 @@ public sealed class MariaProjectComponentRepository(
         if (accessControl is not null) await accessControl.EnsureAnyPermissionAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
-            SELECT DISTINCT pc.id,pc.project_id,p.name,t.name FROM project_components pc
+            SELECT DISTINCT pc.id,pc.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',ob.name) FROM beneficiary_objectives ob WHERE ob.id=p.objective_id AND ob.is_default=0),(SELECT CONCAT(' — ',obw.name) FROM beneficiary_work_points obw WHERE obw.id=p.work_point_id),'')),t.name FROM project_components pc
             INNER JOIN projects p ON p.id=pc.project_id INNER JOIN system_types t ON t.id=pc.system_type_id
             INNER JOIN offers o ON o.project_id=pc.project_id AND o.system_type_id=pc.system_type_id
             INNER JOIN offer_lines l ON l.offer_id=o.id AND l.product_id=@product AND l.in_stock=1
             WHERE pc.archived_utc IS NULL AND o.revision=(SELECT MAX(o2.revision) FROM offers o2 WHERE o2.number_key=o.number_key)
-            ORDER BY p.name,t.name
+            ORDER BY 3,t.name
             """, ("@product", productId));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var result = new List<OfferComponent>();

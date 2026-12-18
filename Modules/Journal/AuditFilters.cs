@@ -79,6 +79,8 @@ public static class AuditFilterOptions
         (AuditActions.EditWorkPointDescription, AuditActions.EditWorkPointDescription), (AuditActions.EditWorkPointCoordinates, AuditActions.EditWorkPointCoordinates),
         (AuditActions.AddWorkPointPhoto, AuditActions.AddWorkPointPhoto),
         (AuditActions.CreateAttachedWorkPoint, AuditActions.CreateAttachedWorkPoint), (AuditActions.EditAttachedWorkPoint, AuditActions.EditAttachedWorkPoint),
+        (AuditActions.CreateObjective, AuditActions.CreateObjective), (AuditActions.EditObjective, AuditActions.EditObjective),
+        (AuditActions.DeleteObjective, AuditActions.DeleteObjective), (AuditActions.ChangeProjectObjective, AuditActions.ChangeProjectObjective), (AuditActions.ChangeProjectWorkPoint, AuditActions.ChangeProjectWorkPoint),
         (AuditActions.AddAttachedFile, AuditActions.AddAttachedFile), (AuditActions.DeleteAttachedFile, AuditActions.DeleteAttachedFile),
         (AuditActions.RenameAttachedFile, AuditActions.RenameAttachedFile),
         (AuditActions.CreateServiceContract, AuditActions.CreateServiceContract), (AuditActions.EditServiceContract, AuditActions.EditServiceContract),

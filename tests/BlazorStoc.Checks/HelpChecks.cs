@@ -231,7 +231,7 @@ public static class HelpChecks
         // New 21.11.2026 (module Anunturi): the pictures are made on request (docs/HELP_DE_REGENERAT.md).
         "setari-anunturi", "anunt-popup",
         // New 30.10.2026: the pictures are made on request (docs/HELP_DE_REGENERAT.md).
-        "nomenclator-analizor-risc", "analizor-risc-editor", "beneficiari-fisiere",
+        "nomenclator-analizor-risc", "analizor-risc-editor", "beneficiari-fisiere", "obiective-editor",
         // New 06.11.2026: needs an ActivityApp connection to be photographed; the picture is made on request (docs/HELP_DE_REGENERAT.md).
         "setari-tichet-exemplu",
         // New 29.11.2026 (server de pachete): the picture is made on request (docs/HELP_DE_REGENERAT.md).
@@ -267,6 +267,8 @@ public static class HelpChecks
     private static readonly HashSet<string> UnframedElements = new(StringComparer.Ordinal)
     {
         "setari-facturi-generare|Selectează zona CUI",
+        // New 18.12.2026 (PROP-0074): the Obiective tab is framed when the pictures of the file are made again on request (docs/HELP_DE_REGENERAT.md).
+        "beneficiari-detaliu|+ Adaugă obiectiv", "beneficiari-detaliu|Iconițe pe rând",
         "setari-backup|Copiază pe NAS",
         "setari-backup|Lacăt",
         "setari-baza-conexiune|Rezultatul ultimei operații",
