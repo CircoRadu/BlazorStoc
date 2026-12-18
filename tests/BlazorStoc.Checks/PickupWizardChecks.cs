@@ -54,6 +54,7 @@ public static class PickupWizardChecks
         context.Services.AddScoped<UnsavedChanges>();
         context.Services.AddSingleton(new InvoiceLabSettings(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()));
 
+        var leaveGuard = context.Services.GetRequiredService<UnsavedChanges>();
         var cut = context.Render<InvoicePickup>();
         cut.WaitForAssertion(() => cut.Find("input[type=file]"), TimeSpan.FromSeconds(10));
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(invoice.Pdf, "factura-test.pdf", null, "application/pdf"));
@@ -105,12 +106,21 @@ public static class PickupWizardChecks
             "Pickup wizard: step 2 offers the invoice in a window of its own (detachable)");
 
         // A product prepared for row 0, then back to step 1 and forward again: the corrections and the prepared product are still there.
+        // Once the pickup has started, any way out asks first and names the step; staying changes nothing, leaving drops the invoice read.
+        leaveGuard.Request(() => Task.CompletedTask);
+        var leaveNotice = leaveGuard.Pending?.Notice;
+        check(leaveGuard.HasUnsavedChanges && leaveNotice is { Step: 2, StepCount: 4, StepTitle: "Potrivirea produselor" } && leaveNotice.Lost.Count >= 2, "Pickup wizard: leaving the pickup after step 1 started asks first, naming the step and what is lost");
+        leaveGuard.Cancel();
+        var missingNotes = cut.FindAll("table.pickup-match .pickup-code-note:not(.neutral)").Count;
+        check(missingNotes > 0 && cut.FindAll("table.pickup-match .pickup-code-note:not(.neutral)").All(note => note.TextContent.Contains("nu există în gestiune")) && cut.FindAll("table.pickup-match input.pickup-cell.no-match").Count == (cut.FindAll("table.pickup-match thead th.pickup-col-code").Count > 0 ? missingNotes : 0),
+            $"Pickup wizard: a taken row whose code is not in the catalog shows the red note under its fields and a red code field (notes {missingNotes}, red fields {cut.FindAll("table.pickup-match input.pickup-cell.no-match").Count}, all notes {cut.FindAll(".pickup-code-note").Count}, rows {cut.FindAll("table.pickup-match tbody tr").Count})");
         cut.FindAll("button").First(button => button.TextContent.Contains("Pregătește un produs nou")).Click();
         cut.WaitForAssertion(() => cut.Find("#product-group"), TimeSpan.FromSeconds(10));
         cut.WaitForAssertion(() => { if (cut.Find("#product-group").GetAttribute("data-subcategory") is null or "") throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         cut.Find("form").Submit();
         cut.WaitForAssertion(() => { if (!cut.Markup.Contains("Produs nou pregătit")) throw new Exception("pending"); }, TimeSpan.FromSeconds(10));
         check(cut.Markup.Contains("Produs nou pregătit"), "Pickup wizard: a product can be prepared for a row of step 2");
+        check(cut.FindAll("table.pickup-match .pickup-code-note:not(.neutral)").Count == missingNotes - 1, "Pickup wizard: the red note of a row goes away once a new product is prepared for it");
         var preparedName = cut.Find(".pickup-exact strong").TextContent;
 
         Click("Pasul precedent");
@@ -120,13 +130,30 @@ public static class PickupWizardChecks
         check(cut.Markup.Contains("Produs nou pregătit") && cut.Find(".pickup-exact strong").TextContent == preparedName && Cell(0, quantityTitle).GetAttribute("value") == "2" && Cell(1, priceTitle).GetAttribute("value") == "12,5",
             "Pickup wizard: going back to step 1 and forward again keeps the prepared product and the corrected cells");
 
+        // Leaving with a prepared product: the question lists it and offers to create it in the catalog (no quantity); the creation itself is shown below on the guard.
+        leaveGuard.Request(() => Task.CompletedTask);
+        check(leaveGuard.Pending?.Notice?.Prepared is { Count: 1 } preparedNames && preparedNames[0] == preparedName, "Pickup wizard: leaving with a prepared product lists it in the question");
+        leaveGuard.Cancel();
+        {
+            var guard = new UnsavedChanges();
+            var active = false; var attempts = 0; var left = false;
+            var tracker = guard.Track(() => active ? "started" : "idle", () => { active = false; return Task.CompletedTask; }, adding: true);
+            active = true;   // the pickup started after the tracker opened, as on the page
+            tracker.SaveBeforeLeave = () => Task.FromResult<string?>(++attempts == 1 ? "Produsul X: codul există deja." : null);
+            guard.Request(() => { left = true; return Task.CompletedTask; });
+            await guard.ConfirmAsync(saveFirst: true);
+            check(!left && guard.Pending is not null && guard.LeaveError == "Produsul X: codul există deja.", "Leave question: when creating the prepared products fails, the question stays open and says why");
+            await guard.ConfirmAsync(saveFirst: true);
+            check(left && guard.Pending is null && guard.LeaveError is null && !active && attempts == 2, "Leave question: after the products were created the pickup is left");
+        }
+
         // Step 3 needs the number, the CUI and the date confirmed in step 2; an edited description, then back to step 2 and forward again: nothing is lost.
         SupplierTestServices.ConfirmHeader(cut);
         Click("Pasul următor");
         // Step 3 (type of pickup): the next step is refused until the user says total or partial.
         cut.WaitForAssertion(() => cut.Find("#pickup-type-total"), TimeSpan.FromSeconds(10));
         Click("Pasul următor");
-        check(cut.Find("#pickup-type-total") is not null && cut.FindAll(".invoice-warning").Any(item => item.TextContent.Contains("total sau parțial")), "Pickup wizard: step 3 asks explicitly for total or partial and does not let the user pass without it");
+        check(cut.Find("#pickup-type-total") is not null && cut.FindAll(".validation-list li").Any(item => item.TextContent.Contains("total sau parțial")), "Pickup wizard: step 3 asks explicitly for total or partial and does not let the user pass without it");
         SupplierTestServices.PassPickupType(cut);
         cut.WaitForAssertion(() => cut.Find("textarea"), TimeSpan.FromSeconds(10));
         var proposedDescription = cut.Find("textarea").GetAttribute("value") ?? cut.Find("textarea").TextContent;

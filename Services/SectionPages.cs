@@ -33,6 +33,7 @@ public static class SectionPages
             new("Pontaj lunar", "/pontaj", "◷", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
             new("Sold angajat", "/pontaj/solduri", "⚖", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
             new("Foi de pontaj", "/pontaj/foi", "▤", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
+            new("Situație bonuri de masă", "/pontaj/bonuri-masa", "🍽", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId),
             new("Nomenclatoare", HrefOf("pontaj-nomenclatoare"), "☰", "pontaj.view", BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)
         ]),
         new("pontaj-nomenclatoare", "Nomenclatoare pontaj",

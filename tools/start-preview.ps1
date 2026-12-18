@@ -58,7 +58,7 @@ if (-not $NoPublish -or -not (Test-Path (Join-Path $build 'BlazorStoc.dll'))) {
     $staticChanged = $CleanAssets -or -not (Test-Path $published) -or
         (Get-ChildItem (Join-Path $repo 'wwwroot') -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\lib\\' -and $_.LastWriteTimeUtc -gt (Get-Item $published).LastWriteTimeUtc } | Select-Object -First 1)
     if ($staticChanged) {
-        Remove-Item (Join-Path $repo 'obj\Release\net9.0\compressed'), (Join-Path $repo 'obj\Release\net9.0\staticwebassets') -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item (Join-Path $repo 'obj\Release\net10.0\compressed'), (Join-Path $repo 'obj\Release\net10.0\staticwebassets') -Recurse -Force -ErrorAction SilentlyContinue
         Write-Step 'static files changed: asset caches cleared'
     }
     Push-Location $repo

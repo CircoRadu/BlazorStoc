@@ -1,3 +1,86 @@
+## 0.6.76 | 18.12.2026
+### Diverse
+- Pontaj lunar: vizualizarea unei luni arată tabelul de pontaj (doar citire), cu Imprimă, Export Excel și Descarcă PDF pe același rând; tabelul anului are coloana „Acțiuni”, legenda iconițelor deasupra și iconițe de export Excel și PDF pentru fiecare lună.
+- PDF-ul și Excel-ul pontajului lunii arată orele zilei pe zilele lucrate (nu codul „L”), ca pe pagină, iar zilele nepontate apar cu „·”.
+- Modulul Pontaj are versiune nouă.
+
+## 0.6.75 | 18.12.2026
+### Diverse
+- Pontaj: în lista angajaților apare coloana „Bon de masă” cu cipul DA / NU, iar în formularul funcției comutatorul „Generează bon de masă” stă singur pe rând, cu norma dedesubt.
+- Pontaj lunar: tabelul anului nu mai arată zilele pontate și orele lucrate; fereastra lunii are bară de derulare orizontală vizibilă, iar radiera din legendă are lățimea unui cip.
+- Modulul Pontaj are versiune nouă.
+
+## 0.6.74 | 18.12.2026
+### Funcționalități noi
+- PROP-0079: în meniul Pontaj există „Situație bonuri de masă”: tabelul lunilor anului și, pentru fiecare lună, o fereastră cu angajații care primesc bon de masă și numărul bonurilor, cu imprimare, export Excel și PDF.
+- PROP-0078: proiectele particulare ale unui beneficiar au iconița de editare, iar editarea se face într-o fereastră.
+- PROP-0076: funcția unui angajat de pontaj se normează pe ore pe zi sau pe ore pe lună; funcțiile existente rămân pe zi, iar la o funcție normată pe lună pontajul lunii nu se precompletează și nu se calculează diferență zilnică.
+- PROP-0075: luna de pontaj se precompletează cu norma zilnică în zilele lucrătoare, la prima deschidere (luna curentă și cele viitoare). Pagina Pontaj lunar arată tabelul anului cu vizualizare PDF, imprimare și editare în ferestre.
+- Bonuri de masă din pontaj: la funcția unui angajat se poate activa „Generează bon de masă”; o zi pontată ca lucrată dă un bon. În Sold angajat apare tab-ul Bonuri de masă, cu tabelul lunilor anului și, pentru fiecare lună, o fereastră cu zilele lucrătoare, zilele lucrate și zilele pontate altfel (cu explicație), cu export Excel, PDF și imprimare.
+### Diverse
+- Pontaj: jurnal separat la schimbarea normei unei funcții, iar modulul Pontaj are versiune nouă.
+
+## 0.6.73 | 18.12.2026
+### Funcționalități noi
+- PROP-0074: un beneficiar are acum obiective (denumire obligatorie și unică pe beneficiar, adresă și coordonate GPS opționale), adăugate și editate într-un popup din fila nouă „Obiective” a fișei beneficiarului. Un proiect nou se leagă fie de un obiectiv ales sau creat pe loc („+ Obiectiv nou”), fie de un punct de lucru existent al beneficiarului (punctele de lucru nu se creează din pagina proiectului), iar în liste numele apare ca „Proiect — Obiectiv” sau „Proiect — Punct de lucru”. Un punct de lucru cu proiecte nu se poate șterge. Proiectele existente primesc obiectivul „General”, care nu se mai poate alege pentru proiecte noi; proiectele obligatorii din Nomenclator nu primesc obiectiv.
+### Diverse
+- Preluarea unei oferte într-un proiect nou cere obiectivul proiectului; mutarea unui proiect pe alt obiectiv se jurnalizează separat („Schimbare obiectiv proiect”), iar jurnalul are acțiuni pentru adăugarea, modificarea și ștergerea obiectivelor.
+- Modulele Jurnal, Oferte, Observații proiect și Rapoarte proiect au versiuni noi.
+
+## 0.6.72 | 18.12.2026
+### Diverse
+- Scripturile de instalare a serverului de baze de date (provision-database.ps1 și setup-dev-environment.ps1) instalează acum MariaDB 11.4.14 în loc de 11.4.13, cu remedieri de securitate; hash-ul SHA-256 al arhivei e verificat.
+
+## 0.6.71 | 18.12.2026
+### Diverse
+- Aplicația rulează acum pe .NET 10 (cel mai nou runtime cu patch-uri de securitate; .NET 9 nu mai primește). Pe server trebuie instalat înainte runtime-ul ASP.NET Core 10.0.16 sau mai nou, cu programul BlazorStoc.RuntimeInstaller.exe.
+- Pachete actualizate: Microsoft.Data.SqlClient 6.1.7 și System.Security.Cryptography.Pkcs 10.0.16, care corectează vulnerabilități raportate.
+- Installerul și actualizatorul caută runtime-ul .NET 10; programul BlazorStoc.RuntimeInstaller.exe instalează runtime-ul .NET 10 pe un server, cu fereastră.
+- Corecție la închiderea unei ferestre de dialog (AppDialog) pe .NET 10.
+- Modulul Facturi 1.16.3 (compatibilitate .NET 10).
+
+## 0.6.70 | 17.12.2026
+### Diverse
+- Formulare: dacă lipsește ceva, se deschide un singur popup „Completează formularul” cu toate elementele necompletate sau greșite, grupate pe secțiuni, în loc de mesaje pe rând sau un singur mesaj de eroare
+- Popupul este în preluarea manuală și din PDF/XML a facturii (pași, rânduri, data intrării, stoc negativ), furnizor, produs, beneficiar, proiect, punct de lucru, utilizator, observație de proiect, vehicul, mișcare de stoc (intrare, ieșire, modificare) și în ferestrele de intrare pe factură, legare la factură, transfer între vehicule și intrări libere
+- Popup de validare și la denumirile alternative ale furnizorului și la restaurarea parametrilor (butonul „Restaurează” nu mai e dezactivat de erori) și la salvarea șabloanelor de factură
+- Mesajele care apar lângă câmp în timp ce scrii (format de dată, lungime) rămân neschimbate
+## 0.6.69 | 17.12.2026
+### Diverse
+- Intrări fără factură: coloanele tabelului se pot sorta din antet (crescător/descrescător), iar lista se deschide cu data cea mai recentă prima; butonul „Atașează la factură” stă acum deasupra tabelului.
+- Produs, tabelul de intrări/ieșiri: se deschide cu mișcarea cea mai recentă prima (sortare descrescătoare după dată).
+- Export consum: câmpul Beneficiar are jumătate din lățime, butonul „Preia din ActivityApp” stă lângă el, iar Proiect, De la și Până la sunt pe un singur rând.
+- Inventar și Preluare inventar: secțiunile de categorie sunt mai joase (spațiu egal deasupra și dedesubt), textele mici sunt aliniate pe mijlocul titlului, iar bifa rotundă de selecție este mai mică în toată aplicația.
+- Monede: completarea monedei pe facturile deja preluate cuprinde acum și facturile din PDF/OCR și RO-eFactura, când descrierile intrărilor numesc clar o singură monedă; restul rămân fără monedă.
+
+## 0.6.68 | 17.12.2026
+### Diverse
+- Nomenclator: tab nou „Monede” (denumire, cod ISO completat automat pentru monedele cunoscute, ordine, monedă implicită, activă). O monedă folosită de facturi nu se poate șterge, doar dezactiva; modificarea ei arată întâi un avertisment și cere motivare. La prima pornire se adaugă Lei (RON), EURO (EUR) și USD.
+- Facturi: fiecare factură păstrează moneda; coloana „Moneda” apare în Facturi înregistrate. Facturile manuale vechi primesc moneda numai când toate intrările lor o numesc la fel, restul rămân fără.
+- Preluare manuală factură: moneda se alege din nomenclatorul Monede (cea implicită preselectată); preluarea din PDF și RO-eFactura leagă moneda documentului după codul ISO.
+- Preluare manuală factură: tabelul pornește gol, iar deasupra sunt „Intrare nouă” și „Preia intrări libere”; un wizard permite preluarea intrărilor libere ale mai multor produse, câte un rând pe cod de produs, cu editare și ștergere pe rând.
+- Atașarea intrărilor la factură este un wizard în 2 pași: pasul 2 stabilește dacă intrările acoperă factura total sau parțial.
+- Avertizarea de număr de factură existent nu mai ține cont de zerourile de la început (de exemplu 118184 față de TSS.00118184.FC).
+
+## 0.6.67 | 16.12.2026
+### Bugs
+- BUG-0063: butonul rotund roșu de închidere din fereastra „Parametri și etichete” nu făcea nimic; acum închide fereastra, ca butonul „Închide”. Aceeași problemă era și în fereastra de categorii din „Adaugă produs”, la regularizarea stocului, la confirmarea restaurării și în ferestrele de editare câmp/coloană ale șabloanelor de factură: butonul rotund apasă acum și butoanele „Gata”, „Renunț” și „Anuleaza”.
+### Diverse
+- Preluare factură (OCR și RO-eFactura XML): după pasul 1, orice părăsire a fluxului (meniu, buton Înapoi, schimbarea paginii) cere acordul utilizatorului, într-o fereastră care arată pasul la care ești și ce se pierde, cu butoanele „Rămân în preluare” și „Părăsesc fluxul cu pierderea modificărilor”.
+- Preluare factură: dacă există produse noi pregătite, fereastra de părăsire le listează și oferă „Părăsesc fluxul, dar creez produsele pregătite” (se creează în catalog fără cantitate, fără nicio intrare în stoc).
+- Produs nou: lângă câmpul de cod există o glifă de copiere a codului în clipboard.
+- Produs nou: dacă la finalul codului citit din factură se află valoarea unui parametru al subcategoriei (de exemplu „DS-2CD1021-I 2,8mm” într-o subcategorie cu parametrul „Fixa” de 2,8 mm), aplicația o separă de model și o preselectează; un panou „Modificări automate ale codului” arată înainte și după, cu „Revino la codul inițial” și „Aplică din nou”. La schimbarea subcategoriei recunoașterea se reia, iar într-o subcategorie fără parametri codul revine exact cum a fost citit.
+- Produs nou: etichetele subcategoriei care apar în descriere se bifează automat; la preluarea unei facturi produsul pregătit își păstrează etichetele până la creare.
+
+## 0.6.66 | 16.12.2026
+### Diverse
+- Preluare RO-eFactura: o factură intră în tabel abia după ce datele ei (emitent, număr, total) au fost citite din arhiva ZIP descărcată; numele emitentului nu mai rămâne gol până la un refresh manual.
+- Preluare RO-eFactura: o factură ale cărei date nu pot fi citite, sau a cărei descărcare a eșuat, apare în tabel cu insigna „Problemă”; la clic pe insignă (sau pe rând) se deschide o fereastră cu cauza exactă, iar la finalul preluării o fereastră le adună pe cele noi.
+- Preluare RO-eFactura: mesajele trimise de ANAF care nu sunt facturi (de exemplu erori la încărcare) nu apar în tabel; textul lor se vede într-o fereastră separată.
+- Autentificare ANAF: dacă autentificarea se pierde sau este pe cale să expire (reînnoirea a fost refuzată, tokenul a expirat sau nu mai poate fi reînnoit), apare un banner pe toate paginile, pentru toți utilizatorii: administratorul este trimis la Setări → ANAF, ceilalți sunt îndrumați să contacteze administratorul. Aplicația reînnoiește singură tokenul cu o săptămână înainte de expirare (verificare la 12 ore, fără apeluri la ANAF cât tokenul e valabil mai mult de 7 zile).
+- Autentificare ANAF: o reînnoire refuzată se înregistrează în Jurnal (acțiunea „Reînnoire token ANAF refuzată”, o singură dată pentru fiecare cauză nouă) și poate genera o notificare din Setări → Notificări (sursa „Sistem · Autentificare ANAF pierdută”, pe care administratorul o activează printr-un șablon).
+- Preluare factură, pasul 2: coloana „Cod” este mai lată și arată codul întreg; când produsul cu acel cod nu există în gestiune apare, sub câmpurile rândului, un mesaj roșu care îți spune să alegi un produs apropiat sau să pregătești unul nou (un rând fără cod primește o notă neutră). Bifa și numărul rândului sunt aliniate pe mijlocul câmpului de editare.
+
 ## 0.6.65 | 15.12.2026
 ### Diverse
 - Fereastra unei facturi preluate arată, sub furnizor, cine a preluat-o (utilizatorul) și când.

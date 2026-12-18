@@ -17,6 +17,8 @@ public abstract class PontajPageBase : ComponentBase
     protected bool Loaded { get; set; }
     protected bool CanAdd { get; private set; }
     protected bool CanEdit { get; private set; }
+    protected bool CanEditBase => CanEdit;
+    protected bool CanDeleteBase => CanDelete;
     protected bool CanDelete { get; private set; }
     protected bool CanExport { get; private set; }
 

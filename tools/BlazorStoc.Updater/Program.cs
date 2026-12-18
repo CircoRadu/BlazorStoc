@@ -8,7 +8,7 @@ using BlazorStoc.Updater;
 //   fingerprint [--key-dir <folder>]               prints the fingerprint of the key of this machine
 //   key-export --out <file> [--overwrite] [--key-dir <folder>]   a copy of the signing key, encrypted with a passphrase typed at the console (for the offline backup of the key)
 //   key-import --in <file> [--replace] [--key-dir <folder>]      puts such a copy back on a machine (protected for the current Windows user); asks for the passphrase
-//   pack --app <published folder> --describe <file> --out <file.bsu> [--min-from <version>] [--notes-file <file>] [--platform win-x64] [--runtime net9.0] [--key-dir <folder>]
+//   pack --app <published folder> --describe <file> --out <file.bsu> [--min-from <version>] [--notes-file <file>] [--platform win-x64] [--runtime net10.0] [--key-dir <folder>]
 //   verify <file.bsu> [--trusted <fingerprint>[,<fingerprint>...]]
 //   -- on the server (--install-root <folder>, or the folder that holds updater/) --
 //   init [--port 5087] [--db-port 3307] [--maria-root <folder>] [--maria-bin <bin folder>] [--maria-zip <file>] [--scripts-dir <folder>] [--migration-account-file <file>] [--env NAME=value;...]
@@ -85,7 +85,7 @@ public static class Cli
                 }
                 case "pack":
                     var manifest = await PackageBuilder.PackAsync(options.Require("app"), await File.ReadAllTextAsync(options.Require("describe")), options.Require("out"), keys,
-                        options.Get("platform") ?? "win-x64", options.Get("runtime") ?? "net9.0", options.Get("min-from"), DateTime.UtcNow,
+                        options.Get("platform") ?? "win-x64", options.Get("runtime") ?? "net10.0", options.Get("min-from"), DateTime.UtcNow,
                         options.Get("notes-file") is { } notesFile ? await File.ReadAllTextAsync(notesFile) : null);
                     Console.WriteLine($"Package {options.Require("out")}: version {manifest.Version}, schema {manifest.SchemaVersion}, {manifest.Files.Count} files, {new FileInfo(options.Require("out")).Length / 1048576.0:F1} MB");
                     Console.WriteLine($"Signed with: {SigningKeyStore.Display(SigningKeyStore.Fingerprint(keys.LoadPublic()))}");

@@ -156,6 +156,9 @@ public sealed class MariaBeneficiaryRepository(
                     await using (var deleteAttached = Command(connection, transaction,
                         "DELETE FROM work_point_attached WHERE work_point_id IN (SELECT id FROM beneficiary_work_points WHERE beneficiary_id=@id)", ("@id", original.Id)))
                         await deleteAttached.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    // The beneficiary has no projects here (checked above), so its objectives go with it.
+                    await using (var deleteObjectives = Command(connection, transaction, "DELETE FROM beneficiary_objectives WHERE beneficiary_id=@id", ("@id", original.Id)))
+                        await deleteObjectives.ExecuteNonQueryAsync(token).ConfigureAwait(false);
                     await using (var deletePhotos = Command(connection, transaction,
                         "DELETE FROM service_photos WHERE work_point_id IN (SELECT id FROM beneficiary_work_points WHERE beneficiary_id=@id)", ("@id", original.Id)))
                         await deletePhotos.ExecuteNonQueryAsync(token).ConfigureAwait(false);

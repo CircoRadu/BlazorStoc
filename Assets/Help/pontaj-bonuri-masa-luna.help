@@ -1,0 +1,21 @@
+# Situația bonurilor de masă a unei luni
+Cautare: pontaj bonuri de masa luna situatie export excel pdf imprimare
+
+Fereastra în care vezi câte bonuri de masă se cuvin angajatului într-o lună și de ce.
+
+## Elemente
+### Fereastra
+- Zile lucrătoare în lună | cifră | Zilele lunii care nu sunt weekend și nici sărbători legale, în perioada în care angajatul a fost angajat.
+- Zile lucrate | cifră | Zilele pontate cu un tip de zi de ore lucrate (inclusiv în weekend sau sărbători).
+- Zile cu alt pontaj | cifră | Zilele care nu sunt pontate ca lucrate.
+- Bonuri de masă cuvenite | cifră | O zi lucrată dă un bon de masă.
+- Zilele pontate altfel decât lucrat | secțiuni | Câte o secțiune pliabilă pentru fiecare tip de zi din lună (zi liberă, liber legal, concediu de odihnă, zi nepontată etc.), închisă la deschidere, cu numărul zilelor în insigna din antet. Apăsarea ei arată datele zilelor, cu ziua săptămânii și explicația.
+- Imprimă | buton | Trimite situația la imprimantă; se jurnalizează.
+- Export Excel | buton | Descarcă situația în format Excel; numele fișierului este precompletat: Nume-Funcție-Situatie bonuri de masa-LL-AAAA.
+- Export PDF | buton | La fel, în format PDF.
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum verific bonurile unei luni
+1. În Sold angajat, deschide tab-ul Bonuri de masă și alege anul.
+2. Apasă iconița de vizualizare de pe rândul lunii.
+3. Verifică zilele cu alt pontaj, apoi imprimă sau exportă situația.

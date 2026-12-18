@@ -1,0 +1,22 @@
+# Pontaj lunar
+Ruta: /pontaj
+Cautare: pontaj lunar an luni tabel vizualizare pdf imprimare editare precompletare
+
+Tabelul anului: cele douăsprezece luni, cu numărul de angajați listați în fiecare.
+
+## Elemente
+### Antet
+- ‹ › | butoane | Trec la anul anterior sau următor.
+### Tabelul anului
+- Pontaj luna | rând | Fiecare lună a anului, cu numărul de angajați listați în ea.
+- Vizualizare | iconiță | Deschide într-o fereastră pontajul lunii în PDF.
+- Imprimare | iconiță | Trimite pontajul lunii la imprimantă; se jurnalizează.
+- Legendă iconițe | rând | Deasupra tabelului: ce face fiecare iconiță de pe rânduri.
+- Export Excel | iconiță | Descarcă pontajul lunii în format Excel (se jurnalizează).
+- Export PDF | iconiță | Descarcă pontajul lunii în format PDF (se jurnalizează).
+- Editare | iconiță | Deschide în fereastră grila lunii. Prima dată când o lună (curentă sau viitoare) se deschide, ea se precompletează cu norma zilnică în zilele lucrătoare; funcțiile normate pe lună rămân necompletate.
+
+## Flux: Cum pontez o lună
+1. Alege anul cu ‹ ›.
+2. Apasă iconița de editare a lunii.
+3. Corectează zilele cu legenda de tipuri de zi; închide fereastra.

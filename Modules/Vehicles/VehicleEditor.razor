@@ -8,9 +8,9 @@
 <section class="product-editor" aria-labelledby="vehicle-editor-title">
     <div class="catalog-heading"><h2 id="vehicle-editor-title">@(Original is null ? "Adaugă vehicul" : $"Editează vehiculul {Original.PlateNumber}")</h2><span class="heading-actions"><HelpButton Topic="vehicule-editor" About="Formularul de vehicul" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="vehicle-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="vehicle-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 <label for="vehicle-plate">Număr de înmatriculare *<InputText id="vehicle-plate" @bind-Value="input.PlateNumber" @bind-Value:after="NormalizePlate" maxlength="12" autocomplete="off" placeholder="HD-01-FDG" /><small>Forma AA-OOO-AAA: 1–2 litere, 2–3 cifre, 3 litere (HD-01-FDG, HD-233-VDG, B-123-ABC).</small><ValidationMessage For="() => input.PlateNumber" /></label>
@@ -52,6 +52,7 @@
                         InsuranceExpiry = input.InsuranceExpiry ?? Original.InsuranceExpiry, RovinietaExpiry = input.RovinietaExpiry ?? Original.RovinietaExpiry }));
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, reasonError;
     private readonly CancellationTokenSource lifetime = new();
 
@@ -69,12 +70,23 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form and the reason of a change are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Vehicul", message)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Vehicul", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        if (reasonError is not null) { validation = [new ValidationItem("Vehicul", reasonError)]; return; }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation of the changed fields.

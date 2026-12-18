@@ -57,7 +57,7 @@ public sealed class MariaConsumptionNoteRepository(
             string beneficiaryName, project, cui;
             int beneficiaryId;
             await using (var read = Command(connection, transaction,
-                "SELECT b.id,b.name,b.cui,p.name FROM projects p INNER JOIN beneficiaries b ON b.id=p.beneficiary_id WHERE p.id=@project", ("@project", projectId)))
+                "SELECT b.id,b.name,b.cui,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',ob.name) FROM beneficiary_objectives ob WHERE ob.id=p.objective_id AND ob.is_default=0),(SELECT CONCAT(' — ',obw.name) FROM beneficiary_work_points obw WHERE obw.id=p.work_point_id),'')) FROM projects p INNER JOIN beneficiaries b ON b.id=p.beneficiary_id WHERE p.id=@project", ("@project", projectId)))
             await using (var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
             {
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) throw new ConsumptionNoteException(ConsumptionNoteRules.ProjectMissingMessage);
@@ -158,7 +158,7 @@ public sealed class MariaConsumptionNoteRepository(
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         var projects = new List<(int Id, string Name)>();
         await using (var command = Command(connection, null, """
-            SELECT DISTINCT e.project_id,pr.name FROM stock_movements e INNER JOIN projects pr ON pr.id=e.project_id
+            SELECT DISTINCT e.project_id,CONCAT(pr.name,COALESCE((SELECT CONCAT(' — ',ob.name) FROM beneficiary_objectives ob WHERE ob.id=pr.objective_id AND ob.is_default=0),(SELECT CONCAT(' — ',obw.name) FROM beneficiary_work_points obw WHERE obw.id=pr.work_point_id),'')) FROM stock_movements e INNER JOIN projects pr ON pr.id=e.project_id
             WHERE e.kind=0 AND e.voided_utc IS NULL AND e.destination=@destination AND e.beneficiary_id=@beneficiary AND e.project_id IS NOT NULL
             """, ("@beneficiary", beneficiaryId), ("@destination", (int)ExitDestination.Beneficiary)))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))

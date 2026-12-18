@@ -112,6 +112,7 @@
                     <NavLink href="/pontaj" Match="NavLinkMatch.All">Pontaj lunar</NavLink>
                     <NavLink href="/pontaj/solduri" Match="NavLinkMatch.Prefix">Sold angajat</NavLink>
                     <NavLink href="/pontaj/foi" Match="NavLinkMatch.Prefix">Foi de pontaj</NavLink>
+                    <NavLink href="/pontaj/bonuri-masa" Match="NavLinkMatch.Prefix">Situație bonuri de masă</NavLink>
                     <NavLink href="@SectionPages.HrefOf("pontaj-nomenclatoare")" Match="NavLinkMatch.Prefix" class="@(pontajNomenclature ? "active" : null)">Nomenclatoare</NavLink>
                 </ChildContent>
             </CollapsibleSection></Authorized></AuthorizeView>
@@ -161,7 +162,7 @@
                 Backup/restaurare in curs (@activeOperation.OperatorName) - datele pot fi temporar indisponibile. Reveniti mai tarziu.
             </div>
         }
-        <main class="workspace"><UpdateBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><UpdateNoticeDialog @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><PickupBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><ModuleAlertBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><SessionTracker @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><BlazorStoc.Modules.Tasks.NewTasksGate @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><BlazorStoc.Modules.Announcements.AnnouncementPopup @rendermode="@(new InteractiveServerRenderMode(prerender: false))" />@Body</main></div>
+        <main class="workspace"><UpdateBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><UpdateNoticeDialog @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><PickupBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><ModuleAlertBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><AnafConnectionBanner @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><SessionTracker @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><BlazorStoc.Modules.Tasks.NewTasksGate @rendermode="@(new InteractiveServerRenderMode(prerender: false))" /><BlazorStoc.Modules.Announcements.AnnouncementPopup @rendermode="@(new InteractiveServerRenderMode(prerender: false))" />@Body</main></div>
 </div>
 <TableGearHost @rendermode="@(new InteractiveServerRenderMode(prerender: false))" />
 <AppDialog Native="true" Id="logout-dialog" PanelClass="logout-dialog" LabelledBy="logout-title" DescribedBy="logout-description" ShowModuleActions="false">

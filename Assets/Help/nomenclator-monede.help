@@ -1,0 +1,22 @@
+# Nomenclator · Monede
+Ruta: /nomenclator
+Tab: Monede
+Cautare: nomenclator monede moneda cod ISO lei euro usd implicita factura folosita
+
+Monedele din care se alege moneda unei facturi (de exemplu la preluarea manuală). Fiecare are denumirea afișată, codul ISO (3 litere), poziția în listă, starea activă și, pentru una singură, marcajul „Implicită”.
+
+## Elemente
+### Lista monedelor
+- Denumire și Cod ISO | câmpuri | La o monedă cunoscută (Lei, EURO, USD, Lire sterline etc.) codul ISO se completează singur după denumire și poate fi corectat; pentru alta îl scrii tu, cu 3 litere.
+- Adaugă moneda | buton | Adaugă moneda în listă.
+- Ordine | iconițe | Mută moneda mai sus sau mai jos; ordinea este cea din lista de alegere.
+- Implicită | buton | Moneda preselectată la facturi noi; trebuie să fie activă.
+- Folosită | număr | Numărul de facturi care au moneda; o monedă folosită nu se poate șterge.
+- Activă | comutator | O monedă dezactivată nu se mai oferă la facturi noi; facturile existente o păstrează.
+- Modifică | creion | Pentru o monedă folosită apare întâi un avertisment, apoi editorul cu motivare obligatorie.
+- Șterge | coș | Numai pentru o monedă nefolosită și neimplicită.
+
+## Flux: Cum adaug o monedă
+1. Deschide Nomenclator și alege tabul „Monede”.
+2. Scrie denumirea; codul ISO se completează singur sau îl scrii tu.
+3. Apasă „Adaugă moneda”.

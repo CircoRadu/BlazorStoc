@@ -1,0 +1,57 @@
+@using BlazorStoc.Services
+@inject ILogger<LeaveFlowDialog> Logger
+
+@* Leaving a flow with steps (the invoice pickup): the question names the step and what would be lost. The safe answer (green) comes first and takes the focus; Escape means "stay". *@
+<AppDialog OnClose="() => Stay.InvokeAsync()" PanelClass="unsaved-changes-dialog leave-flow-dialog" BackdropClass="unsaved-overlay" OnKeyDown="KeyDownAsync" Alert="true" LabelledBy="@TitleId" DescribedBy="@DescriptionId">
+    <h2 id="@TitleId">@Notice.Title</h2>
+    @if (Notice.Subject.Length > 0) { <p class="leave-flow-subject" id="@DescriptionId">@Notice.Subject</p> }
+    <div class="leave-flow-where"><span class="leave-flow-circle" aria-hidden="true">@Notice.Step</span><div><strong>Pasul @Notice.Step din @Notice.StepCount · @Notice.StepTitle</strong><small>@Notice.StepDescription</small></div></div>
+    <div class="leave-flow-bar" aria-hidden="true">@for (var number = 1; number <= Notice.StepCount; number++) { <i class="@(number < Notice.Step ? "d" : number == Notice.Step ? "c" : "")"></i> }</div>
+    <div class="leave-flow-lost" role="note"><strong>Dacă pleci acum, nu se salvează nimic:</strong><ul>@foreach (var item in Notice.Lost) { <li>@item</li> }</ul></div>
+    @if (Notice.Prepared is { Count: > 0 } prepared)
+    {
+        <div class="leave-flow-prepared" role="note"><strong>@(prepared.Count == 1 ? "Ai un produs nou pregătit:" : $"Ai {prepared.Count} produse noi pregătite:")</strong>
+            <ul>@foreach (var name in prepared) { <li>@name</li> }</ul>
+            <span>Le poți crea acum în catalog, fără cantitate (nu se face nicio intrare în stoc), ca să nu le pregătești din nou.</span></div>
+    }
+    @if (!string.IsNullOrEmpty(Error)) { <div class="leave-flow-error" role="alert">@Error</div> }
+    <div class="editor-actions">
+        <button type="button" class="primary" @ref="stayButton" @onclick="() => Stay.InvokeAsync()">Rămân în preluare</button>
+        @if (Notice.Prepared is { Count: > 0 })
+        {
+            <button type="button" class="refresh act-confirm" id="leave-create-products" disabled="@busy" @onclick="LeaveAndSaveAsync">@(Notice.Prepared.Count == 1 ? "Părăsesc fluxul, dar creez produsul pregătit" : "Părăsesc fluxul, dar creez produsele pregătite")</button>
+        }
+        <button type="button" class="danger" disabled="@busy" @onclick="() => Leave.InvokeAsync()">Părăsesc fluxul cu pierderea modificărilor</button>
+    </div>
+</AppDialog>
+
+@code {
+    [Parameter, EditorRequired] public LeaveNotice Notice { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback Stay { get; set; }
+    [Parameter, EditorRequired] public EventCallback Leave { get; set; }
+    // "Create the prepared products and leave"; when it fails Error says why and the question stays open.
+    [Parameter] public EventCallback LeaveAndSave { get; set; }
+    [Parameter] public string? Error { get; set; }
+    private bool busy;
+
+    private async Task LeaveAndSaveAsync()
+    {
+        busy = true;
+        try { await LeaveAndSave.InvokeAsync(); }
+        finally { busy = false; }
+    }
+
+    private readonly string instanceId = Guid.NewGuid().ToString("N");
+    private ElementReference stayButton;
+    private string TitleId => $"leave-flow-title-{instanceId}";
+    private string DescriptionId => $"leave-flow-subject-{instanceId}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await stayButton.FocusAsync(); }
+        catch (Exception exception) when (exception is InvalidOperationException or Microsoft.JSInterop.JSException or TaskCanceledException) { Logger.LogDebug("Focus on the safe answer failed ({Type}).", exception.GetType().Name); }
+    }
+
+    private Task KeyDownAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args) => args.Key == "Escape" ? Stay.InvokeAsync() : Task.CompletedTask;
+}

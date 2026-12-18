@@ -15,6 +15,7 @@ public partial class InvoicePickup
     // Step 3: the user says explicitly whether the invoice is taken in full or in part; the choice is kept on the invoice.
     private string pickupType = "";
     private bool showBlockers, showFinalizeBlockers;
+    private IReadOnlyList<ValidationItem>? validation;   // what the step or the finalizing still lacks: shown at once in the validation popup
     private bool NextBlocked => (step == 1 && !CanLeaveStep1) || (step == 2 && !CanLeaveStep2) || (step == 3 && SupplierInvoicePickupTypes.Normalize(pickupType).Length == 0);
     private bool CanLeaveStep1 => session is not null && reading is not null && rows.Count - excluded.Count > 0;
     private bool CanLeaveStep2 => !step2Loading && step2Error is null && TakenRows.Any(item => item.ProductId is not null || item.Staged is not null) && HeaderConfirmed;

@@ -11,11 +11,11 @@ public sealed class MariaProductPlacementReader(IConfiguration configuration, IA
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT e.beneficiary_id,b.name,e.project_id,p.name,SUM(e.quantity),
+            SELECT e.beneficiary_id,b.name,e.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),SUM(e.quantity),
                    SUM((SELECT COALESCE(SUM(r.quantity),0) FROM stock_movements r WHERE r.return_of_movement_id=e.id AND r.voided_utc IS NULL))
             FROM stock_movements e LEFT JOIN beneficiaries b ON b.id=e.beneficiary_id LEFT JOIN projects p ON p.id=e.project_id
             WHERE e.product_id=@product AND e.kind=0 AND e.voided_utc IS NULL AND e.destination=@beneficiaryDestination
-            GROUP BY e.beneficiary_id,b.name,e.project_id,p.name
+            GROUP BY e.beneficiary_id,b.name,e.project_id,p.name,p.objective_id,p.work_point_id
             """;
         command.Parameters.AddWithValue("@product", productId);
         command.Parameters.AddWithValue("@beneficiaryDestination", (int)ExitDestination.Beneficiary);

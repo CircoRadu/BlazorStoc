@@ -1,0 +1,71 @@
+@namespace BlazorStoc.Components.Shared
+@using BlazorStoc.Services
+@inject IObjectiveRepository Repository
+@inject ILogger<ObjectiveEditor> Logger
+@implements IDisposable
+@* The popup of an objective of a beneficiary (PROP-0074): the name is required, the address and the GPS coordinates are optional. It is opened from the Obiective tab of the
+   beneficiary and from the project form ("+ Obiectiv nou"), which gets the saved objective back and selects it. *@
+<UnsavedChangesTracker @ref="tracker" Subject="@(PopupSubject.Of("obiectiv", Original?.Name))" Adding="@(Original is null)" Snapshot="CurrentSnapshot" Discard="DiscardAsync" />
+<section class="product-editor objective-editor" aria-labelledby="objective-editor-title">
+    <div class="catalog-heading"><h2 id="objective-editor-title">@(Original is null ? (BeneficiaryName.Length > 0 ? $"Adaugă obiectiv la «{BeneficiaryName}»" : "Adaugă obiectiv") : $"Editează obiectivul «{Original.Name}»")</h2><span class="heading-actions"><HelpButton Topic="obiective-editor" About="Formularul de obiectiv" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
+    @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+    <EditForm Model="input" OnSubmit="SaveAsync" FormName="objective-editor">
+        <fieldset disabled="@saving">
+            <div class="editor-grid">
+                <label for="objective-name" class="full-width">Denumire obiectiv *<input id="objective-name" @bind="input.Name" @bind:event="oninput" maxlength="200" autocomplete="off" /></label>
+                <label for="objective-address" class="full-width">Adresă<input id="objective-address" @bind="input.Address" @bind:event="oninput" maxlength="300" autocomplete="off" /></label>
+                <label for="objective-coordinates" class="full-width">Coordonate GPS<input id="objective-coordinates" @bind="input.CoordinatesText" @bind:event="oninput" maxlength="60" autocomplete="off" placeholder="45.7489, 21.2087" inputmode="text" />
+                    <small>Opțional: latitudine, longitudine, de exemplu lipite dintr-o hartă.</small></label>
+            </div>
+            <div class="editor-actions"><button class="primary" type="submit">@(saving ? "Se salvează…" : "Salvează obiectivul")</button><button class="danger" type="button" @onclick="CloseAsync">Anulează</button></div>
+        </fieldset>
+    </EditForm>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public int BeneficiaryId { get; set; }
+    [Parameter] public string BeneficiaryName { get; set; } = "";
+    [Parameter] public BeneficiaryObjective? Original { get; set; }
+    [Parameter] public EventCallback<BeneficiaryObjective> Saved { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private ObjectiveInput input = new();
+    private bool saving;
+    private string? error;
+    private UnsavedChangesTracker? tracker;
+    private readonly CancellationTokenSource lifetime = new();
+
+    protected override void OnInitialized() => input = Original is null ? new ObjectiveInput() : ObjectiveInput.From(Original);
+
+    private string CurrentSnapshot() => string.Join('\u001f', input.Name, input.Address, input.CoordinatesText);
+    private Task DiscardAsync() => Closed.InvokeAsync();
+    private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
+
+    private async Task SaveAsync()
+    {
+        if (saving) return;
+        error = null;
+        if (string.IsNullOrWhiteSpace(input.Name)) { error = "Completează denumirea obiectivului."; return; }
+        if (!string.IsNullOrWhiteSpace(input.CoordinatesText) && !WorkPointCoordinates.TryParse(input.CoordinatesText, out _, out _, out var coordinatesError)) { error = coordinatesError; return; }
+        saving = true;
+        BeneficiaryObjective? saved = null;
+        try
+        {
+            saved = Original is null
+                ? await Repository.CreateAsync(BeneficiaryId, input, lifetime.Token)
+                : await Repository.UpdateAsync(Original, input, lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (ProjectOperationException exception) { error = exception.Message; }
+        catch (AccessDeniedException exception) { error = exception.Message; }
+        catch (Exception exception)
+        {
+            Logger.LogError("Objective saving failed ({ErrorType}).", exception.GetType().Name);
+            error = "Obiectivul nu a putut fi salvat. Datele formularului au fost păstrate; actualizează pagina înainte să reîncerci.";
+        }
+        finally { saving = false; }
+        if (saved is not null) { tracker?.Rebase(); await Saved.InvokeAsync(saved); }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

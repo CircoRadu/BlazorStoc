@@ -202,6 +202,9 @@ public static class WorkPointRules
     public static BeneficiaryOperationException BeneficiaryAddressTaken(string workPointName) =>
         new($"Adresa coincide cu cea a punctului de lucru «{workPointName}». Modifică sau șterge mai întâi acel punct de lucru.");
 
+    public static WorkPointOperationException HasProjects(int count) =>
+        new($"Punctul de lucru are {count} {(count == 1 ? "proiect" : "proiecte")} și nu poate fi șters. Mută sau șterge mai întâi proiectele.");
+
     public static WorkPointOperationException Changed() =>
         new("Punctul de lucru s-a schimbat între timp. Actualizează pagina și reia operația.");
 

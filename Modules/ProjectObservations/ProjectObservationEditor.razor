@@ -9,9 +9,9 @@
 <section class="product-editor" aria-labelledby="observation-editor-title">
     <div class="catalog-heading"><h2 id="observation-editor-title">@(Original is null ? "Adaugă observație" : $"Editează observația {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="proiecte-observatie-editor" About="Formularul de observație" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="observation-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="observation-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 <label class="full-width" for="observation-name">Denumire observație *<InputText id="observation-name" @bind-Value="input.Name" maxlength="200" /><ValidationMessage For="() => input.Name" /></label>
@@ -47,6 +47,7 @@
     private string AutoSummary => Original is null ? "" : ChangeReasonSummary.Build([new("Denumire observație", Original.Name, input.Name), new("Conținut", Original.Content, input.Content)]);
     private bool saving;
     private IReadOnlyList<AuditChange>? pendingChanges;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, reasonError;
     private readonly CancellationTokenSource lifetime = new();
 
@@ -57,12 +58,23 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form and the reason of a change are shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Observație", message)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Observație", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving) return;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        if (reasonError is not null) { validation = [new ValidationItem("Observație", reasonError)]; return; }
         if (Original is not null)
         {
             // Saving over existing data needs an explicit confirmation of the changed fields.

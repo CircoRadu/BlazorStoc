@@ -179,7 +179,7 @@
 .delete-confirmation-dialog code { padding:6px 12px; background:var(--c-f1f4f2); border-radius:4px; }
 .delete-error { margin:16px 0 0; }
 .delete-dialog button:disabled { opacity:.55; cursor:not-allowed; }
-.category-management-list{display:grid;gap:18px}.category-management-card{position:relative}.category-management-card>.collapsible-details>.catalog-heading{padding-right:390px}.category-management-card>.heading-actions{position:absolute;top:27px;right:24px;display:flex;align-items:center;gap:14px}.category-management-card td:last-child{text-align:right}.empty-state.compact{padding:22px}.empty-state.compact p{margin:0}
+.category-management-list{display:grid;gap:18px}.category-management-card{position:relative}.category-management-card>.collapsible-details>.catalog-heading{padding-right:390px}.category-management-card>.heading-actions{position:absolute;top:27px;right:24px;display:flex;align-items:center;gap:14px}.category-management-card td:last-child{text-align:right}.empty-state.compact{padding:22px}.empty-state.compact p{margin:0;max-width:none}
 .category-disclosure{display:flex;align-items:center;gap:14px;min-width:0;flex:1;padding:10px 12px;border:0;border-radius:7px;background:var(--c-f7faf8);color:var(--ink);text-align:left;transition:background-color .15s ease}.category-disclosure:hover{background:var(--c-eaf1ee)}.category-disclosure:hover .category-title{color:var(--green)}.category-disclosure-text{display:flex;align-items:center;gap:14px;min-width:0}.category-title{font-size:17px;font-weight:650;line-height:1.3}.category-disclosure small{color:var(--c-8b989b);font-size:11px;white-space:nowrap}
 @media(max-width:900px){.app-shell{display:block;min-width:0}.sidebar{position:static;width:100%;height:auto;min-height:0;padding:22px 18px}.sidebar-bottom{display:none}.main-shell{margin-left:0;width:100%}.topbar{height:auto;min-height:64px;padding:14px 20px;gap:14px;flex-wrap:wrap}.topbar-actions{min-width:0;flex-wrap:wrap}.workspace{padding:22px}.nav-label{margin-top:28px}.category-management-card>.collapsible-details>.catalog-heading{padding-right:24px}.category-management-card>.heading-actions{position:static;padding:0 24px 18px}}
 .soft-success{background:var(--c-e1f1eb);border:1px solid var(--c-b8dbce);color:var(--c-176d5e);border-radius:7px;padding:10px 15px;font-size:12px;font-weight:600}.soft-success:hover{background:var(--c-d3eae1)}.soft-success:disabled{opacity:.45}
@@ -816,7 +816,15 @@ tr.row-taken td:first-child { box-shadow: inset 4px 0 0 var(--c-d9a63b); }   /* 
 table.pickup-match td, table.pickup-match th { vertical-align: top; }
 table.pickup-match .pickup-cell { min-width: 0; }
 table.pickup-match .pickup-col-name { width: 38%; min-width: 22rem; }
-table.pickup-match .pickup-col-code { width: 10rem; min-width: 8rem; }
+table.pickup-match .pickup-col-code { width: 16rem; min-width: 16rem; }
+/* "Preia" and "#" sit on the middle line of the field next to them (39 px, as the name field), not of the whole (taller) row. */
+.pickup-fh { height: 39px; display: flex; align-items: center; }
+table.pickup-match .pickup-cell.no-match { border-color: var(--c-c0392b); background: color-mix(in srgb, var(--c-f8d7d3) 35%, transparent); }
+/* The note about the code sits right under the fields (5 px), starts under the code field (the cell before it is the 16 rem code column) and may run over the empty space under the next fields. */
+.pickup-code-note { display: flex; gap: .45rem; align-items: flex-start; margin: 5px 0 0; font-size: 11px; line-height: 1.35; color: var(--c-a3281c); font-weight: 600; width: max-content; max-width: 60rem; }
+.pickup-code-note.from-code { margin-left: -16rem; }
+.pickup-code-note.neutral { color: var(--c-526561); font-weight: 400; }
+.pickup-code-note.neutral .pickup-warning-icon { background: var(--c-526561); }
 table.pickup-match .pickup-col-short { width: 8rem; min-width: 7rem; padding-left: 8px; padding-right: 8px; }
 table.pickup-match .pickup-col-unit { width: 6rem; min-width: 5.25rem; padding-left: 8px; padding-right: 8px; }
 table.pickup-match textarea.pickup-name { display: block; resize: vertical; field-sizing: content; min-height: 39px; line-height: 1.35; font: inherit; font-size: 12px; padding: 9px 12px; border: 1px solid var(--c-e0e7e3); border-radius: 6px; color: var(--c-526561); }
@@ -842,9 +850,9 @@ table.pickup-match textarea.pickup-name { display: block; resize: vertical; fiel
 .lab-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
 .lab-table { width: 100%; font-size: 12px; }
 .lab-table th, .lab-table td { padding: .3rem .6rem; text-align: left; }
-.lab-table tr.lab-current td { background: var(--c-e3f1ec); }
+.lab-table tr.lab-current td { background: var(--c-eaf4f0); }
 /* Selectia pe randuri: randul se alege cu un clic oriunde pe el, marcajul rotund este calea de la tastatura si "Selecteaza tot" din antet. */
-.row-select { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--c-8fa09b); background: var(--c-ffffff); color: var(--c-ffffff); font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; vertical-align: middle; }
+.row-select { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1.5px solid var(--c-8fa09b); background: var(--c-ffffff); color: var(--c-ffffff); font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer; vertical-align: middle; }
 .row-select.on { background: var(--green); border-color: var(--c-0d5d51); }
 .row-select.mixed { background: var(--c-74a89d); border-color: var(--c-4f8478); }
 .row-select:disabled { opacity: .5; cursor: default; }
@@ -857,7 +865,7 @@ tr.selectable-row input, tr.selectable-row a { cursor: auto; }
 /* Avertizarea de modificari nesalvate sta peste orice alta fereastra (dialogul de editare al unei miscari, fereastra de creare a sablonului): fara asta se desena sub ele. */
 .delete-overlay.unsaved-overlay { z-index: 3000; }   /* above the windows over a page (.invoice-modal-backdrop 1000, .front 2000): the confirmation of closing must be seen */
 
-.pickup-invoice-head { margin:0 0 16px; padding:12px 14px; border:1px solid var(--c-d9e2de); border-radius:8px; }
+.pickup-invoice-head { margin:0 0 16px; padding:12px 14px; border:1px solid var(--c-e4eae8); border-radius:8px; }
 .verify-field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
 .verify-field small { color:var(--muted); font-weight:400; }
 .pickup-region { display:block; max-width:100%; height:auto; border:1px solid var(--line, var(--c-d9dde3)); border-radius:6px; background:var(--c-ffffff); }
@@ -869,6 +877,16 @@ button.link-like { background:none; border:0; padding:0; font:inherit; font-weig
 .entry-origin .origin-switch { align-items:center; }
 .field-label { display:block; font-size:.85rem; margin-bottom:4px; }
 .link-entries { margin:6px 0 10px; padding-left:18px; }
+/* Atasare intrari la factura, pasul 2: rezumat, comutator Total/Partial si explicatia tipului de preluare. */
+.link-summary { margin:0 0 18px; padding:12px 16px; border:1px solid var(--c-c9d3d6); border-radius:10px; }
+.link-summary > div { display:flex; gap:8px; padding:2px 0; }
+.link-summary > div > span { min-width:90px; color:var(--muted, var(--c-6b7a80)); }
+.link-question { margin:0 0 4px; }
+.link-cover { margin:14px 0 10px; }
+.movement-dialog .link-cover label.row-toggle { display:inline-flex; align-items:center; gap:10px; width:auto; }
+.movement-dialog .link-cover .row-toggle .toggle-track { flex:none; }
+.link-cover-note { margin-bottom:6px; padding:12px 16px; border-radius:10px; border:1px solid var(--c-13796a); background:#13796a14; color:var(--c-0a5a4e); }
+.link-cover-note.partial { border-color:var(--c-a63a32); background:var(--c-fbe3df); color:var(--c-a63a32); }
 .entry-origin-note { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
 .entry-origin-action { margin-left:auto; }
 /* The tinted strip reaches almost the edges of the card (6px left on each side), the tabs stay aligned with the fields. */
@@ -1987,6 +2005,16 @@ th.num .sort-header, th.right .sort-header { justify-content: flex-end; }
 .category-management-card > .collapsible-details:not([open]) { margin-bottom:0; }
 .category-management-card .category-disclosure { padding-top:6px; padding-bottom:6px; }
 .category-management-card > .heading-actions { top:7px; }
+/* Inventar / Preluare inventar: cardurile de categorie au acelasi antet compact ca Administrare -> Categorii (nu 23px sus si 18px jos in jurul barei). */
+.inventory-category-card > .collapsible-details > .catalog-heading, .inventory-category-card > .catalog-heading { padding-top:6px; padding-bottom:6px; }
+/* the generic ".catalog > :last-child" rule gives 24 px below the closed bar: none here, so the space under the bar equals the space above it. */
+.catalog.inventory-category-card > details.collapsible-details:not([open]) { margin-bottom:0 !important; }
+.inventory-category-card .category-disclosure { padding-top:6px; padding-bottom:6px; }
+.inventory-category-card .category-disclosure-text { align-items:baseline; }
+.inventory-category-card .category-disclosure-text > .category-title, .inventory-category-card .category-disclosure-text > small { line-height:1.2; margin:0; padding:0; }
+/* Small texts sit on the median (the middle of the lowercase letters) of the title, not on its baseline: measured: the small baseline ends 1.5 px above the title baseline (half the difference of the two x-heights, 9 px and 6 px). */
+.inventory-category-card .category-disclosure-text > small { position:relative; top:.5px; }
+
 .category-drag-item > .row-icon.drag, .category-drag-item.has-handle > .row-icon.drag { top:7px; }
 /* BUG-0041: Iesire multipla - continutul cardului cu 10 px mai jos, "Data iesirii" in bold. */
 .exit-operation .movement-form-top { margin-top:10px; }
@@ -2178,6 +2206,14 @@ tr.inactive-row td { color:var(--muted); }
 .display-sample .sample-row > label { display:flex; flex-direction:column; gap:6px; }
 .display-sample .sample-row > label > input, .display-sample .sample-row > label > select { display:block; width:100%; margin:0; }
 /* "Preia din ActivityApp" beside a beneficiary choice, and its window with progress and result. */
+/* Export consum: Beneficiar pe jumatate de latime cu butonul de preluare langa el; dedesubt Proiect, De la, Pana la, toate la 7 px unul de altul. */
+.consum-filter-row { display:flex; align-items:flex-end; gap:7px; }
+.consum-filter-row > :first-child { flex:0 0 50%; max-width:50%; }
+.consum-filter-row .take-button { margin:0; min-height:40px; height:40px; padding-top:0; padding-bottom:0; white-space:nowrap; }
+.consum-filter-grid { display:flex; flex-wrap:wrap; align-items:flex-end; gap:7px; margin-top:7px; }
+.consum-filter-grid > :first-child { flex:0 0 50%; max-width:50%; }
+.consum-filter-grid > label { flex:0 0 210px; }
+@media (max-width:900px) { .consum-filter-row { flex-wrap:wrap; } .consum-filter-row > :first-child, .consum-filter-grid > :first-child { flex:1 1 100%; max-width:100%; } .consum-filter-grid > label { flex:1 1 210px; } }
 .take-button { margin-left:10px; min-height:32px; padding-top:4px; padding-bottom:4px; font-size:12px; vertical-align:middle; }
 .take-dialog { min-width:min(460px, 92vw); }
 .take-summary { list-style:none; margin:12px 0; padding:0; display:grid; gap:8px; }
@@ -2386,6 +2422,7 @@ th.announcement-seen-head button, th.announcement-seen-head > * { justify-conten
 .pontaj-form label { display:grid; gap:6px; font-size:12px; font-weight:600; min-width:0; }
 .pontaj-form label input, .pontaj-form label select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; }   /* a long option of the list must not push the select over the next field */
 .pontaj-form label.wide { grid-column:1 / -1; }
+.pontaj-form > .pontaj-meal-toggle { grid-column:1 / -1; }   /* the meal voucher switch is alone on its row; the norm and the dates follow below it */
 .pontaj-type-form { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* the day type dialog is narrow: two columns, the hours choice spans both and never leaves the dialog (BUG-0058) */
 .pontaj-form label small { font-weight:400; line-height:1.4; }
 .pontaj-employees { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px 18px; margin:6px 0 14px; }
@@ -2517,7 +2554,7 @@ table.table-compact td.wrap, table.table-compact th.wrap { white-space: normal; 
 .pontaj-legend-table td > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }
 .pontaj-legend-table td > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
 .pontaj-legend-table td > .pontaj-legend-icon.row-icon { width:26px; height:26px; box-sizing:border-box; min-height:0; vertical-align:middle; }
-.pontaj-legend-row > .pontaj-chip-eraser { flex:none; margin:4px 5px 4px 0; }   /* no left margin: the switch above starts at the eraser's left edge */   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
+.pontaj-legend-row > .pontaj-chip-eraser { flex:none; margin:4px 5px 4px 0; min-width:0; padding:3px 11px; }   /* the eraser is as wide as a chip with two letters (about 36 px) and as high as every other icon */   /* no left margin: the switch above starts at the eraser's left edge */   /* the first column right of the button is the eraser's alone: wrapped rows of icons start after it, nothing sits under it */
 .pontaj-legend-row > .pontaj-chip, .pontaj-legend-chips > .pontaj-chip { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; height:26px; line-height:1; }   /* BUG-0059: the eraser (trash can) has the same height as every other icon of the legend */
 .pontaj-legend-row > .pontaj-chip .eraser-glyph, .pontaj-legend-chips > .pontaj-chip .eraser-glyph { vertical-align:baseline; flex:none; }
 /* Pontaj lunar: hours over / under the norm of the position are written in another colour (PROP-0067). */
@@ -2640,6 +2677,21 @@ td > .taken-icon.partial { margin-right:8px; }
 .manual-header > .full-width{grid-column:1 / -1}
 .manual-rows tr.manual-add-row td{padding:8px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .manual-header .pick-date{width:40%;min-width:150px}
+/* Preluare manuala: butoanele de deasupra tabelului, randurile cu intrari libere si ferestrele lor. */
+.manual-row-tools { display:flex; gap:12px; flex-wrap:wrap; padding:0 24px 14px; }
+.manual-rows th.manual-del-col,.manual-rows td.manual-del-col { width:84px; }
+.manual-rows td.manual-del-col .manual-cell-h { gap:6px; justify-content:flex-start; }
+.manual-free-cell { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:40px; }
+.manual-free-note { color:var(--muted, var(--c-6b7a80)); justify-content:flex-start; }
+.manual-empty td { padding:26px 12px; text-align:center; color:var(--muted, var(--c-6b7a80)); }
+.free-pick-total { margin-left:auto; font-weight:700; color:var(--c-0a5a4e); }
+.free-pick-match { margin-left:8px; }
+.free-wizard-pick { display:flex; gap:12px; align-items:flex-end; margin-top:4px; }
+.free-wizard-pick > div { flex:1; min-width:0; }
+.free-wizard-title { margin:22px 0 10px; font-size:1rem; }
+.free-wizard-ops { white-space:nowrap; width:84px; }
+.free-wizard-ops .row-icon + .row-icon { margin-left:6px; }
+.free-wizard-summary { margin:0 0 14px; padding:12px 16px; border:1px solid var(--c-c9d3d6); border-radius:10px; }
 
 /* Registered invoices: columns as wide as their content, the first columns of data centered, the last (Actiuni) takes the rest of the width with its icons on the right. */
 table.invoices-compact { width:auto; min-width:100%; }
@@ -2666,8 +2718,99 @@ mark.search-hit { background: var(--c-fff0a8); color: inherit; border-radius: 2p
 .taken-cell small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .taken-tag { font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 8px; background: var(--c-e3f3ef); color: var(--green); }
 .taken-tag.partial { background: var(--c-fdebdd); color: var(--c-e8590c); }
+.problem-badge { font-size: 11px; font-weight: 700; border-radius: 5px; padding: 2px 8px; border: 1px solid var(--c-dd9a92); background: var(--c-fbe3df); color: var(--c-8a2d26); cursor: pointer; }
+.problem-badge:hover { background: var(--c-f6d0ca); }
 .source-badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 5px; padding: 3px 9px; white-space: nowrap; background: var(--c-eef3ef); color: var(--c-4f6b73); }
 .source-badge.efactura { background: var(--c-e3f3ef); color: var(--green); }
 .source-badge.ocr { background: var(--c-fdebdd); color: var(--c-e8590c); }
 .source-badge.unknown { background: transparent; color: var(--muted); }
 .taken-cell small { white-space: nowrap; }
+/* Parasirea fluxului de preluare a facturii: pasul, ce se pierde, raspunsul sigur primul. */
+.leave-flow-dialog { width: min(560px, 94vw); }
+.leave-flow-subject { margin: 0 0 .9rem; color: var(--muted); font-size: 13px; }
+.leave-flow-where { display: flex; align-items: center; gap: 12px; background: var(--c-eef6f3); border: 1px solid var(--c-dcebe3); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; }
+.leave-flow-where small { display: block; color: var(--muted); }
+.leave-flow-circle { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid var(--c-13796a); color: var(--c-13796a); font-weight: 700; font-size: 14px; background: var(--c-ffffff); }
+.leave-flow-bar { display: flex; gap: 6px; margin: 0 0 12px; }
+.leave-flow-bar i { flex: 1; height: 6px; border-radius: 3px; background: var(--c-c9d3d6); }
+.leave-flow-bar i.d { background: var(--c-13796a); }
+.leave-flow-bar i.c { background: var(--c-13796a); opacity: .55; }
+.leave-flow-lost { background: var(--c-fbe3df); border: 1px solid var(--c-dd9a92); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; color: var(--c-8a2d26); font-size: 13px; }
+.leave-flow-lost ul { margin: 4px 0 0 18px; padding: 0; }
+.leave-flow-prepared { background: var(--c-eef6f3); border: 1px solid var(--c-dcebe3); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; font-size: 13px; }
+.leave-flow-prepared ul { margin: 4px 0 6px 18px; padding: 0; }
+.leave-flow-prepared span { color: var(--muted); }
+.leave-flow-error { background: var(--c-fbe3df); border: 1px solid var(--c-dd9a92); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; color: var(--c-8a2d26); font-size: 13px; }
+/* Glifa de copiere a codului propus (popup-ul de creare produs). */
+.code-field { display:flex; align-items:center; gap:8px; margin-top:6px; }
+.code-field > input { flex:1 1 auto; min-width:0; margin-top:0; }
+.row-icon.copy { color:var(--green); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V6a2 2 0 0 1 2-2h9'/%3E%3C/svg%3E"); }
+.row-icon.copied { color:var(--green); border-color:var(--green); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.code-field .row-icon { width:39px; height:39px; }
+.recognized-note { color:var(--green); font-weight:600; }
+.auto-changes { margin-top:12px; border:1px solid var(--c-ecd08a, #ecd08a); background:var(--c-fff6df, #fff6df); border-radius:10px; padding:10px 14px; font-size:13px; }
+.auto-changes > strong { display:block; margin-bottom:4px; }
+.auto-change { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; padding:8px 0; border-top:1px solid var(--c-f0e2b4, #f0e2b4); }
+.auto-change:first-of-type { border-top:0; }
+.auto-change.reverted { color:var(--muted); }
+.auto-diff { display:inline-block; margin-top:3px; background:var(--c-ffffff); border:1px solid var(--c-f0e2b4, #f0e2b4); border-radius:5px; padding:2px 6px; font-size:12px; }
+.auto-diff del { background:var(--c-fbe3df, #fbe3df); color:var(--c-8a2d26, #8a2d26); } .auto-diff ins { background:var(--c-dcebe3); color:var(--c-0f6a4f, #0f6a4f); text-decoration:none; }
+
+/* ValidationPopup: every missing element of a form at once, grouped. */
+.validation-dialog { width:min(520px,calc(100vw - 32px)); }
+.validation-group { margin:14px 0 4px; font-size:11px; font-weight:700; letter-spacing:.05em; color:var(--muted); }
+.validation-list { list-style:none; margin:0 0 4px; padding:0; }
+.validation-list li { display:flex; align-items:flex-start; gap:10px; padding:7px 10px; border-radius:6px; font-size:13px; }
+.validation-list li:nth-child(odd) { background:var(--c-f7faf8); }
+.validation-dot { flex:none; width:8px; height:8px; margin-top:6px; border-radius:50%; background:var(--c-a3332c); }
+
+/* PROP-0074: objective select (project editor, offer pickup): select takes 50% of the row, 5px before the "+ Obiectiv nou" button. */
+.objective-choice { display:flex; align-items:center; gap:5px; }
+.objective-choice > label { flex:0 1 50%; display:flex; align-items:center; gap:10px; min-width:0; }
+.objective-choice > label select { flex:1 1 auto; width:100%; min-width:0; }
+.objective-choice > button { flex:none; }
+
+/* PROP-0074: a project is linked to an objective OR to an existing work point (two toggle buttons). */
+.target-mode { display:flex; align-items:center; gap:5px; }
+.target-mode-label { margin-right:5px; font-size:13px; font-weight:600; }
+.target-mode button[aria-pressed="true"] { font-weight:700; box-shadow:inset 0 0 0 2px currentColor; }
+
+/* PROP-0077: numbered project tables. */
+.num-col { width:56px; text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+/* PROP-0075: print icon for the rows of the year table of Pontaj. */
+.row-icon.print { color:var(--c-4f6b73); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6'/%3E%3Cpath d='M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2'/%3E%3Crect x='6' y='14' width='12' height='7'/%3E%3C/svg%3E"); }
+
+/* Bonuri de masa (Pontaj): the four figures of the situation of a month. */
+.pontaj-meal-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0 18px; }
+.pontaj-meal-stats .stat { border:1px solid var(--c-e4eae8); border-radius:8px; padding:10px 14px; }
+.pontaj-meal-stats .stat small { display:block; color:var(--c-60766c); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+.pontaj-meal-stats .stat strong { font-size:24px; }
+.pontaj-meal-stats .stat.highlight { background:var(--c-eaf4f0); border-color:var(--c-9fc9bd); }
+@media (max-width:640px) { .pontaj-meal-stats { grid-template-columns:repeat(2,1fr); } }
+
+/* Bonuri de masa: the days timed otherwise than worked, one collapsible section per type of day (closed by default). */
+.pontaj-meal-sections { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.pontaj-meal-section { border:1px solid var(--c-e4eae8); border-radius:8px; background:var(--c-ffffff); }
+.pontaj-meal-section > summary { display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; list-style:none; font-weight:600; }
+.pontaj-meal-section > summary::-webkit-details-marker { display:none; }
+.pontaj-meal-section > summary::before { content:"\25B8"; color:var(--c-60766c); transition:transform .15s; }
+.pontaj-meal-section[open] > summary::before { transform:rotate(90deg); }
+.pontaj-meal-name { flex:1; }
+.pontaj-meal-code { display:inline-block; min-width:28px; text-align:center; padding:1px 6px; border-radius:4px; background:var(--c-eef3ef); font-size:12px; }
+.pontaj-meal-section ul { list-style:none; margin:0; padding:4px 14px 10px 38px; border-top:1px solid var(--c-e4eae8); }
+.pontaj-meal-section li { display:flex; gap:16px; padding:5px 0; }
+.pontaj-meal-date { width:90px; }
+.pontaj-meal-weekday { width:90px; color:var(--c-60766c); }
+
+.pontaj-meal-stats.pontaj-meal-stats-3 { grid-template-columns:repeat(3,1fr); }
+
+/* The month grid in its popup scrolls inside its own box (both ways), so the horizontal scroll bar is always at the bottom of the visible grid and not far below the fold. */
+.pontaj-month-dialog .table-scroll, .pontaj-view-dialog .table-scroll { max-height:max(260px, calc(100vh - 400px)); overflow:auto; }
+
+/* Export icons of the rows of the year table of Pontaj, and the legend above that table. */
+.row-icon.xlsx { color:var(--c-3a8964); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M9 13l4 5M13 13l-4 5'/%3E%3C/svg%3E"); }
+.row-icon.pdf { color:var(--c-a63a32); --row-icon-shape:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z'/%3E%3Cpath d='M14 3v5h5'/%3E%3Cpath d='M8 13h8M8 17h5'/%3E%3C/svg%3E"); }
+.pontaj-row-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 22px; padding:10px 24px; border-bottom:1px solid var(--c-e4eae8); font-size:12px; color:var(--c-60766c); }
+.pontaj-row-legend > span { display:inline-flex; align-items:center; gap:8px; }
+.pontaj-row-legend .row-icon { width:26px; height:26px; pointer-events:none; cursor:default; }

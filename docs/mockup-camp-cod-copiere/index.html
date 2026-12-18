@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: camp cod cu glifa de copiere in clipboard</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c;--ink:#192d31}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f5f7f6;padding:26px}
+h1{font-size:18px;margin:0 0 4px}.lead{color:var(--muted);margin:0 0 20px;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;max-width:1200px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{margin:0 0 2px;font-size:14px}.card>small{display:block;color:var(--muted);margin-bottom:12px}
+label{display:block;font-size:12px;font-weight:600;color:#36514b}
+.code-field{display:flex;align-items:center;gap:8px;margin-top:6px}
+.code-field input{flex:1 1 auto;min-width:0;height:39px;border:1px solid #e0e7e3;border-radius:6px;padding:10px 12px;font:inherit;font-size:12px;color:#526561;font-weight:400}
+.code-field input:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.ico{position:relative;width:39px;height:39px;border:1px solid #c9d6d2;border-radius:6px;background:#fff;cursor:pointer;flex:none;color:var(--green);padding:0}
+.ico::before{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;background:currentColor;-webkit-mask:var(--s) center/contain no-repeat;mask:var(--s) center/contain no-repeat}
+.ico.copy{--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='11' height='11' rx='2'/%3E%3Cpath d='M5 15V6a2 2 0 0 1 2-2h9'/%3E%3C/svg%3E")}
+.ico.copied{border-color:var(--green);--s:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.ico:hover:not(:disabled){background:#edf5f0}.ico:disabled{opacity:.45;cursor:default}
+.ico.hover{background:#edf5f0}
+.tip{position:relative;display:inline-block}
+.tip b{position:absolute;right:0;bottom:46px;white-space:nowrap;background:#192d31;color:#fff;font-size:11px;font-weight:500;padding:5px 9px;border-radius:5px}
+.tip b:after{content:"";position:absolute;right:14px;top:100%;border:5px solid transparent;border-top-color:#192d31}
+.note{display:block;margin-top:6px;color:var(--muted);font-size:11px;font-weight:400}
+.rules{max-width:1200px;margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 22px 16px}.rules h3{margin:14px 0 4px}.rules ul{margin:6px 0 0 18px;padding:0}.rules li{margin:4px 0}
+</style></head><body>
+<h1>Câmpul „Cod produs” cu glifa de copiere în clipboard</h1>
+<p class="lead">Fereastra de creare produs (Adaugă produs / Pregătește produs nou din Preluare factură): lângă câmpul de cod apare o glifă care copiază în clipboard codul propus, ca să-l poți lipi în altă parte (căutare, furnizor, e-mail).</p>
+<div class="grid">
+
+<div class="card"><h2>1 · Cod completat</h2><small>Starea normală</small>
+<label>Cod produs *<span class="code-field"><input value="MSTAY8"><button class="ico copy" type="button" title="Copiază codul în clipboard" aria-label="Copiază codul în clipboard"></button></span><span class="note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</span></label></div>
+
+<div class="card"><h2>2 · Mouse deasupra</h2><small>Indicația apare ca titlu al butonului</small>
+<label>Cod produs *<span class="code-field"><input value="MSTAY8"><span class="tip"><b>Copiază codul în clipboard</b><button class="ico copy hover" type="button" aria-label="Copiază codul în clipboard"></button></span></span><span class="note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</span></label></div>
+
+<div class="card"><h2>3 · După clic</h2><small>Bifă verde cca 1,6 secunde; cititoarele de ecran aud „Codul a fost copiat în clipboard.”</small>
+<label>Cod produs *<span class="code-field"><input value="MSTAY8"><span class="tip"><b>Cod copiat</b><button class="ico copied" type="button" aria-label="Copiază codul în clipboard"></button></span></span><span class="note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</span></label></div>
+
+<div class="card"><h2>4 · Cod gol</h2><small>Butonul este dezactivat (nu există ce copia)</small>
+<label>Cod produs *<span class="code-field"><input value="" placeholder=""><button class="ico copy" type="button" disabled title="Copiază codul în clipboard" aria-label="Copiază codul în clipboard"></button></span><span class="note">Introdu codul stabilit de producător. Codul trebuie să fie unic în catalog.</span></label></div>
+
+<div class="card"><h2>5 · Cod lung</h2><small>Câmpul se strânge, glifa rămâne vizibilă</small>
+<label>Cod produs *<span class="code-field"><input value="FD7203-LONG-CODE-2026-EXTENDED-MODEL-VARIANT-0042"><button class="ico copy" type="button" title="Copiază codul în clipboard" aria-label="Copiază codul în clipboard"></button></span><span class="note">Se copiază codul întreg, nu doar partea vizibilă.</span></label></div>
+
+<div class="card"><h2>6 · Produs cu parametri (Model)</h2><small>La subcategoriile cu parametri câmpul se numește „Model”; se copiază modelul scris</small>
+<label>Model *<span class="code-field"><input value="MSTAY8"><button class="ico copy" type="button" title="Copiază codul în clipboard" aria-label="Copiază codul în clipboard"></button></span><span class="note">Introdu modelul stabilit de producător, fără variantă (aceasta se alege mai jos).</span></label></div>
+</div>
+
+<div class="rules"><h3>Reguli</h3><ul>
+<li><b>Unde apare:</b> în fereastra de creare produs (produs nou și produs pregătit din Preluare factură), la dreapta câmpului de cod. La editarea unui produs existent nu apare.</li>
+<li><b>Ce se copiază:</b> codul din câmp, fără spațiile de la început și de la sfârșit (cum se va salva).</li>
+<li><b>Feedback:</b> glifa devine bifă verde ~1,6 s și indicația spune „Cod copiat”; un mesaj discret pentru cititoare de ecran confirmă copierea. Dacă browserul refuză copierea, nu se schimbă nimic.</li>
+<li><b>Gol:</b> butonul este dezactivat. Același stil ca iconițele de pe rândurile tabelelor (39 px, la fel de înalt ca și câmpul).</li>
+<li><b>Conexiune:</b> copierea folosește clipboard-ul browserului pe HTTPS/localhost; pe o adresă HTTP din rețea se folosește metoda veche prin selecție, tot fără extensii.</li>
+</ul></div>
+</body></html>

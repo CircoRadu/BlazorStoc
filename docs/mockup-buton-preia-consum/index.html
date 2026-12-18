@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: butonul Preia din ActivityApp (Export consum)</title>
+<style>
+:root{--green:#0f7a63;--line:#d9e0dc;--muted:#6b7a74;--bg:#f5f7f6}
+body{font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:#1c2a25;margin:0;padding:24px}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:14px;margin:28px 0 8px}
+.note{color:var(--muted);font-size:12px;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;margin-bottom:8px}
+.bad{background:#fde2e2;color:#8a1c1c}.good{background:#d9f3e8;color:#0b5a46}
+.card{background:#fff;border-radius:14px;padding:22px;max-width:980px;box-shadow:0 1px 4px #0001}
+label{display:block;font-size:12px;font-weight:600;color:#33433d}
+.box{display:block;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--muted);background:#fff;min-height:18px}
+.take{background:#e3efff;color:#173a6b;border:1px solid #a9c6f0;border-radius:8px;font-weight:600;font-size:12px;padding:0 14px;height:38px;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:20px}
+.primary{background:var(--green);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600}
+.csv{background:#ece3f7;color:#4b2a7a;border:1px solid #cdb8ea;border-radius:8px;padding:10px 16px;font-weight:600}
+/* inainte: butonul este o celula a grilei */
+.before{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px}
+.before .take{width:100%;height:34px}
+/* dupa */
+.after .row{display:flex;gap:12px;align-items:flex-end}
+.after .row>.field{flex:0 0 50%;max-width:50%}
+.after .row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px 24px;margin-top:16px}
+.after .row2 .wide{grid-column:span 1}
+</style></head><body>
+<h1>Export consum: butonul „Preia din ActivityApp”</h1>
+<p class="note">Butonul este acum o celulă a grilei de filtre: se întinde pe toată coloana din dreapta și împinge „De la” / „Până la” în rânduri separate.</p>
+
+<h2><span class="tag bad">Acum</span></h2>
+<div class="card"><div class="before">
+  <div><label>Beneficiar<span class="box">Toți beneficiarii</span></label></div>
+  <button class="take" type="button">Preia din ActivityApp</button>
+  <div><label>Proiect<span class="box">Toate proiectele</span></label></div>
+  <div><label>De la<span class="box">zz.ll.aaaa 📅</span></label></div>
+  <div><label>Până la<span class="box">zz.ll.aaaa 📅</span></label></div>
+</div>
+<div class="actions"><span class="primary">Arată consumul</span><span class="csv">Descarcă CSV</span></div></div>
+
+<h2><span class="tag good">Propus</span></h2>
+<p class="note">Câmpul Beneficiar are jumătate din lățimea formularului, iar butonul stă pe același rând, imediat după casetă, cu aceeași înălțime (38 px) și aliniat jos cu caseta. Dedesubt: Proiect, De la și Până la pe un singur rând. Aceeași regulă se aplică și celorlalte pagini cu acest buton lângă alegerea beneficiarului (Taskuri, Analiză de risc, Oferte).</p>
+<div class="card after">
+  <div class="row">
+    <div class="field"><label>Beneficiar<span class="box">Toți beneficiarii</span></label></div>
+    <button class="take" type="button">Preia din ActivityApp</button>
+  </div>
+  <div class="row2">
+    <div><label>Proiect<span class="box">Toate proiectele</span></label></div>
+    <div><label>De la<span class="box">zz.ll.aaaa 📅</span></label></div>
+    <div><label>Până la<span class="box">zz.ll.aaaa 📅</span></label></div>
+  </div>
+  <div class="actions"><span class="primary">Arată consumul</span><span class="csv">Descarcă CSV</span></div>
+</div>
+</body></html>

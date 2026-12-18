@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: Preluare manuală factură - intrări libere (mai multe produse)</title>
+<style>
+:root{--green:#13796a;--green-d:#0f665a;--line:#e4eae8;--muted:#60766c;--red:#a83a36;--amber:#7a5a00}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#192d31;background:#f5f7f6;padding:24px}
+h1{margin:0 0 4px;font-size:24px}.sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px;max-width:1200px;margin-bottom:18px}
+h2{margin:0 0 12px;font-size:16px}.count{display:inline-block;background:#eef3ef;color:#748a7e;font-size:11px;font-weight:700;padding:3px 9px;border-radius:5px;margin-left:6px}
+.tools{display:flex;gap:12px;margin:12px 0 14px}
+button{height:40px;padding:0 18px;border-radius:8px;border:1px solid;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.primary{background:var(--green);border-color:var(--green);color:#fff}.primary:hover{background:var(--green-d)}
+.primary[disabled]{opacity:.45;cursor:not-allowed}
+.add{background:#e7f4ef;border-color:#9fd0c3;color:#0d5b4e}
+.nav{background:#eef3f6;border-color:#c5d3dc;color:#3a5668}
+.danger{background:var(--red);border-color:var(--red);color:#fff}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;letter-spacing:.06em;text-align:left;color:var(--muted);padding:10px 12px;background:#f7faf8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th.n,td.n{text-align:right}
+.inp{height:36px;border:1px solid #c9d6d2;border-radius:8px;padding:0 10px;color:#8da09a;background:#fff;display:flex;align-items:center}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;border-bottom:1px solid var(--line)}
+.ico{width:32px;height:32px;padding:0;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;background:#fff}
+.ico.del{border-color:#e1b4b0;color:var(--red)}.ico.edit{border-color:#e6cf8a;color:var(--amber)}
+.badge{display:inline-block;background:#e7f4ef;color:#0d5b4e;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:8px}
+.sel{width:20px;height:20px;border-radius:50%;border:1.5px solid #b8c4be;display:inline-block;vertical-align:middle;cursor:pointer}
+.sel.on{background:var(--green);border-color:var(--green);position:relative}
+.sel.on::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.match{background:#e7f4ef;color:#0d5b4e;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;margin-left:6px}
+.warn{color:var(--amber);font-size:12px;margin-top:8px}
+.overlay{position:fixed;inset:0;background:rgba(20,40,35,.45);display:none;align-items:flex-start;justify-content:center;padding-top:50px;z-index:5;overflow:auto}
+.overlay.top{z-index:9;background:rgba(20,40,35,.35)}
+.overlay.open{display:flex}
+.dialog{width:900px;max-width:94vw;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(20,40,35,.25);overflow:hidden;margin-bottom:40px}
+.head{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#f1f7f4;border-bottom:1px solid var(--line);color:var(--green);font-weight:700}
+.help{border:1px solid #b9cfc8;border-radius:6px;background:#fff;color:var(--green);font-size:12px;padding:3px 10px;font-weight:600}
+.body{padding:20px 28px 26px}
+.steps{display:flex;justify-content:center;margin:0 0 22px}
+.step{position:relative;display:flex;flex-direction:column;align-items:center;flex:1;max-width:14rem;color:var(--muted);font-size:13px;text-align:center}
+.step::before{content:"";position:absolute;top:17px;right:50%;width:100%;height:3px;background:#c9d3d6}.step:first-child::before{display:none}
+.step b{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;border:3px solid #c9d3d6;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.step span{margin-top:5px}
+.step.on b{border-color:var(--green);color:var(--green);box-shadow:0 0 0 4px #13796a22}.step.on::before{background:var(--green)}.step.on span{color:#0a5a4e;font-weight:600}
+.step.done b{background:var(--green);border-color:var(--green);color:#fff}.step.done::before{background:var(--green)}.step.done span{color:#0a5a4e;font-weight:600}
+label.f{display:block;font-weight:600;font-size:13px}
+.pick{display:flex;gap:12px;margin-top:8px;align-items:flex-start}
+.select{flex:1;position:relative}
+.select input{width:100%;height:42px;border:1px solid #c9d6d2;border-radius:8px;padding:0 12px;font:inherit}
+.select input:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.list{position:absolute;left:0;right:0;top:46px;background:#fff;border:1px solid #c9d6d2;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.12);max-height:200px;overflow:auto;z-index:2;display:none}
+.list div{padding:9px 12px;cursor:pointer;font-size:13px}.list div:hover{background:#eef6f3}
+.list small{color:var(--muted);display:block}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+.actions{display:flex;gap:14px;margin-top:22px;align-items:center}
+.total{margin-left:auto;font-weight:700;color:#0d5b4e}
+.pname{margin:0 0 12px;font-size:13px}.pname b{font-size:15px}
+.err{color:var(--red);font-size:12px;margin-top:8px;display:none}
+.legend{max-width:1200px;margin:0 0 16px;color:var(--muted);font-size:12px}.legend b{color:#192d31}
+.staged{margin-top:22px}.staged h3{margin:0 0 8px;font-size:14px}
+.info{background:#f6faf8;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:13px;margin-bottom:14px}
+</style></head><body>
+
+<h1>Preluare manuală factură nouă</h1>
+<p class="sub">Introdu factura furnizorului și produsele ei, apoi apasă „Preia factura": factura se înregistrează o singură dată, iar fiecare rând devine o intrare în stoc legată de ea sau o intrare liberă existentă legată de factură.</p>
+<p class="legend"><b>Mockup interactiv (varianta cu mai multe produse).</b> „Preia intrări libere" → scrie un cod (ex. „DS-2"), „Arată intrări libere" → în popupul nou bifezi intrările → „Adaugă la listă". Repetă cu alt cod (ex. „DS-7616", „DHI"); același cod încă o dată îți redeschide intrările lui. „Continuă" arată verificarea, iar „Preia în factură" generează în tabel <b>un rând pentru fiecare cod de produs</b>. Creionul unui rând din factură deschide direct popupul intrărilor acelui produs.</p>
+
+<div class="card">
+  <h2>Factura</h2>
+  <div style="display:flex;gap:16px;flex-wrap:wrap">
+    <div><small style="color:var(--muted)">Furnizor *</small><div class="inp" style="width:340px;color:#192d31">TELESYSTEM SRL</div></div>
+    <div><small style="color:var(--muted)">Număr factură *</small><div class="inp" style="width:200px;color:#192d31">TSS.00118184.FC</div></div>
+    <div><small style="color:var(--muted)">Moneda *</small><div class="inp" style="width:90px;color:#192d31">Lei</div></div>
+    <div><small style="color:var(--muted)">Data emiterii *</small><div class="inp" style="width:150px;color:#192d31">09/12/2026</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Produsele facturii <span class="count" id="cnt">0</span></h2>
+  <div class="tools">
+    <button class="add" onclick="addNew()">＋ Intrare nouă</button>
+    <button class="add" onclick="openWizard()">⇲ Preia intrări libere</button>
+  </div>
+  <table>
+    <thead><tr><th style="width:90px"></th><th style="width:60px">NR. CRT.</th><th>COD PRODUS *</th><th class="n" style="width:120px">CANTITATE *</th><th style="width:150px">PREȚ *</th><th>DESCRIERE INTRARE</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div id="empty" class="empty">Tabelul este gol. Adaugă o intrare nouă sau preia intrări libere existente.</div>
+  <div class="actions"><button class="primary" id="take" disabled>Preia factura</button><span class="note" id="summary" style="margin:0"></span></div>
+</div>
+
+<!-- Wizard: pasul 1 lista de produse, pasul 2 verificare -->
+<div class="overlay" id="ov"><div class="dialog">
+  <div class="head"><span>✥ Preia intrări libere</span><span class="help">? Ajutor</span></div>
+  <div class="body">
+    <div class="steps"><div class="step on" id="s1"><b>1</b><span>Produse și intrări</span></div><div class="step" id="s2"><b>2</b><span>Verificare</span></div></div>
+
+    <div id="w1">
+      <label class="f">Produs *</label>
+      <div class="pick">
+        <div class="select">
+          <input id="q" placeholder="Scrie codul sau denumirea produsului…" autocomplete="off" oninput="filter()" onfocus="filter()">
+          <div class="list" id="list"></div>
+        </div>
+        <button class="primary" onclick="showEntries()">Arată intrări libere</button>
+      </div>
+      <div class="err" id="err1">Alege un produs din listă.</div>
+      <p class="note">Alegi un produs, bifezi intrările lui libere într-un popup, apoi poți scrie alt cod. Același cod scris din nou îți redeschide intrările alese.</p>
+
+      <div class="staged">
+        <h3>De preluat în factură <span class="count" id="scnt">0</span></h3>
+        <table>
+          <thead><tr><th style="width:90px"></th><th>COD PRODUS</th><th class="n" style="width:100px">INTRĂRI</th><th class="n" style="width:120px">CANTITATE</th><th>DATE INTRĂRI</th></tr></thead>
+          <tbody id="stg"></tbody>
+        </table>
+        <div id="sempty" class="empty">Niciun produs ales încă.</div>
+      </div>
+      <div class="err" id="err3">Adaugă cel puțin un produs cu intrări libere.</div>
+      <div class="actions"><button class="primary" onclick="toStep2()">Continuă</button><button class="danger" onclick="closeW()">Anulează</button><span class="total" id="stot"></span></div>
+    </div>
+
+    <div id="w2" style="display:none">
+      <div class="info" id="inf"></div>
+      <table>
+        <thead><tr><th>COD PRODUS</th><th>INTRĂRI (DATA · BUC. · FURNIZOR)</th><th class="n" style="width:110px">CANTITATE</th></tr></thead>
+        <tbody id="rev"></tbody>
+      </table>
+      <div class="warn" id="warn" style="display:none">⚠ Unele intrări sunt înregistrate pentru alt furnizor decât cel al facturii (TELESYSTEM SRL). Le poți prelua, dar verifică.</div>
+      <div class="actions"><button class="primary" onclick="commit()">Preia în factură</button><button class="nav" onclick="step(1)">Înapoi</button><button class="danger" onclick="closeW()">Anulează</button><span class="total" id="rtot"></span></div>
+      <p class="note">Stocul nu se modifică: intrările libere se leagă de factură la „Preia factura”.</p>
+    </div>
+  </div>
+</div></div>
+
+<!-- Popup nou: intrările libere ale unui produs -->
+<div class="overlay top" id="ove"><div class="dialog" style="width:820px">
+  <div class="head"><span id="et">Intrări libere</span><span class="help">? Ajutor</span></div>
+  <div class="body">
+    <p class="pname">Intrări libere pentru <b id="pn"></b></p>
+    <table>
+      <thead><tr><th style="width:44px"></th><th>DATA</th><th class="n">BUC.</th><th>MOTIV</th><th>FURNIZOR</th><th>REFERINȚĂ</th><th>DESCRIERE</th></tr></thead>
+      <tbody id="ent"></tbody>
+    </table>
+    <div class="err" id="err2">Bifează cel puțin o intrare.</div>
+    <div class="actions"><button class="primary" id="eok" onclick="takeEntries()">Adaugă la listă</button><button class="danger" onclick="closeE()">Anulează</button><span class="total" id="tot"></span></div>
+    <p class="note">Intrările deja alese pentru alte produse sau pe alte rânduri ale facturii nu apar în listă. Intrările cu furnizorul facturii sunt primele.</p>
+  </div>
+</div></div>
+
+<!-- Confirmare ștergere -->
+<div class="overlay top" id="ovd"><div class="dialog" style="width:460px"><div class="head"><span>Ștergi rândul?</span></div><div class="body">
+  <p id="dm" style="margin-top:0"></p>
+  <div class="actions"><button class="danger" onclick="delConfirm()">Continuă</button><button class="nav" onclick="document.getElementById('ovd').classList.remove('open')">Anulează</button></div>
+</div></div></div>
+
+<script>
+const products=[
+ {id:1,code:"DS-2CD1047G0-L 2,8mm",name:"Cameră IP 4MP bullet"},
+ {id:2,code:"DS-2CE10D8T-PIR",name:"Cameră HDTVI 2MP PIR"},
+ {id:3,code:"DHI-NVR5216-4KS2",name:"NVR 16 canale"},
+ {id:4,code:"REM25",name:"Rack 25 U"},
+ {id:5,code:"DS-7616NI-K2",name:"NVR 16 canale 2 HDD"}];
+const free={
+ 1:[{id:11,d:"12.10.2026",q:1,m:"Inventar / corecție în plus",s:"TELESYSTEM SRL",r:"—",t:"Preluare din baza veche"},
+    {id:12,d:"03.11.2026",q:4,m:"Transport / avizare",s:"TELESYSTEM SRL",r:"Aviz 5521",t:"Transport 1 din 2"},
+    {id:13,d:"17.11.2026",q:6,m:"Transport / avizare",s:"TELESYSTEM SRL",r:"Aviz 5604",t:"Transport 2 din 2"},
+    {id:14,d:"20.11.2026",q:2,m:"Inventar / corecție în plus",s:"—",r:"—",t:"Corecție stoc"}],
+ 2:[{id:21,d:"05.11.2026",q:3,m:"Transport / avizare",s:"ALTEX ROMANIA SRL",r:"Aviz 880",t:"Transport"}],
+ 3:[{id:31,d:"17.11.2026",q:1,m:"Inventar / corecție în plus",s:"—",r:"—",t:"Inventar depozit"}],
+ 4:[],
+ 5:[{id:51,d:"03.11.2026",q:2,m:"Transport / avizare",s:"TELESYSTEM SRL",r:"Aviz 5521",t:"Transport 1 din 2"},
+    {id:52,d:"17.11.2026",q:3,m:"Transport / avizare",s:"TELESYSTEM SRL",r:"Aviz 5604",t:"Transport 2 din 2"}]};
+const SUP="TELESYSTEM SRL";
+let rows=[],nid=1,staged=[],wsel=null,eMode=null,picked=new Set(),pendingDel=null;
+const P=id=>products.find(p=>p.id===id), E=(pid,ids)=>free[pid].filter(e=>ids.includes(e.id)), sum=a=>a.reduce((x,e)=>x+e.q,0);
+const plural=(n,a,b)=>n+" "+(n==1?a:b);
+
+/* ===== tabelul facturii ===== */
+function render(){
+  const tb=document.getElementById("rows");tb.innerHTML="";
+  rows.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    if(r.kind==="new"){
+      tr.innerHTML=`<td><button class="ico del" title="Șterge rândul" onclick="askDel(${r.id})">🗑</button></td><td>${i+1}</td>
+      <td><div class="inp">Caută după cod sau denumire…</div></td><td><div class="inp" style="width:90px"></div></td><td><div class="inp" style="width:90px"></div></td><td><div class="inp"></div></td>`;
+    }else{
+      const p=P(r.pid),en=E(r.pid,r.ids);
+      tr.innerHTML=`<td style="white-space:nowrap"><button class="ico edit" title="Editează intrările alese pentru ${p.code}" onclick="editRow(${r.id})">✎</button> <button class="ico del" title="Șterge rândul ${p.code}" onclick="askDel(${r.id})">🗑</button></td><td>${i+1}</td>
+      <td><b>${p.code}</b><span class="badge">Intrări libere (${r.ids.length})</span><div class="note" style="margin:2px 0 0">${p.name}</div></td>
+      <td class="n"><b>${sum(en)}</b></td><td style="color:var(--muted)">— (intrări existente)</td><td style="color:var(--muted)">${en.map(e=>e.d).join(", ")}</td>`;
+    }
+    tb.appendChild(tr);
+  });
+  document.getElementById("cnt").textContent=rows.length;
+  document.getElementById("empty").style.display=rows.length?"none":"";
+  document.getElementById("take").disabled=!rows.length;
+  const nf=rows.filter(r=>r.kind==="free").length,nn=rows.length-nf;
+  document.getElementById("summary").textContent=rows.length?`${nn} ${nn==1?"intrare nouă":"intrări noi"} · ${nf} ${nf==1?"rând":"rânduri"} cu intrări libere existente`:"";
+}
+function addNew(){rows.push({id:nid++,kind:"new"});render()}
+function askDel(id){const r=rows.find(x=>x.id===id);pendingDel=id;
+  document.getElementById("dm").textContent=r.kind==="free"?"Rândul cu intrări libere este scos din factură; intrările rămân libere, nemodificate.":"Rândul introdus este șters din factură.";
+  document.getElementById("ovd").classList.add("open")}
+function delConfirm(){rows=rows.filter(x=>x.id!==pendingDel);document.getElementById("ovd").classList.remove("open");render()}
+
+/* ===== wizard ===== */
+function usedElsewhere(exceptPid){const s=new Set();
+  rows.forEach(r=>{if(r.kind==="free"&&r.pid!==exceptPid)r.ids.forEach(i=>s.add(i))});
+  staged.forEach(r=>{if(r.pid!==exceptPid)r.ids.forEach(i=>s.add(i))});return s}
+function openWizard(){staged=[];wsel=null;document.getElementById("q").value="";step(1);renderStaged();document.getElementById("ov").classList.add("open")}
+function closeW(){document.getElementById("ov").classList.remove("open")}
+function step(n){
+  document.getElementById("w1").style.display=n==1?"":"none";document.getElementById("w2").style.display=n==2?"":"none";
+  document.getElementById("s1").className="step "+(n==1?"on":"done");document.getElementById("s2").className="step "+(n==2?"on":"");
+}
+function filter(){
+  const v=document.getElementById("q").value.toLowerCase(),l=document.getElementById("list");
+  const m=products.filter(p=>(p.code+" "+p.name).toLowerCase().includes(v));
+  l.innerHTML=m.map(p=>`<div onclick="choose(${p.id})"><b>${p.code}</b><small>${p.name}</small></div>`).join("")||"<div style='color:#60766c'>Niciun produs găsit.</div>";
+  l.style.display="block";
+  const exact=products.find(p=>p.code.toLowerCase()===v);wsel=exact?exact.id:(wsel&&P(wsel).code.toLowerCase()===v?wsel:null);
+}
+function choose(id){wsel=id;document.getElementById("q").value=P(id).code;document.getElementById("list").style.display="none";document.getElementById("err1").style.display="none"}
+document.addEventListener("click",e=>{if(!e.target.closest(".select"))document.getElementById("list").style.display="none"});
+function showEntries(){if(!wsel){document.getElementById("err1").style.display="block";return}openEntries(wsel,"stage")}
+function renderStaged(){
+  const tb=document.getElementById("stg");
+  tb.innerHTML=staged.map(r=>{const en=E(r.pid,r.ids);return `<tr><td style="white-space:nowrap"><button class="ico edit" title="Editează intrările pentru ${P(r.pid).code}" onclick="openEntries(${r.pid},'stage')">✎</button> <button class="ico del" title="Scoate ${P(r.pid).code} din listă" onclick="unstage(${r.pid})">🗑</button></td>
+    <td><b>${P(r.pid).code}</b><div class="note" style="margin:2px 0 0">${P(r.pid).name}</div></td><td class="n">${r.ids.length}</td><td class="n"><b>${sum(en)}</b></td><td style="color:var(--muted)">${en.map(e=>e.d).join(", ")}</td></tr>`}).join("");
+  document.getElementById("sempty").style.display=staged.length?"none":"";
+  document.getElementById("scnt").textContent=staged.length;
+  const n=staged.reduce((a,r)=>a+r.ids.length,0),q=staged.reduce((a,r)=>a+sum(E(r.pid,r.ids)),0);
+  document.getElementById("stot").textContent=staged.length?`${plural(staged.length,"produs","produse")} · ${plural(n,"intrare","intrări")} · ${q} buc.`:"";
+  document.getElementById("err3").style.display="none";
+}
+function unstage(pid){staged=staged.filter(r=>r.pid!==pid);renderStaged()}
+function toStep2(){
+  if(!staged.length){document.getElementById("err3").style.display="block";return}
+  const n=staged.reduce((a,r)=>a+r.ids.length,0),q=staged.reduce((a,r)=>a+sum(E(r.pid,r.ids)),0);
+  document.getElementById("inf").innerHTML=`În tabelul facturii se vor genera <b>${plural(staged.length,"rând","rânduri")}</b>, câte unul pentru fiecare cod de produs. ${rows.some(r=>r.kind==="free"&&staged.some(s=>s.pid===r.pid))?"Produsele care au deja rând cu intrări libere pe factură își actualizează rândul.":""}`;
+  document.getElementById("rev").innerHTML=staged.map(r=>`<tr><td><b>${P(r.pid).code}</b></td><td>${E(r.pid,r.ids).map(e=>`${e.d} · ${e.q} buc. · ${e.s}`).join("<br>")}</td><td class="n"><b>${sum(E(r.pid,r.ids))}</b></td></tr>`).join("");
+  document.getElementById("warn").style.display=staged.some(r=>E(r.pid,r.ids).some(e=>e.s!==SUP&&e.s!=="—"))?"":"none";
+  document.getElementById("rtot").textContent=`${plural(staged.length,"produs","produse")} · ${plural(n,"intrare","intrări")} · ${q} buc.`;
+  step(2);
+}
+function commit(){
+  staged.forEach(s=>{const ex=rows.find(r=>r.kind==="free"&&r.pid===s.pid);
+    if(ex)ex.ids=[...new Set([...ex.ids,...s.ids])];else rows.push({id:nid++,kind:"free",pid:s.pid,ids:[...s.ids]})});
+  staged=[];closeW();render();
+}
+
+/* ===== popupul intrărilor libere ale unui produs (din wizard sau din tabelul facturii) ===== */
+function openEntries(pid,mode){
+  eMode=mode;wsel=pid;
+  if(mode==="stage"){const s=staged.find(r=>r.pid===pid);const inv=rows.find(r=>r.kind==="free"&&r.pid===pid);picked=new Set(s?s.ids:[]);}
+  else{picked=new Set(rows.find(r=>r.id===pid).ids)}
+  if(mode==="row"){wsel=rows.find(r=>r.id===pid).pid}
+  fillEntries();document.getElementById("ove").classList.add("open");
+}
+function editRow(id){eMode="row";const r=rows.find(x=>x.id===id);wsel=r.pid;picked=new Set(r.ids);fillEntries();document.getElementById("ove").classList.add("open")}
+function closeE(){document.getElementById("ove").classList.remove("open")}
+function fillEntries(){
+  const p=P(wsel);document.getElementById("pn").textContent=p.code+" — "+p.name;
+  document.getElementById("et").textContent="Intrări libere · "+p.code;
+  document.getElementById("eok").textContent=eMode==="row"?"Salvează alegerea":"Adaugă la listă";
+  const used=usedElsewhere(wsel);
+  // intrările produsului deja alese ca rând pe factură nu se mai oferă în wizard (se editează din rând)
+  const onInvoice=eMode==="stage"?new Set(rows.filter(r=>r.kind==="free"&&r.pid===wsel).flatMap(r=>r.ids)):new Set();
+  let list=free[wsel].filter(e=>!used.has(e.id)&&!onInvoice.has(e.id));
+  list=[...list.filter(e=>e.s===SUP),...list.filter(e=>e.s!==SUP)];
+  const tb=document.getElementById("ent");
+  if(!list.length)tb.innerHTML=`<tr><td colspan="7" class="empty">Produsul nu are intrări libere disponibile.</td></tr>`;
+  else tb.innerHTML=list.map(e=>`<tr><td><span class="sel ${picked.has(e.id)?"on":""}" onclick="tog(${e.id})"></span></td><td>${e.d}</td><td class="n">${e.q}</td><td>${e.m}</td><td>${e.s}${e.s===SUP?'<span class="match">furnizorul facturii</span>':""}</td><td>${e.r}</td><td>${e.t}</td></tr>`).join("");
+  upd();
+}
+function tog(id){picked.has(id)?picked.delete(id):picked.add(id);fillEntries()}
+function upd(){
+  const en=E(wsel,[...picked]);
+  document.getElementById("tot").textContent=en.length?`${plural(en.length,"intrare","intrări")} · ${sum(en)} buc.`:"";
+  document.getElementById("err2").style.display="none";
+}
+function takeEntries(){
+  if(!picked.size){document.getElementById("err2").style.display="block";return}
+  if(eMode==="row"){const r=rows.find(x=>x.pid===wsel&&x.kind==="free");r.ids=[...picked];render();}
+  else{const s=staged.find(r=>r.pid===wsel);if(s)s.ids=[...picked];else staged.push({pid:wsel,ids:[...picked]});
+    document.getElementById("q").value="";wsel=null;renderStaged();}
+  closeE();
+}
+render();
+</script>
+</body></html>

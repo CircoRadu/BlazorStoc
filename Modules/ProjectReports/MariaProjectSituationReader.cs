@@ -58,7 +58,7 @@ public sealed class MariaProjectSituationReader(
         var totalReserved = new Dictionary<int, int>();
         foreach (var id in ids) totalReserved[id] = (await reservations.GetHoldersAsync(id, cancellationToken).ConfigureAwait(false)).Sum(holder => holder.Quantity);
         var received = await components.GetReceivedAsync(projectId, cancellationToken).ConfigureAwait(false);
-        return ProjectSituationRules.Compute(projectId, project.Name, new SituationInput(lines, delivered, names, stock, suppliers) { DeliveredByComponent = byComponent, OutsideDelivered = outsideDelivered, ProjectReserved = projectReserved, TotalReserved = totalReserved, Received = received });
+        return ProjectSituationRules.Compute(projectId, project.DisplayName, new SituationInput(lines, delivered, names, stock, suppliers) { DeliveredByComponent = byComponent, OutsideDelivered = outsideDelivered, ProjectReserved = projectReserved, TotalReserved = totalReserved, Received = received });
     }
 
     public async Task<IReadOnlyList<ReserveSuggestion>> GetReserveSuggestionsAsync(int productId, CancellationToken cancellationToken = default)

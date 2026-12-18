@@ -1,0 +1,221 @@
+@using BlazorStoc.Services
+@inject ICurrencyRepository Repository
+@inject ILogger<CurrenciesPanel> Logger
+@implements IDisposable
+@* Nomenclator -> Monede: the currencies offered where a currency is chosen (manual invoice pickup). The ISO code is filled in when the name is a known currency.
+   A currency an invoice uses cannot be deleted; changing it first shows a warning, then an editor that requires a reason. *@
+
+<p class="muted" style="margin:16px 0 8px">Monedele care se oferă la alegerea monedei (de exemplu la preluarea manuală a unei facturi). O monedă folosită de facturi nu se poate șterge, doar dezactiva; modificarea ei cere confirmare și motiv.</p>
+@if (error is not null) { <div class="error-banner" role="alert">@error</div> }
+@if (notice is not null) { <div class="success-banner" role="status">@notice</div> }
+
+<section class="catalog">
+    <div class="catalog-heading"><h2>Monede <span class="count-badge">@currencies.Count</span></h2></div>
+    <form class="filters" @onsubmit="AddAsync" @onsubmit:preventDefault>
+        <label class="search-box"><span>＋</span><input id="currency-new-name" aria-label="Denumirea monedei noi" placeholder="Denumirea monedei (de exemplu Lire sterline)…" maxlength="@CurrencyRules.NameMaximumLength" disabled="@busy" value="@newName" @oninput="NewNameChanged" list="currency-suggestions" /></label>
+        <label class="search-box"><input id="currency-new-code" aria-label="Codul ISO al monedei noi" placeholder="Cod ISO (3 litere)" maxlength="3" style="text-transform:uppercase" disabled="@busy" value="@newCode" @oninput="NewCodeChanged" /></label>
+        <datalist id="currency-suggestions">@foreach (var item in CurrencyRules.Suggestions) { <option value="@item.Name">@item.Code</option> }</datalist>
+        <button type="submit" class="primary" disabled="@(busy || string.IsNullOrWhiteSpace(newName))">Adaugă moneda</button>
+    </form>
+    <small class="form-note" style="padding:0 24px">@(codeAuto ? "Codul ISO a fost completat automat; îl poți corecta." : "Pentru o monedă cunoscută, codul ISO se completează singur după denumire.")</small>
+    @if (loading)
+    {
+        <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă</h3></div>
+    }
+    else if (currencies.Count == 0)
+    {
+        <div class="empty-state"><span class="empty-icon">▦</span><h3>Nu există monede</h3><p>Adaugă prima monedă de mai sus.</p></div>
+    }
+    else
+    {
+        <IconLegend />
+        <Paged Items="currencies" Id="currencies" Context="pageRows">
+        <div class="table-scroll"><table class="system-types" id="currencies-table"><thead><tr><th>ORDINE</th><th>DENUMIRE</th><th>COD ISO</th><th>IMPLICITĂ</th><th>FOLOSITĂ</th><th>STARE</th><th></th></tr></thead><tbody>
+        @foreach (var item in pageRows)
+        {
+            var currency = item;
+            var position = currencies.IndexOf(currency);
+            <tr @key="currency.Id" class="@(currency.Active ? "" : "inactive-row")" id="@($"currency-{currency.Id}")">
+                <td>
+                    <button type="button" class="row-icon up" aria-label="@($"Mută {currency.Name} mai sus")" disabled="@(busy || position <= 0)" @onclick="() => MoveAsync(currency, -1)" title="@($"Mută {currency.Name} mai sus")"></button>
+                    <button type="button" class="row-icon down" aria-label="@($"Mută {currency.Name} mai jos")" disabled="@(busy || position == currencies.Count - 1)" @onclick="() => MoveAsync(currency, 1)" title="@($"Mută {currency.Name} mai jos")"></button>
+                </td>
+                <td><strong>@currency.Name</strong></td>
+                <td>@currency.Code</td>
+                <td>
+                    @if (currency.IsDefault) { <span class="badge">Implicită</span> }
+                    else { <button type="button" class="refresh act-confirm" disabled="@(busy || !currency.Active)" title="@($"Stabilește {currency.Name} ca monedă implicită")" aria-label="@($"Stabilește {currency.Name} ca monedă implicită")" @onclick="() => SetDefaultAsync(currency)">Fă implicită</button> }
+                </td>
+                <td>@(currency.InUse ? $"{currency.InvoiceCount} {(currency.InvoiceCount == 1 ? "factură" : "facturi")}" : "—")</td>
+                <td><ToggleSwitch Compact Value="currency.Active" ValueChanged="value => SetActiveAsync(currency, value)" Disabled="busy" AriaLabel="@($"Activă: {currency.Name}")" /></td>
+                <td>
+                    <button type="button" class="row-icon edit" aria-label="@($"Modifică moneda {currency.Name}")" title="@($"Modifică moneda {currency.Name}")" disabled="@busy" @onclick="() => StartEdit(currency)"></button>
+                    <button type="button" class="row-icon delete" aria-label="@($"Șterge moneda {currency.Name}")" disabled="@(busy || currency.InUse || currency.IsDefault)"
+                            title="@(currency.InUse ? CurrencyRules.DeleteBlockedMessage(currency.InvoiceCount) : currency.IsDefault ? CurrencyRules.DefaultCannotDeleteMessage : $"Șterge moneda {currency.Name}")" @onclick="() => deleting = currency"></button>
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+        </Paged>
+    }
+</section>
+
+@if (warning is { } used)
+{
+    <AppDialog TitleId="currency-warning-title" Title="Moneda este folosită" Alert Tone="warning" OnClose="CancelDialogs">
+        <ChildContent>
+            <p id="currency-warning-text">Moneda <strong>@used.Name (@used.Code)</strong> este folosită de <strong>@used.InvoiceCount @(used.InvoiceCount == 1 ? "factură" : "facturi")</strong>. Modificarea denumirii sau a codului se vede la toate aceste facturi și rămâne în jurnal, cu motivul. Dacă vrei doar să nu se mai ofere la facturi noi, dezactiveaz-o.</p>
+            <div class="editor-actions">
+                <button type="button" id="currency-warning-continue" class="primary" @onclick="ContinueEdit">Am înțeles, continuă</button>
+                <button type="button" class="danger" @onclick="CancelDialogs">Renunță</button>
+            </div>
+        </ChildContent>
+    </AppDialog>
+}
+@if (editing is { } edited)
+{
+    <AppDialog TitleId="currency-edit-title" HelpTopic="nomenclator-monede" HelpAbout="Modificarea unei monede" PanelClass="movement-dialog" OnClose="CancelDialogs">
+        <TitleContent>Modifică moneda @edited.Name</TitleContent>
+        <ChildContent>
+            <fieldset disabled="@busy">
+                <label class="full-width" for="currency-edit-name">Denumire *
+                    <input id="currency-edit-name" maxlength="@CurrencyRules.NameMaximumLength" value="@editName" @oninput="args => editName = args.Value?.ToString() ?? string.Empty" /></label>
+                <label class="full-width" for="currency-edit-code">Cod ISO *
+                    <input id="currency-edit-code" maxlength="3" style="text-transform:uppercase" value="@editCode" @oninput="args => editCode = args.Value?.ToString() ?? string.Empty" /></label>
+                @if (edited.InUse)
+                {
+                    <label class="full-width" for="currency-edit-reason">Motivare *
+                        <textarea id="currency-edit-reason" rows="2" maxlength="@ChangeReasonRules.MaximumLength" value="@editReason" @oninput="args => editReason = args.Value?.ToString() ?? string.Empty"></textarea></label>
+                }
+                @if (editError is not null) { <div class="validation-message" role="alert">@editError</div> }
+                <div class="editor-actions">
+                    <button type="button" id="currency-edit-save" class="primary" @onclick="SaveEditAsync">@(busy ? "Se salvează…" : "Salvează")</button>
+                    <button type="button" class="danger" @onclick="CancelDialogs">Anulează</button>
+                </div>
+            </fieldset>
+        </ChildContent>
+    </AppDialog>
+}
+@if (deleting is { } doomed)
+{
+    <AppDialog TitleId="currency-delete-title" Title="Ștergerea monedei" Alert OnClose="CancelDialogs">
+        <ChildContent>
+            <p>Ștergi moneda <strong>@doomed.Name (@doomed.Code)</strong>? Nicio factură nu o folosește. Operația rămâne în jurnal.</p>
+            <div class="editor-actions">
+                <button type="button" id="currency-delete-confirm" class="danger" disabled="@busy" @onclick="DeleteAsync">Șterge</button>
+                <button type="button" class="refresh act-close" @onclick="CancelDialogs">Renunță</button>
+            </div>
+        </ChildContent>
+    </AppDialog>
+}
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private List<Currency> currencies = [];
+    private bool loading = true, busy, codeAuto;
+    private string? error, notice, editError;
+    private string newName = "", newCode = "", editName = "", editCode = "", editReason = "";
+    private Currency? warning, editing, deleting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RunAsync(async () => { currencies = [.. await Repository.GetAllAsync(lifetime.Token)]; }, null);
+        loading = false;
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+
+    private void NewNameChanged(ChangeEventArgs args)
+    {
+        newName = args.Value?.ToString() ?? string.Empty;
+        // The code follows the name while it is a known currency and the user did not type another code.
+        if (newCode.Length == 0 || codeAuto)
+        {
+            var known = CurrencyRules.CodeOfName(newName);
+            newCode = known ?? (codeAuto ? "" : newCode);
+            codeAuto = known is not null;
+        }
+    }
+
+    private void NewCodeChanged(ChangeEventArgs args)
+    {
+        newCode = (args.Value?.ToString() ?? string.Empty).ToUpperInvariant();
+        codeAuto = false;
+        if (newName.Length == 0 && CurrencyRules.NameOfCode(newCode) is { } name) { newName = name; codeAuto = false; }
+    }
+
+    private void Replace(Currency updated)
+    {
+        var index = currencies.FindIndex(item => item.Id == updated.Id);
+        if (index >= 0) currencies[index] = updated; else currencies.Add(updated);
+    }
+
+    private async Task ReloadAsync() => currencies = [.. await Repository.GetAllAsync(lifetime.Token)];
+
+    // Runs one operation: busy while it runs; the message of a refused operation is shown, the list is reloaded after a stale version.
+    private async Task<bool> RunAsync(Func<Task> operation, string? success)
+    {
+        if (busy) return false;
+        busy = true; error = null; notice = null;
+        try { await operation(); notice = success; return true; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is CurrencyOperationException or AccessDeniedException)
+        {
+            error = ex.Message;
+            if (ex.Message == CurrencyRules.StaleMessage) { try { await ReloadAsync(); } catch (Exception) { } }
+        }
+        catch (Exception ex) { Logger.LogError("Currency operation failed ({ErrorType}).", ex.GetType().Name); error = "Operația nu a putut fi salvată. Reîncarcă pagina și reîncearcă."; }
+        finally { busy = false; }
+        return false;
+    }
+
+    private async Task AddAsync()
+    {
+        if (await RunAsync(async () => { currencies.Add(await Repository.CreateAsync(newName, newCode, lifetime.Token)); }, "Moneda a fost adăugată."))
+        { newName = ""; newCode = ""; codeAuto = false; }
+    }
+
+    private Task SetActiveAsync(Currency currency, bool active) => RunAsync(async () => Replace(await Repository.SetActiveAsync(currency, active, lifetime.Token)),
+        active ? "Moneda a fost activată." : "Moneda a fost dezactivată: nu se mai oferă la alegeri noi.");
+
+    private Task SetDefaultAsync(Currency currency) => RunAsync(async () => { await Repository.SetDefaultAsync(currency, lifetime.Token); await ReloadAsync(); }, "Moneda implicită a fost schimbată.");
+
+    private Task MoveAsync(Currency currency, int direction) => RunAsync(async () => { await Repository.MoveAsync(currency, direction, lifetime.Token); await ReloadAsync(); }, null);
+
+    private void StartEdit(Currency currency)
+    {
+        error = null; notice = null; editError = null; editReason = "";
+        editName = currency.Name; editCode = currency.Code;
+        if (currency.InUse) warning = currency; else editing = currency;
+    }
+
+    private void ContinueEdit() { editing = warning; warning = null; }
+
+    private void CancelDialogs() { warning = null; editing = null; deleting = null; editError = null; }
+
+    private async Task SaveEditAsync()
+    {
+        if (editing is not { } target || busy) return;
+        busy = true; editError = null;
+        try
+        {
+            Replace(await Repository.UpdateAsync(target, editName, editCode, editReason, lifetime.Token));
+            editing = null; notice = "Moneda a fost modificată.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is CurrencyOperationException or AccessDeniedException)
+        {
+            editError = ex.Message;
+            if (ex.Message == CurrencyRules.StaleMessage) { editing = null; error = ex.Message; try { await ReloadAsync(); } catch (Exception) { } }
+        }
+        catch (Exception ex) { Logger.LogError("Currency edit failed ({ErrorType}).", ex.GetType().Name); editError = "Operația nu a putut fi salvată. Reîncarcă pagina și reîncearcă."; }
+        finally { busy = false; }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (deleting is not { } target) return;
+        deleting = null;
+        await RunAsync(async () => { await Repository.DeleteAsync(target, lifetime.Token); currencies.RemoveAll(item => item.Id == target.Id); }, "Moneda a fost ștearsă.");
+    }
+}

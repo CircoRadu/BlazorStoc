@@ -18,7 +18,7 @@ public sealed class MariaOfferRepository(
 {
 
     private const string Select = """
-        SELECT o.id,o.number,o.revision,o.title,o.category,o.beneficiary_id,COALESCE(b.name,''),o.project_id,COALESCE(p.name,''),o.system_type_id,t.name,o.template_id,o.file_name,o.created_by,o.created_utc
+        SELECT o.id,o.number,o.revision,o.title,o.category,o.beneficiary_id,COALESCE(b.name,''),o.project_id,COALESCE(CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),''),o.system_type_id,t.name,o.template_id,o.file_name,o.created_by,o.created_utc
         FROM offers o LEFT JOIN beneficiaries b ON b.id=o.beneficiary_id LEFT JOIN projects p ON p.id=o.project_id LEFT JOIN system_types t ON t.id=o.system_type_id
         """;
 
@@ -106,6 +106,7 @@ public sealed class MariaOfferRepository(
         if (OfferRules.Key(number).Length == 0) throw new OfferException(OfferMessages.NumberRequired);
         if (request.BeneficiaryId <= 0) throw new OfferException(OfferMessages.BeneficiaryRequired);
         if (request.ProjectId is null && SystemTypeRules.Clean(request.NewProjectName).Length == 0) throw new OfferException(OfferMessages.ProjectRequired);
+        if (request.ProjectId is null && request.NewProjectObjectiveId <= 0 && request.NewProjectWorkPointId <= 0) throw new OfferException(OfferMessages.ObjectiveRequired);
         var lines = request.Lines.Where(line => line.Name.Trim().Length > 0 && line.Quantity > 0).ToList();
         if (lines.Count == 0) throw new OfferException(OfferMessages.NoLines);
         var beneficiary = (await beneficiaries.GetBeneficiariesAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(item => item.Id == request.BeneficiaryId)
@@ -119,7 +120,7 @@ public sealed class MariaOfferRepository(
             project = await projects.GetAsync(projectId, cancellationToken).ConfigureAwait(false) ?? throw new OfferException(OfferMessages.ProjectMissing);
             if (project.BeneficiaryId != beneficiary.Id) throw new OfferException(OfferMessages.ProjectMissing);
         }
-        else project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = SystemTypeRules.Clean(request.NewProjectName) }, cancellationToken).ConfigureAwait(false);
+        else project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, ObjectiveId = request.NewProjectObjectiveId, WorkPointId = request.NewProjectWorkPointId, Name = SystemTypeRules.Clean(request.NewProjectName) }, cancellationToken).ConfigureAwait(false);
         if (request.SystemTypeId is { } typeId)
         {
             var existing = (await components.GetForProjectAsync(project.Id, true, cancellationToken).ConfigureAwait(false)).FirstOrDefault(item => item.SystemTypeId == typeId);

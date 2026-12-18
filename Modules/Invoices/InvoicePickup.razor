@@ -16,7 +16,9 @@
 @inject ISupplierRepository Suppliers
 @inject ISupplierInvoiceRepository SupplierInvoices
 @inject IProductImageStore ImageStore
+@inject IProductTagRepository TagRepository
 @inject IJSRuntime JS
+@inject UnsavedChanges LeaveGuard
 @inject InvoiceLabSettings Lab
 @inject ILogger<InvoicePickup> Logger
 @implements IAsyncDisposable
@@ -359,9 +361,11 @@ else if (step == 2)
                             var item = pick[index];
                             var rowHasBadNumber = ShownColumns.Any(column => NotANumber(column, item.Cells.GetValueOrDefault(column.Id, "")));
                             var warningColumnId = (ShownColumns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Name) ?? ShownColumns.First()).Id;
+                            var codeNote = CodeNoteOf(item);
+                            var codeBeforeNote = ShownColumns.TakeWhile(column => column.Id != warningColumnId).LastOrDefault()?.Meaning == InvoiceColumnMeanings.Code;
                             <tr class="@(IsOff(item) ? "row-off" : null)">
-                                <td><RowSelect Selected="@(!IsOff(item))" AriaLabel="@($"Preia rândul {item.RowIndex + 1}")" SelectedChanged="@(value => ToggleRow(item.RowIndex, value))" /></td>
-                                <td>@(item.RowIndex + 1)</td>
+                                <td><div class="pickup-fh"><RowSelect Selected="@(!IsOff(item))" AriaLabel="@($"Preia rândul {item.RowIndex + 1}")" SelectedChanged="@(value => ToggleRow(item.RowIndex, value))" /></div></td>
+                                <td><div class="pickup-fh">@(item.RowIndex + 1)</div></td>
                                 @foreach (var column in ShownColumns)
                                 {
                                     var id = column.Id;
@@ -373,7 +377,8 @@ else if (step == 2)
                                             @* The name is shown whole: the field grows in height with the text. *@
                                             <textarea class="pickup-cell pickup-name" rows="@NameRows(cellText)" aria-label="@column.Title, rândul @(index + 1)" value="@cellText" @onchange="args => EditCell(at, id, args.Value?.ToString() ?? string.Empty)"></textarea>
                                         }
-                                        else {<input class="pickup-cell @(notNumber ? "invalid" : "")" data-numeric="@(IsNumeric(column) ? "" : null)" inputmode="@(IsNumeric(column) ? "decimal" : null)" aria-label="@column.Title, rândul @(index + 1)" aria-invalid="@(notNumber ? "true" : null)" title="@(notNumber ? "Valoarea nu este citită ca număr: corecteaz-o după factură." : null)" value="@item.Cells.GetValueOrDefault(id, "")" @onchange="args => EditCell(at, id, args.Value?.ToString() ?? string.Empty)" />}
+                                        else {<input class="pickup-cell @(notNumber ? "invalid" : "") @(codeNote is { Missing: true } && column.Meaning == InvoiceColumnMeanings.Code ? "no-match" : "")" data-numeric="@(IsNumeric(column) ? "" : null)" inputmode="@(IsNumeric(column) ? "decimal" : null)" aria-label="@column.Title, rândul @(index + 1)" aria-invalid="@(notNumber ? "true" : null)" title="@(notNumber ? "Valoarea nu este citită ca număr: corecteaz-o după factură." : column.Meaning == InvoiceColumnMeanings.Code && cellText.Length > 0 ? cellText : null)" value="@item.Cells.GetValueOrDefault(id, "")" @onchange="args => EditCell(at, id, args.Value?.ToString() ?? string.Empty)" />}
+                                        @if (id == warningColumnId && codeNote is { } note) { <p class="pickup-code-note @(note.Missing ? "" : "neutral") @(codeBeforeNote ? "from-code" : "")" role="@(note.Missing ? "alert" : "status")"><span class="pickup-warning-icon" aria-hidden="true">!</span><span>@note.Text</span></p> }
                                         @if (OcrDoubt(cellText) is { Length: > 0 } doubt) { <span class="uncertain-badge" title="@(InvoiceAmbiguity.Flag(doubt))">⚠ caractere nesigure din OCR: @doubt</span> }
                                         @if (rowHasBadNumber && id == warningColumnId) { <p class="pickup-row-warning" role="alert"><span class="pickup-warning-icon" aria-hidden="true">!</span> Atenție: unele valori din acest rând nu sunt numere (câmpurile cu fundal roșu). Corectați-le.</p>
                                             @if (RowPicture(item, [.. ShownColumns.Where(column => NotANumber(column, item.Cells.GetValueOrDefault(column.Id, "")))]) is { } rowPicture) { <img class="pickup-region pickup-row-picture" src="@rowPicture" alt="Rândul din factură, cu valorile necitite ca număr încadrate" /> } }</td>
@@ -465,7 +470,6 @@ else
         </div>
         @* The same messages under the button: on a scrolled page the ones at the top are out of sight. *@
         @if (finalizeError is not null) { <div class="error-banner" role="alert">@finalizeError</div> }
-        @if (showFinalizeBlockers) { @foreach (var reason in FinalizeBlockedReasons()) { <div class="invoice-warning" role="status">⚠ @reason</div> } }
     </section>
 }
 
@@ -491,7 +495,7 @@ else
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
     @if (step == 2 && step2Error is not null) { <div class="error-banner" role="alert">@step2Error</div> }
     @if (step == 2 && supplierError is not null) { <div class="error-banner" role="alert">@supplierError</div> }
-    @if (showBlockers) { @foreach (var reason in NextBlockedReasons()) { <div class="invoice-warning" role="status">⚠ @reason</div> } }
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
 }
 
 </PageBoundary>

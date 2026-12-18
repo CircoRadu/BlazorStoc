@@ -89,7 +89,7 @@
                 @if (Listed.Count > 0) { <label class="search-box"><span>⌕</span><input id="anaf-ef-search" type="search" aria-label="Caută facturi după emitent sau număr" placeholder="Caută după furnizor sau număr factură…" autocomplete="off" @bind="efSearch" @bind:event="oninput" />@if (SearchActive) { <button type="button" class="search-clear" id="anaf-ef-search-clear" title="Șterge căutarea" aria-label="Șterge căutarea" @onclick="ClearSearch">✕</button> }</label> }
             </div>
         }
-        @if (Listed.Count == 0) { <p class="muted" id="anaf-ef-empty">@(efList.Messages.Count == 0 ? "Nu există facturi descărcate pe server." : "Toate facturile descărcate aparțin emitenților excluși.")</p> }
+        @if (Listed.Count == 0) { <p class="muted" id="anaf-ef-empty">@(!efList.Messages.Any(IsListed) ? "Nu există facturi descărcate pe server." : "Toate facturile descărcate aparțin emitenților excluși.")</p> }
         else if (Visible.Count == 0) { <p class="muted" id="anaf-ef-search-empty">Nicio factură nu se potrivește cu „@efSearch.Trim()”.</p> }
         else
         {
@@ -97,7 +97,7 @@
                 <div class="table-scroll"><table id="anaf-ef-table"><thead><tr><SortTh Key="date">DATA ÎNCĂRCĂRII ÎN RO-EFACTURA</SortTh><SortTh Key="taken">PRELUATĂ</SortTh><SortTh Key="name">NUME EMITENT</SortTh><SortTh Key="number">NR. FACTURĂ</SortTh><SortTh Key="template">ȘABLON</SortTh><SortTh Key="total">VALOARE TOTALĂ</SortTh><SortTh Key="upload">ID ÎNCĂRCARE</SortTh><SortTh Key="downloads">DESCĂRCĂRI AZI</SortTh><SortTh Key="excluded">FACTURILE EMITENTULUI</SortTh><th><span class="sr-only">Acțiuni</span></th></tr></thead>
                 <tbody>@foreach (var message in pageRows)
                 {
-                    <tr @key="(message.Id, toggleEpoch)" class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenCell(message)</td><td title="@($"CUI emitent: {message.IssuerCif}")">@Marked(message.IssuerName)</td><td>@NumberCell(message)</td><td @onclick:stopPropagation="true">@TemplateIcon(message)</td><td>@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
+                    <tr @key="(message.Id, toggleEpoch)" class="selectable-row" @onclick="() => RowClickAsync(message)" title="@RowTitle(message)"><td>@(message.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@TakenCell(message)</td><td title="@($"CUI emitent: {message.IssuerCif}")">@if (message.ReadProblem.Length > 0) { <button type="button" class="problem-badge" aria-label="@($"Problemă la factura {message.UploadId}: vezi cauza")" title="Vezi cauza problemei" @onclick="() => ShowProblem(message)" @onclick:stopPropagation="true">Problemă</button> <small class="muted">CUI @message.IssuerCif</small> } else { @Marked(message.IssuerName) }</td><td>@NumberCell(message)</td><td @onclick:stopPropagation="true">@TemplateIcon(message)</td><td>@(message.Total is { } total ? total.ToString("N2", CultureInfo.GetCultureInfo("ro-RO")) + " " + message.Currency : "")</td><td>@message.UploadId</td><td>@DownloadBadge(message)</td><td @onclick:stopPropagation="true"><ToggleSwitch Compact="true" Value="@(!IsExcluded(message))" ValueChanged="(bool shown) => ToggleIssuerAsync(message, shown)" Disabled="@(busy || message.IssuerCif.Length == 0)" OnText="Afișate" OffText="Excluse" AriaLabel="@($"Facturile emitentului {message.IssuerName} {message.IssuerCif}: afișate sau excluse din listă")" Title="@(IsExcluded(message) ? "Emitent exclus: facturile lui sunt ascunse din listă. Pune-l pe Afișate ca să reapară." : "Emitent afișat. Pune-l pe Excluse ca să-i ascunzi facturile din listă.")" /></td>
                         <td>@if (EFacturaRules.IsMessageId(message.Id)) { <button type="button" class="row-icon view" disabled="@busy" aria-label="@($"Vizualizează factura {message.UploadId}")" title="@($"Vizualizează factura {message.UploadId}")" @onclick="() => ViewInvoiceAsync(message)" @onclick:stopPropagation="true"></button> <button type="button" class="row-icon link" disabled="@busy" aria-label="@($"Preia factura {message.UploadId} în Preluare factură")" title="@($"Preia factura {message.UploadId} în Preluare factură")" @onclick="() => RowClickAsync(message)" @onclick:stopPropagation="true"></button> <a class="row-icon load" @onclick:stopPropagation="true" href="@($"/api/anaf/efactura/{message.Id}")" download aria-label="@($"Descarcă factura {message.UploadId} (ZIP)")" title="@($"Descarcă factura {message.UploadId} (ZIP)")"></a> }</td></tr>
                 }</tbody></table></div>
             </Paged>
@@ -155,6 +155,26 @@
             <tbody>@foreach (var issuer in done.Issuers) { <tr><td>@issuer.Name</td><td>@issuer.Cui</td><td><span class="count-badge">@issuer.Count</span></td><td>@(issuer.Excluded ? "Exclus" : "Afișat")</td></tr> }</tbody></table></div>
         }
         <div class="editor-actions"><button type="button" class="refresh act-close" id="anaf-ef-summary-close" @onclick="CloseSummary">Închide</button></div>
+    </AppDialog>
+}
+
+@if (problemList is { Count: > 0 } && summary is null)
+{
+    <AppDialog PanelClass="template-popup" Title="@(problemList.Count == 1 ? "Factură cu problemă" : "Facturi cu probleme")" LabelledBy="anaf-ef-problem-title" HelpTopic="preluare-efactura" HelpAbout="Facturi cu probleme" OnClose="CloseProblems">
+        <p id="anaf-ef-problem-title">@(problemList.Count == 1 ? "Datele acestei facturi nu au putut fi citite sau factura nu a putut fi descărcată." : $"Datele a {problemList.Count} facturi nu au putut fi citite sau facturile nu au putut fi descărcate.") Rămân în tabel, cu insigna „Problemă”.</p>
+        <div class="table-scroll"><table id="anaf-ef-problems"><thead><tr><th>ID ÎNCĂRCARE</th><th>CUI</th><th>DATA ÎNCĂRCĂRII</th><th>CAUZA</th></tr></thead>
+        <tbody>@foreach (var item in problemList) { <tr><td>@item.UploadId</td><td>@item.IssuerCif</td><td>@(item.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@item.ReadProblem</td></tr> }</tbody></table></div>
+        <div class="editor-actions"><button type="button" class="refresh act-close" id="anaf-ef-problem-close" @onclick="CloseProblems">Închide</button></div>
+    </AppDialog>
+}
+
+@if (anafMessages is { Count: > 0 } && summary is null && problemList is null)
+{
+    <AppDialog PanelClass="template-popup" Title="@(anafMessages.Count == 1 ? "Mesaj de eroare de la ANAF" : "Mesaje de eroare de la ANAF")" LabelledBy="anaf-ef-messages-title" HelpTopic="preluare-efactura" HelpAbout="Mesaje de eroare ANAF" OnClose="CloseAnafMessages">
+        <p id="anaf-ef-messages-title">@(anafMessages.Count == 1 ? "ANAF a trimis un mesaj care nu este o factură." : $"ANAF a trimis {anafMessages.Count} mesaje care nu sunt facturi.") Nu apar în tabel; textul lor este aici.</p>
+        <div class="table-scroll"><table id="anaf-ef-messages"><thead><tr><th>DATA</th><th>TIP</th><th>ID ÎNCĂRCARE</th><th>DETALII</th></tr></thead>
+        <tbody>@foreach (var item in anafMessages) { <tr><td>@(item.CreatedAt?.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture))</td><td>@item.Type</td><td>@item.UploadId</td><td>@item.Details</td></tr> }</tbody></table></div>
+        <div class="editor-actions"><button type="button" class="refresh act-close" id="anaf-ef-messages-close" @onclick="CloseAnafMessages">Închide</button></div>
     </AppDialog>
 }
 
@@ -217,7 +237,10 @@
     private sealed record PickupSummary(string Title, string Message, int Total, int Shown, int Excluded, bool Job, int Fetched, int Existing, int Failed, IReadOnlyList<IssuerCount> Issuers);
     private bool IsExcluded(EFacturaMessage item) => item.IssuerCif.Length > 0 && excluded.Contains(EFacturaRules.NormalizeCif(item.IssuerCif) ?? item.IssuerCif);
     // Listed: what the "show excluded issuers" switch lets through; Visible: that list narrowed by the search text.
-    private IReadOnlyList<EFacturaMessage> Listed => efList is null ? [] : showExcluded ? efList.Messages : efList.Messages.Where(item => !IsExcluded(item)).ToList();
+    // An entry reaches the table only once its data were read from the downloaded ZIP (issuer, number or total); until then it is not shown.
+    private static bool IsRead(EFacturaMessage item) => item.IssuerName.Length > 0 || item.Number.Length > 0 || item.Total is not null;
+    private static bool IsListed(EFacturaMessage item) => IsRead(item) || item.ReadProblem.Length > 0;
+    private IReadOnlyList<EFacturaMessage> Listed => efList is null ? [] : efList.Messages.Where(item => IsListed(item) && (showExcluded || !IsExcluded(item))).ToList();
     private IReadOnlyList<EFacturaMessage> Visible => SearchActive ? Listed.Where(item => EFacturaSearch.Matches(item, efSearch)).ToList() : Listed;
     private string efSearch = "";
     private bool SearchActive => efSearch.Trim().Length > 0;
@@ -348,15 +371,37 @@
             wasRunning = false; showProgress = false; confirmCloseProgress = false;
             await OnJobFinishedAsync();
         }
+        else if (Job.PendingNoticeFor(me) is not null)
+        {
+            // The end of the pickup can be seen before the page knows it was running: the list is read again from the downloaded ZIPs all the same.
+            await OnJobFinishedAsync();
+        }
         StateHasChanged();
     });
+
+    // Invoices with a problem (data unreadable or download failed) are told once per page in a window; the badge in the table shows the cause again at any time.
+    private List<EFacturaMessage>? problemList;
+    private readonly HashSet<string> notifiedProblems = [];
+    private void ShowProblem(EFacturaMessage item) => problemList = [item];
+    private void CloseProblems() => problemList = null;
+    // Messages of ANAF that are not invoices (errors about an upload): not in the table, told once per page in a window.
+    private List<EFacturaMessage>? anafMessages;
+    private readonly HashSet<string> notifiedAnafMessages = [];
+    private void CloseAnafMessages() => anafMessages = null;
+    private void NotifyNewProblems()
+    {
+        var fresh = efList?.Messages.Where(item => item.ReadProblem.Length > 0 && notifiedProblems.Add(item.Id + "|" + item.ReadProblem)).ToList();
+        if (fresh is { Count: > 0 }) problemList = fresh;
+        var others = efList?.Messages.Where(item => item.Id.Length > 0 && !item.Type.StartsWith("FACTURA", StringComparison.OrdinalIgnoreCase) && notifiedAnafMessages.Add(item.Id)).ToList();
+        if (others is { Count: > 0 }) anafMessages = others;
+    }
 
     // The pickup ended (here or in the background): the list is read again from the disk (names, totals) and the result is shown to the one who started it.
     private async Task OnJobFinishedAsync()
     {
         try
         {
-            if (efList is not null) { efList = await EFactura.RefreshAsync(efList, lifetime.Token); await ComputeMatchesAsync(); }
+            if (efList is not null) { efList = await EFactura.RefreshAsync(efList, lifetime.Token); await ComputeMatchesAsync(); NotifyNewProblems(); }
             await RefreshStatsAsync();
             if (Job.PendingNoticeFor(me) is { } notice)
             {
@@ -370,7 +415,7 @@
 
     private PickupSummary BuildSummary(string title, string text, int fetched, int existing, int failed, bool job)
     {
-        var all = efList?.Messages ?? [];
+        var all = efList?.Messages.Where(IsListed).ToList() ?? [];
         var issuers = all.Where(item => item.IssuerCif.Length > 0).GroupBy(item => item.IssuerCif)
             .Select(group => new IssuerCount(group.Select(item => item.IssuerName).FirstOrDefault(name => name.Length > 0) ?? "", group.Key, group.Count(), group.Any(IsExcluded)))
             .OrderByDescending(item => item.Count).ThenBy(item => item.Name).ToList();
@@ -458,6 +503,7 @@
         var fromSaved = kept is not null && DateTime.Now - kept.FetchedAt > TimeSpan.FromSeconds(30);
         efFetchedAt = kept?.FetchedAt ?? DateTime.Now;
         await ComputeMatchesAsync();
+        NotifyNewProblems();
         if (efList.Errors is { Count: > 0 } listErrors) anafErrors = [.. listErrors];
         // A list made from the archive (no sign-in to ANAF): nothing can be downloaded, so no pickup is started; the notice above the list says why.
         if (efList.Notice is { Length: > 0 }) return;
@@ -474,7 +520,7 @@
         }
         else if (missing.Count == 0 && running is null) summary = BuildSummary("Lista a fost încărcată", "Toate facturile sunt deja pe server; nu s-a cerut nimic de la ANAF pentru descărcări.", 0, efList.Messages.Count, 0, false);
         if (missing.Count > 0) return;
-        Say(fromSaved ? $"Lista a fost citită recent ({efFetchedAt:HH:mm}); ANAF nu a fost interogat din nou. Reîncearcă peste câteva minute pentru date noi." : efList.Messages.Count == 0 ? "Nu există mesaje în perioada aleasă." : $"Au fost găsite {efList.Messages.Count} mesaje.");
+        Say(fromSaved ? $"Lista a fost citită recent ({efFetchedAt:HH:mm}); ANAF nu a fost interogat din nou. Reîncearcă peste câteva minute pentru date noi." : !efList.Messages.Any(IsListed) ? "Nu există mesaje în perioada aleasă." : $"Au fost găsite {efList.Messages.Count} mesaje.");
     });
 
     // A click on a listed invoice: the ZIP is downloaded, and if the issuer has an XML template (by its CUI) the invoice goes to "Preluare factura", which reads it through that template;
@@ -629,6 +675,7 @@
     // A click on a row: not taken -> taken here; already taken -> shown (to be checked); maybe taken -> the check.
     private Task RowClickAsync(EFacturaMessage message)
     {
+        if (message.ReadProblem.Length > 0) { ShowProblem(message); return Task.CompletedTask; }
         if (PickupPrompt.Blocks("Preluare factură în stoc")) return Task.CompletedTask;
         var match = MatchOf(message);
         return match.State == EFacturaTaken.No ? OpenInvoiceAsync(message) : Run(async () =>

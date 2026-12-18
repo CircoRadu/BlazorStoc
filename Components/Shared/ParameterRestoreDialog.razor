@@ -55,9 +55,10 @@
     <ChangeReasonField Id="@($"restore-reason-{instanceId}")" @bind-Value="reason" Error="@reasonError" Disabled="@Busy" Hint="Descrie motivul restaurării. Informația va fi păstrată în jurnalul de activitate." />
     @if (Error is not null) { <div class="error-banner delete-error" role="alert">@Error</div> }
     <div class="editor-actions">
-        <button type="button" class="primary" disabled="@(Busy || Preview.Blocked || HasErrors)" @onclick="ConfirmAsync">@(Busy ? "Se restaurează…" : "Restaurează")</button>
+        <button type="button" class="primary" disabled="@(Busy || Preview.Blocked)" @onclick="ConfirmAsync">@(Busy ? "Se restaurează…" : "Restaurează")</button>
         <button type="button" class="refresh act-close" disabled="@Busy" @onclick="() => Cancelled.InvokeAsync()">Anulează</button>
     </div>
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
 </AppDialog>
 
 @code {
@@ -121,10 +122,15 @@
 
     private void AutoAll() => manual.Clear();
 
+    private IReadOnlyList<ValidationItem>? validation;   // what the restore lacks: the validation popup lists all of it at once
+
     private async Task ConfirmAsync()
     {
         reasonError = ChangeReasonRules.ValidationError(ChangeReasonRules.Normalize(reason));
-        if (reasonError is not null) return;
+        // Everything the restore lacks (the names of the rows and the reason) is shown at once in the validation popup; the row messages stay beside the names.
+        var items = Preview.Items.Where(item => RowError(item) is not null).Select(item => new ValidationItem("Nume produse", $"{item.OldName}: {RowError(item)}")).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Restaurare", reasonError));
+        if (items.Count > 0) { validation = items; return; }
         var models = new Dictionary<int, string>();
         foreach (var item in Preview.Items.Where(item => item.Problem is not (RestoreProblem.None or RestoreProblem.OutOfScope)))
             models[item.ProductId] = manual.Contains(item.ProductId) ? Typed(item).Trim() : item.ProposedBaseModel;

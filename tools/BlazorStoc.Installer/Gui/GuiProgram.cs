@@ -72,7 +72,7 @@ public static class GuiProgram
     {
         log("Previzualizare: nu se instalează nimic. Argumentele installerului ar fi:");
         log("  " + string.Join(' ', arguments.Select(argument => argument.Contains(' ') ? $"\"{argument}\"" : argument)));
-        foreach (var line in new[] { "Application port: 5087 is taken on this server, 5089 is free and will be used.", "Database port: 3307 (free).", "Installing dotnet-runtime-9.0.20-win-x64.exe (needed by the application; this takes a minute) ...",
+        foreach (var line in new[] { "Application port: 5087 is taken on this server, 5089 is free and will be used.", "Database port: 3307 (free).", "Installing dotnet-runtime-10.0.16-win-x64.exe (needed by the application; this takes a minute) ...",
                      "[database] ready: MariaDB answers on 127.0.0.1:3307", "Done: BlazorStoc 0.5.0 is installed and answering.", "Administrator account made in the users of the application." })
         {
             await Task.Delay(500, cancellationToken).ConfigureAwait(false);

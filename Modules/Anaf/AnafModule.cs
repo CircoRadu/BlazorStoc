@@ -12,7 +12,7 @@ public sealed class AnafModule : IModule
 
     public string Id => ModuleId;
     public string Name => "ANAF (date firme)";
-    public Version Version { get; } = new(1, 15, 0);
+    public Version Version { get; } = new(1, 16, 1);
     public IReadOnlyList<ModuleNavItem> Nav { get; } = [];
 
     public void Register(IServiceCollection services, IConfiguration configuration)
@@ -21,6 +21,8 @@ public sealed class AnafModule : IModule
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddSingleton<AnafStore>();
         services.AddSingleton<AnafAuthStore>();
+        services.AddHostedService<AnafConnectionWorker>();
+        services.AddScoped<IExpirySource>(provider => new AnafAuthAlertSource(provider.GetRequiredService<AnafAuthStore>()));
         services.AddScoped<IAnafAuthService>(provider => new GuardedAnafAuthService(
             ActivatorUtilities.CreateInstance<AnafAuthService>(provider), provider.GetRequiredService<ModuleRegistry>()));
         services.AddScoped<IAnafService>(provider => new GuardedAnafService(

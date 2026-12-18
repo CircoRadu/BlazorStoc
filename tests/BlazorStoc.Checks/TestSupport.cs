@@ -139,6 +139,9 @@ sealed class FakeInventoryStockMovementRepository(IReadOnlyDictionary<int, int> 
 sealed class FakeInventoryPickupMovementRepository(IReadOnlyDictionary<int, int> inVehicles, ISet<int>? failProductIds = null) : IStockMovementRepository
 {
     public List<(int ProductId, StockMovementInput Input)> Created { get; } = [];
+    // Free entries (Type null = recorded without a reason) and what was tied to an invoice.
+    public List<FreeEntry> FreeEntries { get; } = [];
+    public List<(IReadOnlyList<StockMovement> Entries, int InvoiceId, string Reason, bool ViaPickup)> Attached { get; } = [];
     public Task<IReadOnlyDictionary<int, int>> GetQuantitiesInVehiclesAsync(CancellationToken cancellationToken = default) => Task.FromResult(inVehicles);
     public Task<StockMovementResult> CreateAsync(int productId, StockMovementInput input, CancellationToken cancellationToken = default)
     {
@@ -150,7 +153,10 @@ sealed class FakeInventoryPickupMovementRepository(IReadOnlyDictionary<int, int>
         return Task.FromResult(new StockMovementResult(movement, 0));
     }
     public Task<StockMovementPage> GetPageAsync(int productId, StockMovementQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    public Task<StockMovement?> GetAsync(int id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<StockMovement?> GetAsync(int id, CancellationToken cancellationToken = default) =>
+        FreeEntries.FirstOrDefault(entry => entry.MovementId == id) is { } free
+            ? Task.FromResult<StockMovement?>(new StockMovement(free.MovementId, free.ProductId, StockMovementKind.Entry, free.Quantity, free.Date, free.Description, null, null, null, null, free.Operator, 1, DateTime.UtcNow, DateTime.UtcNow))
+            : throw new NotSupportedException();
     public Task<IReadOnlyList<StockMovementHistoryEntry>> GetHistoryAsync(int movementId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<ProjectStockMovement>> GetForProjectAsync(int projectId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<VehicleStock>> GetVehicleStocksAsync(int productId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -168,8 +174,14 @@ sealed class FakeInventoryPickupMovementRepository(IReadOnlyDictionary<int, int>
     public Task<IReadOnlyList<ExitLinePreview>> PreviewExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<ExitOperationResult> CreateExitOperationAsync(IReadOnlyList<ExitOperationLine> lines, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<IReadOnlyList<RegularizationItem>> GetToRegularizeAsync(RegularizationQuery? query = null, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<RegularizationItem>>([]);
-    public Task<IReadOnlyList<FreeEntry>> GetFreeEntriesAsync(FreeEntryQuery query, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<FreeEntry>>([]);
-    public Task<IReadOnlyList<StockMovement>> AttachToInvoiceAsync(IReadOnlyList<StockMovement> entries, int invoiceId, string reason, bool viaPickup = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task<IReadOnlyList<FreeEntry>> GetFreeEntriesAsync(FreeEntryQuery query, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<FreeEntry>>([.. FreeEntries.Where(entry => (query.ProductId is null || entry.ProductId == query.ProductId) && (query.Unspecified ? entry.Type is null : entry.Type is not null))]);
+    public Task<IReadOnlyList<StockMovement>> AttachToInvoiceAsync(IReadOnlyList<StockMovement> entries, int invoiceId, string reason, bool viaPickup = false, CancellationToken cancellationToken = default)
+    {
+        Attached.Add((entries, invoiceId, reason, viaPickup));
+        foreach (var entry in entries) FreeEntries.RemoveAll(free => free.MovementId == entry.Id);
+        return Task.FromResult(entries);
+    }
     public Task<StockMovement> DetachFromInvoiceAsync(StockMovement entry, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 }
 
@@ -235,4 +247,73 @@ sealed class FakeUserTypeRepository : IUserTypeRepository
     public Task<UserTypeDetail> CreateAsync(UserTypeInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task<UserTypeDetail> UpdateAsync(UserTypeDetail original, UserTypeInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task DeleteAsync(UserTypeDetail original, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+}
+
+// In-memory nomenclator of currencies: the three the application starts with.
+internal sealed class MemoryCurrencyRepository : ICurrencyRepository
+{
+    public List<Currency> Items { get; } = [new(1, "Lei", "RON", true, true, 1, 0, 0), new(2, "EURO", "EUR", true, false, 2, 0, 0), new(3, "USD", "USD", true, false, 3, 0, 0)];
+
+    public Task<IReadOnlyList<Currency>> GetAllAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Currency>>([.. Items]);
+
+    private Currency Current(Currency original)
+    {
+        var current = Items.FirstOrDefault(item => item.Id == original.Id);
+        if (current is null || current.Version != original.Version) throw new CurrencyOperationException(CurrencyRules.StaleMessage);
+        return current;
+    }
+
+    private Currency Put(Currency current, Currency updated) { updated = updated with { Version = current.Version + 1 }; Items[Items.IndexOf(current)] = updated; return updated; }
+
+    public Task<Currency> CreateAsync(string name, string code, CancellationToken cancellationToken = default)
+    {
+        var text = CurrencyRules.Clean(name); var iso = CurrencyRules.CleanCode(code);
+        if (CurrencyRules.Problem(text, iso, Items) is { } problem) throw new CurrencyOperationException(problem);
+        var created = new Currency(Items.Count == 0 ? 1 : Items.Max(item => item.Id) + 1, text, iso, true, Items.Count == 0, Items.Count + 1, 0, 0);
+        Items.Add(created);
+        return Task.FromResult(created);
+    }
+
+    public Task<Currency> UpdateAsync(Currency original, string name, string code, string reason, CancellationToken cancellationToken = default)
+    {
+        var current = Current(original);
+        var text = CurrencyRules.Clean(name); var iso = CurrencyRules.CleanCode(code);
+        if (text == current.Name && iso == current.Code) throw new CurrencyOperationException(CurrencyRules.NoChangeMessage);
+        if (CurrencyRules.Problem(text, iso, Items, current.Id) is { } problem) throw new CurrencyOperationException(problem);
+        if (current.InUse && ChangeReasonRules.ValidationError(ChangeReasonRules.Normalize(reason)) is { } reasonError) throw new CurrencyOperationException(reasonError);
+        return Task.FromResult(Put(current, current with { Name = text, Code = iso }));
+    }
+
+    public Task<Currency> SetActiveAsync(Currency original, bool active, CancellationToken cancellationToken = default)
+    {
+        var current = Current(original);
+        if (!active && current.IsDefault) throw new CurrencyOperationException(CurrencyRules.DefaultCannotDeactivateMessage);
+        return Task.FromResult(Put(current, current with { Active = active }));
+    }
+
+    public Task<Currency> SetDefaultAsync(Currency original, CancellationToken cancellationToken = default)
+    {
+        var current = Current(original);
+        if (!current.Active) throw new CurrencyOperationException(CurrencyRules.DefaultMustBeActiveMessage);
+        foreach (var other in Items.Where(item => item.IsDefault && item.Id != current.Id).ToList()) Put(other, other with { IsDefault = false });
+        return Task.FromResult(Put(Current(original), Current(original) with { IsDefault = true }));
+    }
+
+    public Task<Currency> MoveAsync(Currency original, int direction, CancellationToken cancellationToken = default)
+    {
+        var current = Current(original);
+        var index = Items.IndexOf(current); var other = index + Math.Sign(direction);
+        if (other >= 0 && other < Items.Count) (Items[index], Items[other]) = (Items[other], Items[index]);
+        for (var position = 0; position < Items.Count; position++) Items[position] = Items[position] with { SortOrder = position + 1 };
+        return Task.FromResult(Items.First(item => item.Id == current.Id));
+    }
+
+    public Task DeleteAsync(Currency original, CancellationToken cancellationToken = default)
+    {
+        var current = Current(original);
+        if (current.InUse) throw new CurrencyOperationException(CurrencyRules.DeleteBlockedMessage(current.InvoiceCount));
+        if (current.IsDefault) throw new CurrencyOperationException(CurrencyRules.DefaultCannotDeleteMessage);
+        Items.Remove(current);
+        return Task.CompletedTask;
+    }
 }

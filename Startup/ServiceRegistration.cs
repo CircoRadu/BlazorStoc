@@ -113,6 +113,7 @@ internal static class ServiceRegistration
         services.AddScoped<IReservationRepository, MariaReservationRepository>();
         services.AddScoped<IProductPlacementReader, MariaProductPlacementReader>();
         services.AddScoped<ISystemTypeRepository, MariaSystemTypeRepository>();
+        services.AddScoped<ICurrencyRepository, MariaCurrencyRepository>();
         services.AddScoped<IBeneficiaryProjectTypeRepository, MariaBeneficiaryProjectTypeRepository>();
         services.AddScoped<IConsumptionNoteRepository, MariaConsumptionNoteRepository>();
         services.AddScoped<IProjectEquipmentRepository, MariaProjectEquipmentRepository>();
@@ -178,6 +179,7 @@ internal static class ServiceRegistration
     {
         services.AddScoped<IWorkPointRepository, MariaWorkPointRepository>();
         services.AddScoped<IAttachedWorkPointRepository, MariaAttachedWorkPointRepository>();
+        services.AddScoped<IObjectiveRepository, MariaObjectiveRepository>();
         services.AddScoped<IServicePhotoStore, MariaServicePhotoStore>();
         services.AddScoped<IEntityFileStore, MariaEntityFileStore>();
         services.AddScoped<EntityFileChanges>();

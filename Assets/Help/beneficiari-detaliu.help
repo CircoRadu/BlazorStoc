@@ -49,7 +49,7 @@ Fișa unui beneficiar: datele lui, punctele de lucru, echipamentele montate, con
 - Ultima modificare | coloană | Data și ora ultimei modificări a proiectului. | img: proiecte
 - Paginile | butoane | Trec la pagina anterioară sau următoare a listei de proiecte. | img: proiecte | sel: .pagination
 ### Filele fișei
-- Secțiunile fișei | filă | Secțiunile sunt file: Puncte de lucru, Echipamente montate, Mentenanță, Analize de risc, Taskuri, Fișiere beneficiar, Proiecte și, ultima, Balanță Elcomtur; legăturile din tabelul de fișiere comută pe fila potrivită.
+- Secțiunile fișei | filă | Secțiunile sunt file: Puncte de lucru, Echipamente montate, Mentenanță, Analize de risc, Taskuri, Fișiere beneficiar, Obiective, Proiecte și, ultima, Balanță Elcomtur; legăturile din tabelul de fișiere comută pe fila potrivită.
 ### Puncte de lucru: noutăți
 - Arondate | coloană | Numărul punctelor arondate; deschide fereastra „Puncte de lucru arondate” cu adăugare/editare ([[puncte-de-lucru-editor]]).
 - Analiza de risc | coloană | Arată „Fără analiza de risc” când punctul nu are analiză; nota unui punct preluat din ActivityApp nu mai arată „(punct N)”.
@@ -57,6 +57,10 @@ Fișa unui beneficiar: datele lui, punctele de lucru, echipamentele montate, con
 - Taskuri | tabel | Tabele „Active” și „Finalizate” cu butonul „+ Adaugă task” ([[task-formular]]). | img: taskuri
 ### Fila Balanță Elcomtur
 - Balanță Elcomtur | text | Fără balanță importată, antetul spune „Nu există balanță importată pentru acest beneficiar”.
+
+### Fila Obiective
+- + Adaugă obiectiv | buton | Se află în fila Obiective; deschide formularul de obiectiv nou ([[obiective-editor]]). Un proiect nou se face pentru un obiectiv, iar numele lui apare în liste ca „Proiect — Obiectiv”.
+- Iconițe pe rând | iconițe | Editează obiectivul (formularul de obiectiv) sau îl șterge; ștergerea este blocată cât timp obiectivul are proiecte. Proiectele de dinainte de obiective au obiectivul „General”, care nu se afișează lângă denumirea proiectului; proiectele obligatorii nu au obiectiv.
 
 ## Flux: Cum adaug un proiect pentru un beneficiar
 1. În secțiunea „Proiecte” apasă „+ Adaugă proiect”.

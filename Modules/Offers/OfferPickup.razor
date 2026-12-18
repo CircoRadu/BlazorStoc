@@ -9,6 +9,8 @@
 @inject IOfferTemplateRepository TemplateStore
 @inject IBeneficiaryRepository Beneficiaries
 @inject IProjectRepository Projects
+@inject IObjectiveRepository ObjectiveStore
+@inject IWorkPointRepository WorkPointStore
 @inject ISystemTypeRepository SystemTypes
 @inject IProductRepository ProductStore
 @inject IAccessControl Access
@@ -125,13 +127,43 @@ else if (step == 3)
             @foreach (var project in projects)
             {
                 var item = project;
-                <label><input type="radio" name="offer-project" checked="@(projectId == item.Id)" @onchange="() => { projectId = item.Id; newProject = false; }" /> @item.Name</label>
+                <label><input type="radio" name="offer-project" checked="@(projectId == item.Id)" @onchange="() => { projectId = item.Id; newProject = false; }" /> @item.DisplayName</label>
             }
             <label><input type="radio" name="offer-project" checked="@newProject" @onchange="() => { newProject = true; projectId = null; }" /> Proiect nou</label>
         </fieldset>
         @if (newProject)
         {
             <label class="full-width" for="offer-new-project">Denumirea proiectului nou (titlul ofertei)<InputText id="offer-new-project" @bind-Value="newProjectName" maxlength="200" /></label>
+            <div class="target-mode" role="group" aria-label="Proiectul nou se leagă de">
+                <span class="target-mode-label">Proiect pentru *</span>
+                <button type="button" class="refresh act-nav" id="offer-target-objective" aria-pressed="@(newOnWorkPoint ? "false" : "true")" disabled="@busy" @onclick="() => { newOnWorkPoint = false; newWorkPointId = 0; }">Obiectiv</button>
+                <button type="button" class="refresh act-nav" id="offer-target-work-point" aria-pressed="@(newOnWorkPoint ? "true" : "false")" disabled="@busy" @onclick="() => { newOnWorkPoint = true; newObjectiveId = 0; }">Punct de lucru</button>
+            </div>
+            @if (newOnWorkPoint)
+            {
+                <div class="objective-choice">
+                    <label for="offer-work-point">Punct de lucru *<select id="offer-work-point" disabled="@busy" @onchange="args => newWorkPointId = int.TryParse(args.Value?.ToString(), out var id) ? id : 0">
+                        <option value="0" selected="@(newWorkPointId == 0)">Alege punctul de lucru…</option>
+                        @foreach (var workPoint in workPoints)
+                        {
+                            <option value="@workPoint.Id" selected="@(newWorkPointId == workPoint.Id)">@(workPoint.Address.Length > 0 && workPoint.Address != workPoint.Name ? $"{workPoint.Name} — {workPoint.Address}" : workPoint.Name)</option>
+                        }
+                    </select></label>
+                </div>
+            }
+            else
+            {
+            <div class="objective-choice">
+                <label for="offer-objective">Obiectiv *<select id="offer-objective" disabled="@busy" @onchange="args => newObjectiveId = int.TryParse(args.Value?.ToString(), out var id) ? id : 0">
+                    <option value="0" selected="@(newObjectiveId == 0)">Alege obiectivul…</option>
+                    @foreach (var objective in objectives.Where(item => !item.IsDefault))
+                    {
+                        <option value="@objective.Id" selected="@(newObjectiveId == objective.Id)">@(objective.Address.Length > 0 ? $"{objective.Name} — {objective.Address}" : objective.Name)</option>
+                    }
+                </select></label>
+                <button type="button" class="refresh act-confirm" id="offer-objective-new" disabled="@busy" @onclick="() => addingObjective = true">+ Obiectiv nou</button>
+            </div>
+            }
         }
         <label class="movement-page-size">Componenta (tipul de sistem) pentru categoria „@category”
             <select disabled="@busy" @onchange="args => systemTypeId = int.TryParse(args.Value?.ToString(), out var id) ? id : null">
@@ -209,6 +241,12 @@ else if (step == 5)
     </div>
 }
 
+@if (addingObjective && beneficiaryId is { } objectiveOwner)
+{
+    <AppDialog PanelClass="template-popup" BackdropClass="front" LabelledBy="objective-editor-title">
+        <ObjectiveEditor BeneficiaryId="objectiveOwner" BeneficiaryName="@(ChosenBeneficiary?.Name ?? "")" Saved="ObjectiveAddedAsync" Closed="() => { addingObjective = false; return Task.CompletedTask; }" />
+    </AppDialog>
+}
 @if (addingBeneficiary)
 {
     <AppDialog ><BeneficiaryEditor InitialName="@beneficiaryText" Saved="BeneficiaryAddedAsync" Closed="() => { addingBeneficiary = false; return Task.CompletedTask; }" />
@@ -241,7 +279,11 @@ else if (step == 5)
     private const long MaxFileBytes = 8L * 1024 * 1024;
     private static readonly (int, string)[] Steps = [(1, "Fișier"), (2, "Beneficiar"), (3, "Proiect"), (4, "Linii"), (5, "Rezumat")];
     private readonly CancellationTokenSource lifetime = new();
-    private bool loading = true, busy, templateFits = true, recognizedByAlias, rememberAlias = true, newProject, addingBeneficiary;
+    private bool loading = true, busy, templateFits = true, recognizedByAlias, rememberAlias = true, newProject, addingBeneficiary, addingObjective;
+    private IReadOnlyList<BeneficiaryObjective> objectives = [];
+    private IReadOnlyList<WorkPoint> workPoints = [];
+    private bool newOnWorkPoint;
+    private int newObjectiveId, newWorkPointId;
     private int uploadPercent = -1;   // the share of the chosen file already received (-1: no upload in progress)
     private int step = 1, maxStep = 1;
     private string? error;
@@ -276,7 +318,7 @@ else if (step == 5)
     {
         1 => reading is null || number.Trim().Length == 0 || reading.StockLines.Count() == 0 && reading.Sections.All(part => !part.Import),
         2 => beneficiaryId is null,
-        3 => (!newProject && projectId is null) || (newProject && newProjectName.Trim().Length == 0),
+        3 => (!newProject && projectId is null) || (newProject && (newProjectName.Trim().Length == 0 || (newObjectiveId <= 0 && newWorkPointId <= 0))),
         _ => false
     };
 
@@ -376,9 +418,19 @@ else if (step == 5)
         SelectBeneficiary(created.Id);
     }
 
+    private async Task ObjectiveAddedAsync(BeneficiaryObjective created)
+    {
+        addingObjective = false;
+        objectives = await ObjectiveStore.GetForBeneficiaryAsync(created.BeneficiaryId, lifetime.Token);
+        newObjectiveId = created.Id;
+    }
+
     private Task ToProjectAsync() => Run(async () =>
     {
         projects = await Projects.GetForBeneficiaryAsync(beneficiaryId!.Value, lifetime.Token);
+        objectives = await ObjectiveStore.GetForBeneficiaryAsync(beneficiaryId!.Value, lifetime.Token);
+        workPoints = await WorkPointStore.GetAsync(beneficiaryId!.Value, lifetime.Token);
+        if (objectives.All(item => item.Id != newObjectiveId || item.IsDefault)) newObjectiveId = 0;
         systemTypes = [.. (await SystemTypes.GetAllAsync(lifetime.Token)).Where(item => item.Active)];
         if (systemTypeId is null || systemTypes.All(item => item.Id != systemTypeId))
             systemTypeId = category.Length > 0 && await SystemTypes.FindAsync(category, lifetime.Token) is { Active: true } type ? type.Id : null;
@@ -447,7 +499,7 @@ else if (step == 5)
         result = await Offers.ImportAsync(new OfferImportRequest
         {
             Number = number, Title = title, Category = category, FileName = fileName, TemplateId = templateId, BeneficiaryId = beneficiaryId!.Value,
-            BeneficiaryText = beneficiaryText, RememberBeneficiaryAlias = rememberAlias, ProjectId = newProject ? null : projectId, NewProjectName = newProject ? newProjectName : "",
+            BeneficiaryText = beneficiaryText, RememberBeneficiaryAlias = rememberAlias, ProjectId = newProject ? null : projectId, NewProjectName = newProject ? newProjectName : "", NewProjectObjectiveId = newProject && !newOnWorkPoint ? newObjectiveId : 0, NewProjectWorkPointId = newProject && newOnWorkPoint ? newWorkPointId : 0,
             SystemTypeId = systemTypeId, Lines = BuildLines()
         }, lifetime.Token);
     });

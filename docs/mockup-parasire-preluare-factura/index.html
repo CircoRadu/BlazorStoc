@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><title>Mockup: avertizare la parasirea preluarii unei facturi - ambele situatii</title>
+<style>
+:root{--green:#13796a;--line:#e4eae8;--muted:#60766c;--ink:#192d31;--redbg:#fbe3df;--redline:#dd9a92}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f5f7f6}
+.bar{padding:14px 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:2}
+.bar b{margin-right:6px}.bar button{border:1px solid #d8e2de;background:#fff;border-radius:7px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer;color:#36514b}
+.bar button.on{background:var(--green);border-color:var(--green);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 24px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:900px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.case h2{margin:0 0 2px;font-size:16px}.case>p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.stage{background:#8b9c97;border-radius:14px;padding:30px 22px;display:grid;place-items:center}
+.dlg{width:100%;max-width:560px;background:#fff;border-radius:14px;padding:24px 26px;box-shadow:0 24px 60px #0003}
+.dlg h2{margin:0 0 4px;font-size:19px}
+.inv{color:var(--muted);font-size:13px;margin:0 0 14px}
+.where{display:flex;align-items:center;gap:12px;background:#eef6f3;border:1px solid #cfe6de;border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.circle{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:50%;border:3px solid var(--green);background:#fff;font-weight:700;font-size:14px;color:var(--green);box-shadow:0 0 0 3px #13796a22;flex:none}
+.where small{display:block;color:var(--muted)}
+.mini{display:flex;gap:6px;margin:0 0 12px}.mini i{flex:1;height:6px;border-radius:3px;background:#d7e0dc}.mini i.d{background:var(--green)}.mini i.c{background:var(--green);opacity:.55}
+.prep{background:#eef6f3;border:1px solid #cfe6de;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px}.prep ul{margin:4px 0 6px 18px;padding:0}.prep span{color:var(--muted)}
+.lost{background:var(--redbg);border:1px solid var(--redline);border-radius:10px;padding:10px 14px;margin:0 0 16px;color:#7a2d26;font-size:13px}
+.lost b{display:block;margin-bottom:2px}.lost ul{margin:4px 0 0 18px;padding:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border-radius:7px;padding:10px 14px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;border:1px solid}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.create{background:#e4f4ec;border-color:#8cc9ae;color:#0f6a4f}
+.btn.danger{border-color:var(--redline);color:#8a2d26;background:var(--redbg)}
+.hint{margin:12px 0 0;color:var(--muted);font-size:12px}
+.err{background:var(--redbg);border:1px solid var(--redline);border-radius:10px;padding:10px 14px;margin:0 0 12px;color:#8a2d26;font-size:13px}
+.notes{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 24px 16px}.notes h3{margin:16px 0 4px}.notes ul{margin:6px 0 0 18px;padding:0}.notes li{margin:4px 0}
+</style></head><body>
+<div class="bar"><b>Pasul la care se părăsește fluxul:</b>
+<button data-s="1">1 · Citirea facturii</button><button data-s="2" class="on">2 · Potrivirea produselor</button><button data-s="3">3 · Tip preluare</button><button data-s="4">4 · Confirmare</button>
+<span style="margin-left:auto;color:#60766c;font-size:12px">Ambele ferestre se schimbă după pas.</span></div>
+
+<div class="wrap">
+<p class="lead">Orice ieșire din fluxul de preluare a unei facturi (PDF/OCR sau RO-eFactura XML), după ce factura a fost deschisă la pasul 1, cere acordul utilizatorului. Fereastra numește pasul și ce se pierde. Două situații: fără produse pregătite (A) și cu produse noi pregătite pentru rândurile preluate (B).</p>
+<div class="grid">
+
+<section class="case"><h2>A · Fără produse pregătite</h2><p>Două răspunsuri: rămân sau plec cu pierderea modificărilor.</p>
+<div class="stage"><div class="dlg" role="alertdialog">
+<h2>Părăsești preluarea facturii?</h2>
+<p class="inv">Factura <b>SS867596</b> · <b>TELESYSTEM S.R.L.</b> · sursă RO-eFactura (XML)</p>
+<div class="where"><span class="circle js-n">2</span><div><b class="js-sn"></b><small class="js-sd"></small></div></div>
+<div class="mini js-mini"></div>
+<div class="lost"><b>Dacă pleci acum, nu se salvează nimic:</b><ul class="js-lost"></ul></div>
+<div class="actions"><button class="btn primary" type="button">Rămân în preluare</button><button class="btn danger" type="button">Părăsesc fluxul cu pierderea modificărilor</button></div>
+<p class="hint">Factura rămâne pe server și o poți relua oricând de la pasul 1.</p>
+</div></div></section>
+
+<section class="case"><h2>B · Cu produse noi pregătite</h2><p>Trei răspunsuri: rămân, plec dar creez produsele pregătite (fără cantitate), plec cu pierderea modificărilor. Butonul din mijloc apare doar în această situație.</p>
+<div class="stage"><div class="dlg" role="alertdialog">
+<h2>Părăsești preluarea facturii?</h2>
+<p class="inv">Factura <b>SS867596</b> · <b>TELESYSTEM S.R.L.</b> · sursă RO-eFactura (XML)</p>
+<div class="where"><span class="circle js-n">2</span><div><b class="js-sn"></b><small class="js-sd"></small></div></div>
+<div class="mini js-mini"></div>
+<div class="prep"><b>Ai 2 produse noi pregătite:</b><ul><li>MSTAY8</li><li>ING700S-RL</li></ul><span>Le poți crea acum în catalog, fără cantitate (nu se face nicio intrare în stoc), ca să nu le pregătești din nou.</span></div>
+<div class="lost"><b>Dacă pleci acum, nu se salvează nimic:</b><ul class="js-lost"></ul></div>
+<div class="actions"><button class="btn primary" type="button">Rămân în preluare</button><button class="btn create" type="button">Părăsesc fluxul, dar creez produsele pregătite</button><button class="btn danger" type="button">Părăsesc fluxul cu pierderea modificărilor</button></div>
+<p class="hint">Factura rămâne pe server și o poți relua oricând de la pasul 1.</p>
+</div></div>
+<div class="stage" style="margin-top:18px"><div class="dlg" role="alertdialog">
+<h2>Părăsești preluarea facturii?</h2>
+<div class="err" role="alert">Nu s-au creat toate produsele. MSTAY8: codul există deja în catalog (categoria «Module», subcategoria «Adresabile»). Cele create rămân în catalog.</div>
+<p class="hint" style="margin:0">Dacă o creare eșuează, fereastra rămâne deschisă și arată motivul; ai aceleași trei răspunsuri.</p>
+</div></div></section>
+</div>
+
+<div class="notes"><h3>Reguli</h3><ul>
+<li><b>Când se activează:</b> imediat ce o factură a fost deschisă la pasul 1, până la finalizare. Orice ieșire din flux cere acordul: link sau meniu, butonul Înapoi al browserului, schimbarea paginii. „Pasul precedent / următor" și „Finalizează" nu sunt părăsire. La închiderea tabului apare doar fereastra nativă a browserului (nu se poate personaliza).</li>
+<li><b>Butonul din mijloc (B)</b> apare doar când există produse noi pregătite pentru rândurile bifate. Le creează în catalog <i>fără cantitate</i> (nicio intrare în stoc), apoi părăsești fluxul.</li>
+<li><b>Ordinea butoanelor:</b> răspunsul sigur primul (verde, cu focus; Escape = rămân), apoi crearea produselor, apoi pierderea modificărilor (roșu).</li>
+<li><b>Eroare la creare:</b> fereastra rămâne deschisă, arată motivul, produsele deja create rămân în catalog și nu se creează a doua oară la o nouă încercare.</li>
+</ul></div>
+</div>
+
+<script>
+const titles=["Citirea facturii","Potrivirea produselor","Tip preluare","Confirmare"];
+const desc=["Factura a fost deschisă și rândurile citite sunt în lucru.","Rândurile citite au fost verificate și li se potrivesc produsele din catalog.","Ai ales cum se preia factura (tip preluare).","Rezumatul preluării este pregătit; mai lipsește confirmarea."];
+const lost=[
+ ["rândurile citite din factură și corecțiile făcute pe ele"],
+ ["corecțiile făcute pe rândurile citite din factură","produsele alese pentru fiecare rând din catalog"],
+ ["corecțiile făcute pe rândurile citite din factură","produsele alese pentru fiecare rând din catalog","tipul de preluare ales"],
+ ["corecțiile făcute pe rândurile citite din factură","produsele alese pentru fiecare rând din catalog","tipul de preluare ales","intrările în stoc pregătite pentru confirmare"]];
+function show(s){
+ document.querySelectorAll('.bar button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));
+ document.querySelectorAll('.js-n').forEach(e=>e.textContent=s);
+ document.querySelectorAll('.js-sn').forEach(e=>e.textContent=`Pasul ${s} din 4 · ${titles[s-1]}`);
+ document.querySelectorAll('.js-sd').forEach(e=>e.textContent=desc[s-1]);
+ document.querySelectorAll('.js-mini').forEach(e=>e.innerHTML=titles.map((_,i)=>`<i class="${i+1<s?'d':i+1==s?'c':''}"></i>`).join(''));
+ document.querySelectorAll('.js-lost').forEach(e=>e.innerHTML=lost[s-1].map(x=>`<li>${x}</li>`).join(''));
+}
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>show(+b.dataset.s));show(2);
+</script></body></html>

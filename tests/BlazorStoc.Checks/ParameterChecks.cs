@@ -9,6 +9,7 @@ public static class ParameterChecks
     {
         IntervalRules(check);
         FamilyRules(check);
+        CodeRecognitionRules(check);
         return Task.CompletedTask;
     }
 
@@ -67,5 +68,37 @@ public static class ParameterChecks
         check(ProductParameterRules.IntervalParts("2.8-12") == (2.8m, 12m) && ProductParameterRules.IntervalParts("-5--2") == (-5m, -2m) && ProductParameterRules.IntervalParts("alb") is null, "The two numbers of a stored interval can be read back");
         check(ProductParameterRules.UsesUnit(ParameterKind.Interval) && ProductParameterRules.UsesUnit(ParameterKind.Number) && !ProductParameterRules.UsesUnit(ParameterKind.Text), "Intervals and numbers have a unit, texts do not");
         check(ProductParameterRules.Display("mm", "2.8-12") == "2.8-12 mm" && ProductParameterRules.KindLabel(kind) == "Interval", "An interval shows with its unit and has its own label");
+    }
+
+    private static SubcategoryParameter WithValues(SubcategoryParameter parameter, ParameterKind kind, string unit, params string[] values) =>
+        parameter with { Kind = kind, Unit = unit, Values = values.Select((value, index) => new ParameterListValue(parameter.Id * 100 + index, value, 0)).ToList() };
+
+    // A value of a parameter of the subcategory written at the end of the code from the invoice is split off from the model.
+    private static void CodeRecognitionRules(Action<bool, string> check)
+    {
+        var focal = WithValues(Parameter(1, "Lungime focala", 1), ParameterKind.Number, "mm", "2.8", "4");
+        var slots = ProductParameterRules.Slots([focal], []);
+        foreach (var code in new[] { "DS-2CD1021-I-2.8mm", "DS-2CD1021-I 2,8mm", "DS-2CD1021-I - 2.8 mm", "ds-2cd1021-i_2.8MM", "DS-2CD1021-I-2,8" })
+        {
+            var result = ProductCodeRecognition.Recognize(code, slots);
+            check(string.Equals(result.Model, "DS-2CD1021-I", StringComparison.OrdinalIgnoreCase) && result.Values.Count == 1 && result.Values[0].Value.Value == "2.8", $"Code recognition: \"{code}\" gives the model and the value 2.8 mm");
+        }
+        check(!ProductCodeRecognition.Recognize("DS-2CD1021-I-6mm", slots).Found, "Code recognition: a value that is not in the list of the parameter is not invented");
+        check(!ProductCodeRecognition.Recognize("DS-2CD1021-I-12.8mm", slots).Found, "Code recognition: 12.8 is not 2.8 (the separator must come right before the value)");
+        check(!ProductCodeRecognition.Recognize("2.8mm", slots).Found, "Code recognition: a code that is only a value keeps its model");
+        check(!ProductCodeRecognition.Recognize("DS-2CD1021-I", slots).Found, "Code recognition: a code without a value is left as it is");
+
+        var fixedLens = WithValues(Parameter(2, "Fixa", 1, 7), ParameterKind.Number, "mm", "2.8", "3.6");
+        var varifocal = WithValues(Parameter(3, "Varifocala", 2, 7), ParameterKind.Interval, "mm", "2.8-12");
+        var color = WithValues(Parameter(4, "Culoare", 3), ParameterKind.Text, "", "Alb", "Negru");
+        var all = ProductParameterRules.Slots([fixedLens, varifocal, color], [Family(7, "Lentila")]);
+        var two = ProductCodeRecognition.Recognize("CAM-X 2,8mm Alb", all);
+        check(two.Model == "CAM-X" && two.Values.Count == 2 && two.Values[0].Parameter.Id == 2 && two.Values[1].Parameter.Id == 4, "Code recognition: several values are taken from the end, one per slot, a family member among them");
+        var interval = ProductCodeRecognition.Recognize("CAM-X-2.8-12mm", all);
+        check(interval.Model == "CAM-X" && interval.Values.Count == 1 && interval.Values[0].Parameter.Id == 3, "Code recognition: the interval 2.8-12 mm is the value of the varifocal member (the longest match wins)");
+
+        var tags = new[] { new SubcategoryTag(1, "Camere", "Camere IP", "ColorVu", 1, 0, 0), new SubcategoryTag(2, "Camere", "Camere IP", "Dual Lens", 2, 0, 0), new SubcategoryTag(3, "Camere", "Camere IP", "PTZ", 3, 0, 0), new SubcategoryTag(4, "Camere", "Camere IP", "Solară", 4, 0, 0) };
+        var found = ProductTagRecognition.Found("Camera IP, 4MP, colorvu, dual  lens, solara - HIKVISION, PTZS", tags).Select(tag => tag.Id).ToList();
+        check(found.SequenceEqual([1, 2, 4]), "Tag recognition: tags named in the description are found (case, diacritics and spaces ignored), a longer word is not a tag (PTZS)");
     }
 }

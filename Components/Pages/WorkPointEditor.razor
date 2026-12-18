@@ -9,9 +9,9 @@
 <section class="product-editor" aria-labelledby="work-point-editor-title">
     <div class="catalog-heading"><h2 id="work-point-editor-title">@(Original is null ? "Adaugă punct de lucru" : IsPrimary ? "Editează punctul de lucru principal" : $"Editează punctul de lucru «{Original!.Name}»")</h2><span class="heading-actions"><HelpButton Topic="puncte-de-lucru-editor" About="Formularul punctului de lucru" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="work-point-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="work-point-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 <label for="work-point-name">Nume *<InputTextLive id="work-point-name" @bind-Value="input.Name" maxlength="200" autocomplete="off" /><ValidationMessage For="() => input.Name" /></label>
@@ -93,6 +93,7 @@
     private WorkPointInput input = new();
     private IReadOnlyList<ServicePhoto> photos = Array.Empty<ServicePhoto>();
     private bool saving, uploading, photoBusy;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string? error, photoError;
     private string caption = "";
     private readonly CancellationTokenSource lifetime = new();
@@ -127,6 +128,13 @@
     }
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
+
+    // The form is invalid when it is sent: every message of the form is shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving) return;
+        validation = [.. context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Punct de lucru", message))];
+    }
 
     private async Task SaveAsync()
     {

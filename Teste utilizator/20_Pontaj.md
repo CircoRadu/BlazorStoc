@@ -4,6 +4,58 @@ Fluxul: operatorul de pontaj completeaza pontajul lunar dupa foile primite de la
 
 ## Modificari de testat
 
+### 18.12.2026 - Pontaj lunar: tabelul anului, actiuni si exporturi
+
+**Ce s-a adaugat:** coloana "Actiuni" cu iconite Export Excel / Export PDF, legenda iconitelor deasupra tabelului; vizualizarea unei luni arata tabelul de pontaj.
+
+**Ce face acum:** vizualizarea lunii deschide tabelul de pontaj (doar citire); PDF-ul si Excel-ul arata orele zilei pe zilele lucrate (ca pe pagina), nu codul "L".
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Pontaj lunar | Deasupra tabelului anului apare legenda iconitelor; coloana se numeste "Actiuni" |
+| 2 | Iconita de vizualizare | Fereastra cu tabelul de pontaj al lunii, fara posibilitate de modificare; butoane Imprima / Descarca PDF |
+| 3 | Iconita Export Excel / Export PDF | Se descarca fisierul lunii; zilele lucrate arata orele (8), nu "L"; zilele nepontate arata "·" |
+
+### 18.12.2026 - Situatie bonuri de masa pe firma (PROP-0079)
+
+**Ce s-a adaugat:** intrare noua in meniul Pontaj, "Situatie bonuri de masa".
+
+**Ce face acum:** arata, pe luni, bonurile de masa ale tuturor angajatilor cu functii care genereaza bon de masa.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Pontaj -> Situatie bonuri de masa | Selector de an si tabel cu cele 12 luni (angajati cu bon, bonuri) |
+| 2 | Iconita de vizualizare pe o luna | Fereastra cu cele trei cifre si tabelul angajatilor (zile lucrate, bonuri) cu total |
+| 3 | Export Excel / Export PDF | Fisier cu numele Nume firma-Situatie bonuri de masa-LL-AAAA |
+| 4 | Imprima | Se trimite la imprimanta; jurnalul are "Situatie bonuri de masa tiparita" |
+
+### 18.12.2026 - Bonuri de masa din pontaj
+
+**Ce s-a adaugat:** comutatorul "Genereaza bon de masa" pe functia angajatului; tab nou "Bonuri de masa" in Sold angajat.
+
+**Ce face acum:** o zi pontata ca lucrata = un bon de masa; situatia lunii se vede, se exporta si se tipareste.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Nomenclatoare -> Angajati -> editezi functia, pui "Genereaza bon de masa" pe On, Salvezi | Functia arata "Bon de masa: Da"; jurnalul are "Modificare bon de masa functie pontaj" |
+| 2 | Sold angajat -> angajatul -> tab "Bonuri de masa" | Selector de an si tabel cu cele 12 luni (zile lucratoare, lucrate, bonuri) |
+| 3 | Iconita de vizualizare pe o luna | Fereastra cu cele patru cifre si, dedesubt, sectiuni inchise (cu numarul zilelor) pentru fiecare tip de zi altul decat lucrat; apesi o sectiune si vezi datele zilelor, cu explicatie |
+| 4 | Export Excel / Export PDF | Fisier cu numele Nume-Functie-Situatie bonuri de masa-LL-AAAA |
+| 5 | Imprima | Se trimite la imprimanta; jurnalul are "Situatie bonuri de masa tiparita" |
+| 6 | Functie cu comutatorul Off | Tab-ul "Bonuri de masa" nu apare |
+| 7 | Lista Pontaj -> Nomenclatoare -> Angajati | Coloana "Bon de masa" arata cipul DA (verde) sau NU (gri) pe fiecare functie |
+
+### 18.12.2026 - Norma pe zi sau pe luna si pontajul lunii precompletat (PROP-0076, PROP-0075)
+
+**Ce s-a adaugat:** la functia unui angajat alegerea "Normare" (pe zi / pe luna); pagina Pontaj lunar este acum tabelul anului, cu vizualizare PDF, imprimare si editare in ferestre.
+
+**Ce face acum:** o luna (curenta sau viitoare) se precompleteaza cu norma zilnica, o singura data, la prima deschidere pentru editare.
+| Pas | Actiune | Rezultat asteptat |
+|---|---|---|
+| 1 | Nomenclatoare -> Angajati -> editezi o functie, Normare = pe luna, 80 ore | Lista arata "80 h/luna"; jurnalul are "Modificare normare functie pontaj" |
+| 2 | Pontaj lunar, iconita de editare pe luna curenta | Fereastra se deschide cu zilele lucratoare completate cu norma zilnica, mesaj de precompletare; functia pe luna ramane goala |
+| 3 | Stergi o zi, inchizi si redeschizi luna | Ziua stearsa nu se mai completeaza |
+| 4 | Iconita de vizualizare pe o luna | PDF cu tabelul lunii; butoanele Imprima si Descarca PDF |
+| 5 | Pe o functie normata pe luna pui 12 ore intr-o zi | Nu apare sold zilnic |
+
+
 ### 04.12.2026 - Fereastra angajatului: functii restranse, salvare globala, date de contact
 
 **Ce s-a adaugat:** la modificarea unui angajat functiile sunt restranse; informatiile se vad la deschidere, iar editarea porneste doar din iconita de editare; fereastra are telefon, e-mail, data nasterii, butonul "Salveaza" global si zilele de concediu fara zecimale inutile; subsolul are "+ Adauga alta functie" pe primul rand.

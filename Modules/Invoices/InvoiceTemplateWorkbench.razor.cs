@@ -39,6 +39,7 @@ public partial class InvoiceTemplateWorkbench
     private IReadOnlyList<InvoiceTemplateSuggestion> suggestions = [];
     private InvoiceTemplateRecord? existing;
     private List<string> problems = [];
+    private IReadOnlyList<ValidationItem>? validation;   // what a blocked save lacks: the validation popup lists all of it at once
     private string? error, notice;
     private string templateName = "", supplierName = "", supplierCui = "", drawMode = "";
     private string selectedId = "";
@@ -65,7 +66,7 @@ public partial class InvoiceTemplateWorkbench
         {
             if (preview is null) return "";
             var valueColumn = preview.Columns.FirstOrDefault(column => column.Meaning == InvoiceColumnMeanings.Value);
-            var total = preview.Fields.FirstOrDefault(field => field.Meaning == InvoiceFieldMeanings.TotalNet);
+            var total = preview.Fields.FirstOrDefault(item => item.Meaning == InvoiceFieldMeanings.TotalNet);
             if (valueColumn is null || total is null) return "";
             var sum = preview.Rows.Sum(row => InvoiceValues.ParseNumber(row.Cells.GetValueOrDefault(valueColumn.Id, ""), decimalHint) ?? 0);
             var expected = InvoiceValues.ParseNumber(total.Value, decimalHint);
@@ -190,5 +191,5 @@ public partial class InvoiceTemplateWorkbench
     // ---- "Salvează ca șablon nou": the name of the new template must differ from the one being edited ----
     private bool showSaveAs;
 
-    private string saveAsName = "", saveAsError = "";
+    private string saveAsName = "";
 }

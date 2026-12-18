@@ -1,0 +1,19 @@
+# Formularul de obiectiv
+Cautare: obiectiv obiective adresa coordonate gps beneficiar proiect general
+
+Formularul pentru un obiectiv nou sau pentru editarea unuia existent. Se deschide din tabul „Obiective” al fișei beneficiarului sau din formularul de proiect (butonul „+ Obiectiv nou”).
+
+## Elemente
+### Câmpuri
+- Denumire obiectiv * | câmp | Numele obiectivului (locul sau clădirea pentru care se face proiectul), cel mult 200 de caractere; unic la același beneficiar.
+- Adresă | câmp | Opțională, cel mult 300 de caractere.
+- Coordonate GPS | câmp | Opționale: latitudine, longitudine (de exemplu 45.7489, 21.2087), lipite dintr-o hartă.
+### Butoane
+- Salvează obiectivul | buton | Salvează obiectivul.
+- Anulează, Închide | buton | Închid formularul; dacă ai modificat ceva, ești întrebat dacă renunți.
+
+## Flux: Cum adaug un obiectiv
+1. Deschide fișa beneficiarului, tabul „Obiective”, și apasă „+ Adaugă obiectiv”.
+2. Scrie denumirea; adresa și coordonatele sunt opționale.
+3. Apasă „Salvează obiectivul”.
+Nota: proiectele existente înainte de obiective au primit obiectivul „General”, care nu se afișează lângă denumirea proiectului; îl poți redenumi, iar proiectele se mută pe alt obiectiv din formularul de proiect.

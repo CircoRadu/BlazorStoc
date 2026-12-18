@@ -35,6 +35,7 @@ public static partial class MariaExtendedChecks
             await Section("Product locks: contention, takeover, forced release", () => LocksAsync(configuration, admin, audit, probe));
             await Section("Work points: main point, description, coordinates, photos, archive, backfill", () => WorkPointsAsync(configuration, admin, audit, probe, assets));
             await Section("Attached work points: name and address or GPS, last location kept, unique name, archive with the work point and the beneficiary, search data, journal", () => AttachedWorkPointsAsync(configuration, admin, audit, probe));
+            await Section("Objectives of a beneficiary: required name, projects linked to an objective, unique project name per objective, General backfill, mandatory projects, journal", () => ObjectivesAsync(configuration, admin, audit, probe));
             await Section("Maintenance contracts: coverage, one active contract per point, On/Off, moves, archive", () => ServiceContractsAsync(configuration, admin, audit, probe));
             await Section("Maintenance components nomenclator: families, components, alternative names, order, administrators only, journal", () => MaintenanceComponentsAsync(configuration, admin, audit, probe));
             await Section("Maintenance contract units: reference date, families and components On/Off, frozen contracts, notifications tab, archive", () => ContractUnitsAsync(configuration, admin, audit, probe));
@@ -50,6 +51,8 @@ public static partial class MariaExtendedChecks
             await Section("Pontaj order: employees placed at the end, moved, journaled", () => PontajOrderAsync(configuration, admin, audit, probe));
             await Section("Pontaj day types: usual property saved and switched", () => PontajTypeUsualAsync(configuration, admin, audit));
             await Section("Pontaj positions: one person with two positions, each with its own row, norm and days", () => PontajPositionsAsync(configuration, admin, audit, probe));
+            await Section("Pontaj meal vouchers: switch on the position, one voucher per worked day, other days with reasons, file name, exports", () => PontajMealAsync(configuration, admin, audit, probe));
+            await Section("Pontaj norm: per day or per month, month filled in with the daily norm once, journal", () => PontajNormAsync(configuration, admin, audit, probe));
             await Section("Pontaj hours: hours of a worked day by hand, limits, balances of extra / to recover hours, journal", () => PontajHoursAsync(configuration, admin, audit, probe));
             await Section("Pontaj leave: flags of the day types, entitlement, manual values, weekend days, balances from the leave of absence, journal", () => PontajLeaveAsync(configuration, admin, audit, probe));
             await Section("Company settings: name of the firm, default, validation, journal", () => CompanySettingsAsync(configuration, admin, audit, probe));
@@ -107,6 +110,7 @@ public static partial class MariaExtendedChecks
             await Section("Project components: add, state, archive, reactivate", () => ProjectComponentsAsync(configuration, admin, audit, probe));
             await Section("Mandatory beneficiary projects", () => MandatoryProjectsAsync(configuration, admin, audit, probe));
             await Section("System types: uniqueness, alternative names, deactivation, journal", () => SystemTypesAsync(configuration, admin, audit, probe));
+            await Section("Currencies: uniqueness, default, used currency (no delete, reason), order, seeding, journal", () => CurrenciesAsync(configuration, admin, audit, probe));
             await Section("Storno, return, net consumption, consumption note", () => StornoReturnNoteAsync(configuration, admin, audit, probe));
             await Section("Exit operation: grouping, all or nothing, preview, repeated line", () => ExitOperationAsync(configuration, admin, audit, probe));
             await Section("To regularize: cause, list, notification, regularization", () => ToRegularizeAsync(configuration, admin, audit, probe));

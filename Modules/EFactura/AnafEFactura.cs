@@ -14,7 +14,7 @@ namespace BlazorStoc.Services;
 // The addresses are those of the OAuth gateway of ANAF (api.anaf.ro, production or test; the older host webserviceapl.anaf.ro refuses the TLS handshake of .NET); the token goes in the Authorization header.
 
 /// <summary>One message of the list. <see cref="Id"/> is the download id; <see cref="UploadId"/> the id of the upload (id_incarcare) the details speak about.</summary>
-public sealed record EFacturaMessage(string Id, string Type, DateTime? CreatedAt, string IssuerCif, string BuyerCif, string UploadId, string Details, string RequestId, string IssuerName = "", decimal? Total = null, string Currency = "", string Number = "", DateOnly? IssueDate = null);
+public sealed record EFacturaMessage(string Id, string Type, DateTime? CreatedAt, string IssuerCif, string BuyerCif, string UploadId, string Details, string RequestId, string IssuerName = "", decimal? Total = null, string Currency = "", string Number = "", DateOnly? IssueDate = null, string ReadProblem = "");
 
 // Errors: what ANAF answered with an error while the names of the issuers were read (shown once, in a window, when the list is loaded; not kept with the saved list).
 public sealed record EFacturaList(IReadOnlyList<EFacturaMessage> Messages, string Cif, int Days, string Filter, IReadOnlyList<string>? Errors = null, string? Notice = null);
@@ -142,8 +142,12 @@ public static class EFacturaRules
     public static readonly (string Name, decimal? Total, string Currency, string Number, DateOnly? Date) NoSummary = ("", null, "", "", null);
 
     /// <summary>The issuer name and the total of the invoice (LegalMonetaryTotal/TaxInclusiveAmount, else PayableAmount: the payable amount is 0 for an invoice already paid) with its currency, read from the invoice XML of the ZIP.</summary>
-    public static (string Name, decimal? Total, string Currency, string Number, DateOnly? Date) ReadSummary(byte[] zip)
+    public static (string Name, decimal? Total, string Currency, string Number, DateOnly? Date) ReadSummary(byte[] zip) => Inspect(zip).Summary;
+
+    /// <summary>Like <see cref="ReadSummary"/>, but also says why the data could not be read (empty while they could).</summary>
+    public static ((string Name, decimal? Total, string Currency, string Number, DateOnly? Date) Summary, string Problem) Inspect(byte[] zip)
     {
+        var problem = "Arhiva ZIP nu conține niciun fișier XML de factură.";
         try
         {
             using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
@@ -153,7 +157,7 @@ public static class EFacturaRules
                 using var stream = entry.Open();
                 var document = XDocument.Load(stream, LoadOptions.None);
                 var supplier = document.Descendants().FirstOrDefault(element => element.Name.LocalName == "AccountingSupplierParty");
-                if (supplier is null) continue;
+                if (supplier is null) { problem = $"Fișierul {entry.Name} nu conține furnizorul facturii (AccountingSupplierParty)."; continue; }
                 string? Find(string name) => supplier.Descendants().FirstOrDefault(element => element.Name.LocalName == name && !string.IsNullOrWhiteSpace(element.Value))?.Value.Trim();
                 var found = Find("RegistrationName") ?? Find("Name") ?? "";
                 if (found.Length > 200) found = found[..200];
@@ -162,11 +166,15 @@ public static class EFacturaRules
                 decimal? total = amount is not null && decimal.TryParse(amount.Value.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
                 string RootChild(string name) => document.Root?.Elements().FirstOrDefault(element => element.Name.LocalName == name)?.Value.Trim() ?? "";
                 DateOnly? issued = DateOnly.TryParseExact(RootChild("IssueDate"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
-                return (found, total, (string?)amount?.Attribute("currencyID") ?? "", RootChild("ID"), issued);
+                var number = RootChild("ID");
+                var summary = (found, total, (string?)amount?.Attribute("currencyID") ?? "", number, issued);
+                return found.Length > 0 || total is not null || number.Length > 0 ? (summary, "") : (NoSummary, $"Fișierul {entry.Name} nu are emitent, număr sau total de citit.");
             }
         }
-        catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or IOException) { }
-        return NoSummary;
+        catch (System.Xml.XmlException exception) { problem = "XML-ul facturii este necitibil: " + exception.Message; }
+        catch (InvalidDataException exception) { problem = "Arhiva ZIP este invalidă sau deteriorată: " + exception.Message; }
+        catch (IOException exception) { problem = "Arhiva nu a putut fi citită: " + exception.Message; }
+        return (NoSummary, problem);
     }
 
     private static string Csv(string value)
@@ -382,17 +390,28 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     private static DateTime Today => DateTime.Now.Date;
 
     // The names and totals come from the ZIP of each message (a few milliseconds each); the ones already read are kept in memory.
-    private IReadOnlyList<EFacturaMessage> WithSummaries(IEnumerable<EFacturaMessage> messages) => messages.Select(message =>
+    private IReadOnlyList<EFacturaMessage> WithSummaries(IEnumerable<EFacturaMessage> messages) => messages.Select(WithSummary).ToList();
+
+    private EFacturaMessage WithSummary(EFacturaMessage message)
     {
-        if (!SummaryById.TryGetValue(message.Id, out var summary) && ReadZipFromDisk(message.Id) is { } zip)
+        var cleared = message with { IssuerName = "", Total = null, Currency = "", Number = "", IssueDate = null, ReadProblem = "" };
+        if (!EFacturaRules.IsMessageId(message.Id) || !File.Exists(ZipPath(message.Id)))
         {
-            summary = EFacturaRules.ReadSummary(zip);
-            if (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0) SummaryById[message.Id] = summary;
-            else summary = default;
+            // No ZIP on the disk (not downloaded yet, or removed by the retention): nothing is shown from it; a failed download is a problem of its own.
+            SummaryById.TryRemove(message.Id, out _);
+            return FetchProblems.TryGetValue(message.Id, out var failed) ? cleared with { ReadProblem = failed } : cleared;
         }
-        return summary.Name is not null && (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0)
-            ? message with { IssuerName = summary.Name, Total = summary.Total, Currency = summary.Currency, Number = summary.Number, IssueDate = summary.Date } : message;
-    }).ToList();
+        if (!SummaryById.TryGetValue(message.Id, out var summary))
+        {
+            var zip = ReadZipFromDisk(message.Id);
+            if (zip is null) return cleared with { ReadProblem = "Fișierul ZIP de pe server este gol sau conține un răspuns de eroare de la ANAF în loc de factură." };
+            var (read, problem) = EFacturaRules.Inspect(zip);
+            if (problem.Length > 0) return cleared with { ReadProblem = problem };
+            summary = read;
+            SummaryById[message.Id] = summary;
+        }
+        return message with { IssuerName = summary.Name, Total = summary.Total, Currency = summary.Currency, Number = summary.Number, IssueDate = summary.Date, ReadProblem = "" };
+    }
 
     public async Task<EFacturaList> ListAsync(string? cif, int days, string? filter, CancellationToken cancellationToken = default)
     {
@@ -497,6 +516,8 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
     // messages), each message once (disk), and a message ANAF refused today is not asked again today; the first refusal for the limit stops the downloads for the rest of the day.
     private static readonly ConcurrentDictionary<string, (string Name, decimal? Total, string Currency, string Number, DateOnly? Date)> SummaryById = new();
     private static readonly ConcurrentDictionary<string, (DateOnly Day, string Reason)> RefusedToday = new();
+    // Invoices whose download failed (kept in memory until one succeeds): they stay in the table with a problem badge.
+    private static readonly ConcurrentDictionary<string, string> FetchProblems = new();
     private static DateOnly autoBlockedDay;
 
     private static bool RefusedAlready(string id) => RefusedToday.TryGetValue(id, out var refused) && refused.Day == DateOnly.FromDateTime(DateTime.Now);
@@ -559,14 +580,14 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
         await access.EnsureAsync(Key, cancellationToken);
         if (!EFacturaRules.IsMessageId(message.Id)) return new(EFacturaFetchOutcome.Failed, "Identificatorul mesajului nu este valid.");
         if (File.Exists(ZipPath(message.Id))) return new(EFacturaFetchOutcome.Existing);
-        if (RefusedAlready(message.Id)) return new(EFacturaFetchOutcome.Refused, "ANAF a refuzat deja azi descărcarea acestui mesaj" + (RefusedToday[message.Id].Reason.Length > 0 ? ": " + RefusedToday[message.Id].Reason : "."));
-        if (autoBlockedDay == DateOnly.FromDateTime(DateTime.Now)) return new(EFacturaFetchOutcome.LimitReached, "ANAF a răspuns azi că limita de descărcări a fost depășită.");
+        if (RefusedAlready(message.Id)) return Problem(message.Id, new(EFacturaFetchOutcome.Refused, "ANAF a refuzat deja azi descărcarea acestui mesaj" + (RefusedToday[message.Id].Reason.Length > 0 ? ": " + RefusedToday[message.Id].Reason : ".")));
+        if (autoBlockedDay == DateOnly.FromDateTime(DateTime.Now)) return Problem(message.Id, new(EFacturaFetchOutcome.LimitReached, "ANAF a răspuns azi că limita de descărcări a fost depășită."));
         var label = $"Factura {(message.UploadId.Length > 0 ? message.UploadId : message.Id)} ({message.IssuerCif})";
         // Without a usable sign-in to ANAF nothing is asked and nothing is counted: the whole pickup stops.
         try { await auth.GetAccessTokenAsync(cancellationToken); }
         catch (AnafException exception) { return new(EFacturaFetchOutcome.NotAvailable, exception.Message); }
         try { await SpendAsync(false, message.Id, cancellationToken); }
-        catch (AnafException exception) { return new(EFacturaFetchOutcome.Refused, exception.Message); }
+        catch (AnafException exception) { return Problem(message.Id, new(EFacturaFetchOutcome.Refused, exception.Message)); }
         try
         {
             var (status, body) = await GetAsync("Descărcare factură", "Mesaj " + message.Id, env => EFacturaRules.DownloadUrl(env, message.Id), cancellationToken);
@@ -575,15 +596,23 @@ public sealed class AnafEFacturaService(IAnafAuthService auth, ICompanySettings 
                 var failure = $"{label}: " + (status != 200 ? StatusMessage(status, body) : "ANAF: " + ErrorText(body));
                 await AuditErrorAsync("Descărcare factură", "Mesaj " + message.Id, failure, CancellationToken.None);
                 RefusedToday[message.Id] = (DateOnly.FromDateTime(DateTime.Now), ErrorText(body));
-                if (IsLimitAnswer(status, body)) { autoBlockedDay = DateOnly.FromDateTime(DateTime.Now); return new(EFacturaFetchOutcome.LimitReached, failure); }
-                return new(EFacturaFetchOutcome.Failed, failure);
+                if (IsLimitAnswer(status, body)) { autoBlockedDay = DateOnly.FromDateTime(DateTime.Now); return Problem(message.Id, new(EFacturaFetchOutcome.LimitReached, failure)); }
+                return Problem(message.Id, new(EFacturaFetchOutcome.Failed, failure));
             }
             RememberZip(message.Id, body);
-            var summary = EFacturaRules.ReadSummary(body);
-            if (summary.Name.Length > 0 || summary.Total is not null || summary.Number.Length > 0) SummaryById[message.Id] = summary;
+            FetchProblems.TryRemove(message.Id, out _);
+            var (summary, unreadable) = EFacturaRules.Inspect(body);
+            if (unreadable.Length == 0) SummaryById[message.Id] = summary;
+            else await AuditErrorAsync("Factură RO-eFactura ilizibilă", "Mesaj " + message.Id, $"{label}: {unreadable}", CancellationToken.None);
             return new(EFacturaFetchOutcome.Fetched);
         }
-        catch (AnafException exception) { return new(EFacturaFetchOutcome.Failed, $"{label}: {exception.Message}"); }
+        catch (AnafException exception) { return Problem(message.Id, new(EFacturaFetchOutcome.Failed, $"{label}: {exception.Message}")); }
+    }
+
+    private static EFacturaFetchResult Problem(string id, EFacturaFetchResult result)
+    {
+        FetchProblems[id] = "Descărcarea de la ANAF a eșuat: " + result.Error;
+        return result;
     }
 
     public async Task<EFacturaDownload> DownloadAsync(string id, CancellationToken cancellationToken = default)

@@ -266,7 +266,7 @@ public static partial class MariaExtendedChecks
         await products.CreateSubcategoryAsync(category, subcategory);
         var product = await products.CreateAsync(new ProductInput { Name = $"Ext Alerta Produs {suffix}", Category = category, Subcategory = subcategory });
         var beneficiary = await beneficiaries.CreateAsync(Legal($"Ext Alerta Client {suffix} SRL", "RO" + Random.Shared.Next(60000000, 69999999)));
-        var project = await projects.CreateAsync(new ProjectInput { BeneficiaryId = beneficiary.Id, Name = $"Ext Alerta Proiect {suffix}" });
+        var project = await projects.CreateAsync(new ProjectInput { UseGeneralObjective = true, BeneficiaryId = beneficiary.Id, Name = $"Ext Alerta Proiect {suffix}" });
         try
         {
             async Task<bool> Journaled(string action) => (await audit.GetEventsAsync()).Any(item => item.TimestampUtc >= started && item.Action == action);

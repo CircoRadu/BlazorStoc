@@ -8,9 +8,9 @@
 <section class="product-editor" aria-labelledby="supplier-editor-title">
     <div class="catalog-heading"><h2 id="supplier-editor-title">@(Original is null ? "Adaugă furnizor" : $"Editează furnizorul {Original.Name}")</h2><span class="heading-actions"><HelpButton Topic="furnizori-editor" About="Formularul de furnizor" /><button type="button" class="danger" disabled="@saving" @onclick="CloseAsync" data-head-close>Închide</button></span></div>
     @if (error is not null) { <div class="error-banner" role="alert">@error</div> }
-    <EditForm Model="input" OnValidSubmit="SaveAsync" FormName="supplier-editor">
+    @if (validation is not null) { <ValidationPopup Items="validation" OnClose="@(() => validation = null)" /> }
+    <EditForm novalidate Model="input" OnValidSubmit="SaveAsync" OnInvalidSubmit="InvalidSubmit" FormName="supplier-editor">
         <DataAnnotationsValidator />
-        <ValidationSummary />
         <fieldset disabled="@saving">
             <div class="editor-grid">
                 <label for="supplier-country">Țara furnizorului *
@@ -75,7 +75,6 @@
                     <div class="editor-grid">
                         <label for="supplier-alias-input">Denumire alternativă nouă<input id="supplier-alias-input" maxlength="@SupplierRules.MaxAliasLength" value="@aliasText" @oninput="args => aliasText = args.Value?.ToString() ?? string.Empty" autocomplete="off" /></label>
                     </div>
-                    @if (aliasError.Length > 0) { <div class="validation-message" role="alert">@aliasError</div> }
                     <button type="button" class="refresh act-confirm" disabled="@(saving || aliasBusy || aliasText.Trim().Length == 0)" @onclick="AddAliasAsync">+ Adaugă denumirea</button>
                 </div>
             }
@@ -110,6 +109,7 @@
     private bool saving, fetching, fetchedFromAnaf;
     private IReadOnlyList<AuditChange>? pendingChanges;
     private string? error, reasonError, anafMessage, anafWarning;
+    private IReadOnlyList<ValidationItem>? validation;   // what the form lacks: the validation popup lists all of it at once
     private string anafMessageKind = "ok";
     // ANAF's data for the CUI in `snapshotCui` (as it answered, or as stored for a record saved earlier unchanged from ANAF): the data counts as
     // "preluate din ANAF" only while every value ANAF supplied is still unchanged in the form. A failed attempt (service error / CUI unknown to
@@ -123,13 +123,13 @@
 
     // Aliases are saved at once by their own operations (they do not wait for "Salvează furnizorul" and do not change the supplier's version).
     private List<string> aliases = [];
-    private string aliasText = "", aliasError = "";
+    private string aliasText = "";
     private bool aliasBusy;
 
     private async Task AddAliasAsync()
     {
         if (Original is null || aliasBusy) return;
-        aliasBusy = true; aliasError = "";
+        aliasBusy = true;
         try
         {
             var updated = await Repository.AddAliasAsync(Original with { Aliases = aliases }, aliasText, lifetime.Token);
@@ -137,17 +137,17 @@
             aliasText = "";
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { aliasError = exception.Message; }
+        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { validation = [new ValidationItem("Denumiri alternative", exception.Message)]; }
         finally { aliasBusy = false; }
     }
 
     private async Task RemoveAliasAsync(string alias)
     {
         if (Original is null || aliasBusy) return;
-        aliasBusy = true; aliasError = "";
+        aliasBusy = true;
         try { aliases = [.. (await Repository.RemoveAliasAsync(Original with { Aliases = aliases }, alias, lifetime.Token)).AliasList]; }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { aliasError = exception.Message; }
+        catch (Exception exception) when (exception is SupplierOperationException or AccessDeniedException) { validation = [new ValidationItem("Denumiri alternative", exception.Message)]; }
         finally { aliasBusy = false; }
     }
 
@@ -313,12 +313,26 @@
 
     private Task CloseAsync() => saving ? Task.CompletedTask : tracker is null ? Closed.InvokeAsync() : tracker.RunAfterConfirmAsync(() => Closed.InvokeAsync());
 
+    // The form is invalid when it is sent: every message of the form (and the reason of a change) is shown at once in the validation popup.
+    private void InvalidSubmit(EditContext context)
+    {
+        if (saving || fetching) return;
+        if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
+        reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
+        var items = context.GetValidationMessages().Distinct().Select(message => new ValidationItem("Furnizor", message)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Furnizor", reasonError));
+        validation = items;
+    }
+
     private async Task SaveAsync()
     {
         if (saving || fetching) return;
         if (Original is not null) input.Reason = ChangeReasonSummary.Chosen(reasonAuto, AutoSummary, customReason);
         reasonError = Original is null ? null : ChangeReasonSummary.ValidationError(reasonAuto, AutoSummary, customReason);
-        if (reasonError is not null) return;
+        // Everything the form lacks (the data and the reason of a change) is collected first, then shown at once in the validation popup.
+        var items = input.Problems().Select(problem => new ValidationItem("Furnizor", problem)).ToList();
+        if (reasonError is not null) items.Add(new ValidationItem("Furnizor", reasonError));
+        if (items.Count > 0) { validation = items; return; }
         // A new Romanian supplier is checked in ANAF before it is saved: found -> the form is filled and shown for a last look; ANAF down or CUI
         // unknown -> it is saved as a manual entry with the reason recorded.
         if (Original is null && !input.IsExternal && !HasSnapshot && ActiveFailure is null)

@@ -58,6 +58,8 @@ public static class AuditEntities
     public const string SupplierInvoice = "FacturaFurnizor";
     // Nomenclator -> Tipuri de sisteme.
     public const string SystemType = "TipSistem";
+    // Nomenclator -> Monede.
+    public const string Currency = "Moneda";
     public const string BeneficiaryProjectType = "TipProiectObligatoriu";
     public const string ConsumptionNote = "BonConsum";
     public const string MaintenanceComponent = "ComponentaMentenanta";
@@ -116,6 +118,13 @@ public static class AuditActions
     public const string PontajDayTypeDeleted = "Tip de zi pontaj șters";
     public const string PontajCommonTypesRestored = "Tipuri uzuale de zile pontaj restabilite";
     public const string PontajDaysTimed = "Zile pontate";
+    public const string PontajMonthPrefilled = "Precompletare pontaj lunar";
+    public const string PontajMealVouchersChanged = "Modificare bon de masă funcție pontaj";
+    public const string PontajMealVouchersPrinted = "Situație bonuri de masă tipărită";
+    public const string PontajMealVouchersExported = "Situație bonuri de masă exportată";
+    public const string PontajMonthPrinted = "Pontaj lunar tipărit";
+    public const string PontajMonthPdfExported = "Pontaj lunar exportat PDF";
+    public const string PontajNormChanged = "Modificare normare funcție pontaj";
     public const string PontajDaysCleared = "Zile pontaj șterse";
     public const string PontajToRecoverAdded = "Zile de recuperat adăugate";
     public const string PontajToRecoverEdited = "Zi de recuperat modificată";
@@ -181,6 +190,12 @@ public static class AuditActions
     // Attached work points (components of a work point): adding and editing are named; deleting one is the archived "Ștergere".
     public const string CreateAttachedWorkPoint = "Adăugare punct arondat";
     public const string EditAttachedWorkPoint = "Modificare punct arondat";
+    // Objectives of a beneficiary (PROP-0074): recorded under the beneficiary; a project moved to another objective has its own action.
+    public const string CreateObjective = "Adăugare obiectiv";
+    public const string EditObjective = "Modificare obiectiv";
+    public const string DeleteObjective = "Ștergere obiectiv";
+    public const string ChangeProjectObjective = "Schimbare obiectiv proiect";
+    public const string ChangeProjectWorkPoint = "Schimbare punct de lucru proiect";
     // Files attached to a work point, maintenance contract, intervention or risk analysis (entity_files).
     public const string AddAttachedFile = "Adăugare fișier atașat";
     public const string DeleteAttachedFile = "Ștergere fișier atașat";
@@ -501,6 +516,14 @@ public static class AuditActions
     public const string MoveSystemType = "Schimbare ordine tip de sistem";
     public const string AddSystemTypeAlias = "Adăugare denumire alternativă tip de sistem";
     public const string RemoveSystemTypeAlias = "Ștergere denumire alternativă tip de sistem";
+    public const string AddCurrency = "Adăugare monedă";
+    public const string EditCurrency = "Modificare monedă";
+    public const string ActivateCurrency = "Activare monedă";
+    public const string DeactivateCurrency = "Dezactivare monedă";
+    public const string SetDefaultCurrency = "Stabilire monedă implicită";
+    public const string MoveCurrency = "Schimbare ordine monedă";
+    public const string DeleteCurrency = "Ștergere monedă";
+    public const string SetInvoiceCurrencies = "Completare monedă pe facturile vechi";
     public const string EditAnafAuthSettings = "Modificare setări autentificare ANAF";
     public const string EFacturaRetentionSet = "Modificare perioadă de retenție facturi RO-eFactura";
     public const string EFacturaRetentionDelete = "Ștergere facturi RO-eFactura descărcate (retenție)";
@@ -509,6 +532,7 @@ public static class AuditActions
     public const string ConnectAnafAuth = "Autentificare în ANAF";
     public const string RefreshAnafAuth = "Reînnoire token ANAF";
     public const string DisconnectAnafAuth = "Deconectare autentificare ANAF";
+    public const string RefreshAnafAuthRefused = "Reînnoire token ANAF refuzată";
     public const string DeleteAnafVersion = "Ștergere versiune configurație ANAF";
     public const string ActivateAnafVersion = "Activare versiune configurație ANAF";
     public const string VoidExitOperation = "Stornare operație de ieșire";
@@ -564,7 +588,7 @@ public static class AuditActions
             Create or Edit or EditProductTags or ExpiryItp or ExpiryInsurance or ExpiryRovinieta or MoveEquipment or ReturnEquipment
             or CreateNotificationTemplate or EditNotificationTemplate or NotificationCreated or AcknowledgeNotification or SnoozeNotification
             or ResolveNotification or AutoResolveNotification or ReopenNotification or EditNotificationSettings or EditCompanyName or EditCompanyCui or EditGlobalTheme
-            or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
+            or CreateWorkPoint or EditWorkPoint or EditWorkPointDescription or EditWorkPointCoordinates or AddWorkPointPhoto or CreateAttachedWorkPoint or EditAttachedWorkPoint or CreateObjective or EditObjective or DeleteObjective or ChangeProjectObjective or ChangeProjectWorkPoint or AddAttachedFile or DeleteAttachedFile or RenameAttachedFile
             or CreateServiceContract or EditServiceContract or CreateServiceContractAddendum or EditServiceContractAddendum or CancelServiceContractAddendum or EditServiceContractExpiry or ActivateServiceContract or DeactivateServiceContract
             or AddContractPoint or RemoveContractPoint or EditMaintenanceCycle or RescheduleMaintenance or MoveContractPoint
             or EditContractReferenceDate or EditContractComponents or FreezeServiceContract or UnfreezeServiceContract
@@ -580,7 +604,7 @@ public static class AuditActions
             or CreateOfferTemplate or EditOfferTemplate or ActivateOfferTemplate or DeactivateOfferTemplate
             or AddProjectComponent or ChangeProjectComponentState or ArchiveProjectComponent or ReactivateProjectComponent or SetVehicleTarget or RemoveVehicleTarget or SetMinStock or RemoveMinStock or SetProjectDeadline or RemoveProjectDeadline or ReserveStock or ReduceReservation or ReleaseReservation or ReservationConsumed or ReservationReducedByExit or ReservationReleasedByComponent or ComponentExitReturned or ComponentExitLeft or ComponentExitMoved or ComponentExitConsumed
             or AddMaintenanceFamily or RenameMaintenanceFamily or ActivateMaintenanceFamily or DeactivateMaintenanceFamily or MoveMaintenanceFamily or AddMaintenanceComponent or RenameMaintenanceComponent or ActivateMaintenanceComponent or DeactivateMaintenanceComponent or MoveMaintenanceComponent or ChangeMaintenanceComponentFamily or AddMaintenanceComponentAlias or RemoveMaintenanceComponentAlias
-            or GenerateConsumptionNote or AddRiskAnalyzer or EditRiskAnalyzer or CreateInstallerAdministrator or AddSystemType or RenameSystemType or ActivateSystemType or DeactivateSystemType or AddMandatoryProjectType or RenameMandatoryProjectType or ActivateMandatoryProjectType or DeactivateMandatoryProjectType or MoveMandatoryProjectType or EnsureMandatoryProjects or MoveSystemType or AddSystemTypeAlias or RemoveSystemTypeAlias or DeleteAnafVersion or ActivateAnafVersion or EditAnafAuthSettings or ConnectAnafAuth or RefreshAnafAuth or DisconnectAnafAuth;
+            or GenerateConsumptionNote or AddRiskAnalyzer or EditRiskAnalyzer or CreateInstallerAdministrator or AddCurrency or EditCurrency or ActivateCurrency or DeactivateCurrency or SetDefaultCurrency or MoveCurrency or AddSystemType or RenameSystemType or ActivateSystemType or DeactivateSystemType or AddMandatoryProjectType or RenameMandatoryProjectType or ActivateMandatoryProjectType or DeactivateMandatoryProjectType or MoveMandatoryProjectType or EnsureMandatoryProjects or MoveSystemType or AddSystemTypeAlias or RemoveSystemTypeAlias or DeleteAnafVersion or ActivateAnafVersion or EditAnafAuthSettings or ConnectAnafAuth or RefreshAnafAuth or DisconnectAnafAuth;
 
     public static string Normalize(string? action) =>
         string.Equals(action, "Modificare", StringComparison.OrdinalIgnoreCase) ? Edit : action ?? string.Empty;
@@ -650,6 +674,7 @@ public static class AuditNavigation
         // The supplier page (its data and invoices). An invoice event stores the invoice id, which has no page of its own: plain text.
         [AuditEntities.Supplier] = SupplierNavigation.SupplierUrl,
         [AuditEntities.SystemType] = SystemTypeNavigation.PageUrl,
+        [AuditEntities.Currency] = CurrencyNavigation.PageUrl,
         [AuditEntities.BeneficiaryProjectType] = _ => "/nomenclator?tab=proiecte-obligatorii",
         [AuditEntities.ConsumptionNote] = _ => "/bonuri-consum",
         [AuditEntities.RiskAnalyzer] = RiskAnalyzerNavigation.PageUrl,

@@ -96,7 +96,7 @@ public sealed class MariaProjectDeadlineRepository(IConfiguration configuration,
         string? old;
         await using (var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false))
         {
-            project = await StockAlertSql.TextAsync(connection, "SELECT name FROM projects WHERE id=@id", projectId, cancellationToken).ConfigureAwait(false)
+            project = await StockAlertSql.TextAsync(connection, "SELECT CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')) FROM projects p WHERE p.id=@id", projectId, cancellationToken).ConfigureAwait(false)
                 ?? throw new StockAlertException("Proiectul nu mai există.");
             old = await StockAlertSql.ValueAsync(connection, "SELECT deadline FROM project_deadlines WHERE project_id=@id", projectId, cancellationToken).ConfigureAwait(false);
             await StockAlertSql.Command(connection, """
@@ -120,7 +120,7 @@ public sealed class MariaProjectDeadlineRepository(IConfiguration configuration,
         {
             old = await StockAlertSql.ValueAsync(connection, "SELECT deadline FROM project_deadlines WHERE project_id=@id", projectId, cancellationToken).ConfigureAwait(false);
             if (old is null) return;
-            project = await StockAlertSql.TextAsync(connection, "SELECT name FROM projects WHERE id=@id", projectId, cancellationToken).ConfigureAwait(false);
+            project = await StockAlertSql.TextAsync(connection, "SELECT CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')) FROM projects p WHERE p.id=@id", projectId, cancellationToken).ConfigureAwait(false);
             await StockAlertSql.Command(connection, "DELETE FROM project_deadlines WHERE project_id=@id", ("@id", projectId)).ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
         var name = project ?? $"#{projectId}";
@@ -158,7 +158,7 @@ public sealed class MariaStockAlertReader(IConfiguration configuration) : IStock
     {
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = StockAlertSql.Command(connection, """
-            SELECT r.id,r.project_id,p.name,r.product_id,pr.name,r.quantity,r.updated_utc
+            SELECT r.id,r.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),r.product_id,pr.name,r.quantity,r.updated_utc
             FROM project_reservations r INNER JOIN projects p ON p.id=r.project_id INNER JOIN products pr ON pr.id=r.product_id
             WHERE r.quantity>0 ORDER BY r.updated_utc,r.id
             """);
@@ -179,7 +179,7 @@ public sealed class MariaStockAlertReader(IConfiguration configuration) : IStock
     {
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = StockAlertSql.Command(connection, """
-            SELECT d.project_id,p.name,d.deadline FROM project_deadlines d INNER JOIN projects p ON p.id=d.project_id ORDER BY d.deadline,d.project_id
+            SELECT d.project_id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=p.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=p.work_point_id),'')),d.deadline FROM project_deadlines d INNER JOIN projects p ON p.id=d.project_id ORDER BY d.deadline,d.project_id
             """);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var result = new List<ProjectDeadlineItem>();

@@ -21,10 +21,11 @@ public partial class ProductMovements
     private int stock, inVehicles;
     private bool loading = true, canManage, stockIn, stockOut, stockModify, stockVoid, permEdit, permDelete, saving, editSaving, deleteBusy, imagePreview;
     private string? error, notice, formError, editError, deleteError, historyError;
+    private IReadOnlyList<ValidationItem>? validation;   // what the movement form lacks: the validation popup lists all of it at once
     private StockMovementKind? filter;
     private EntrySource source = EntrySource.All;
     private int? supplierFilter;
-    private bool descending;
+    private bool descending = true;   // the newest movement first
     private int pageNumber = 1, pageSize = 10;
     private StockMovementInput form = NewForm();
     private EntryOriginPicker? originPicker;

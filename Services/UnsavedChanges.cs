@@ -70,20 +70,25 @@ public sealed class UnsavedChanges
         lock (gate)
         {
             var affected = only is not null ? [only] : trackers.Where(tracker => tracker.IsModified).ToArray();
+            LeaveError = null;
             pending = new PendingLeave(continuation, only, affected.Length > 0 && affected.All(tracker => tracker.Adding),
-                string.Join(", ", affected.Select(tracker => tracker.Subject).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct()));
+                string.Join(", ", affected.Select(tracker => tracker.Subject).Where(text => !string.IsNullOrWhiteSpace(text)).Distinct()),
+                affected.Select(tracker => tracker.Notice?.Invoke()).FirstOrDefault(notice => notice is not null));
         }
         Changed?.Invoke();
     }
 
+    // Why the "create and leave" answer did not end the question (words for the dialog); null otherwise.
+    public string? LeaveError { get; private set; }
+
     public void Cancel()
     {
-        lock (gate) pending = null;
+        lock (gate) { pending = null; LeaveError = null; }
         Changed?.Invoke();
     }
 
     // "Părăsește editarea": discards the affected editors without saving, then performs the interrupted action.
-    public async Task ConfirmAsync()
+    public async Task ConfirmAsync(bool saveFirst = false)
     {
         PendingLeave? leave;
         EditTracker[] affected;
@@ -94,6 +99,19 @@ public sealed class UnsavedChanges
             affected = leave is null ? [] : leave.Only is { } one ? [one] : [.. trackers.Where(tracker => tracker.IsModified)];
         }
         if (leave is null) return;
+        if (saveFirst)
+        {
+            // "Create the prepared products and leave": the flow keeps what it can first; when that fails the question stays open and says why.
+            foreach (var tracker in affected.Where(tracker => tracker.SaveBeforeLeave is not null))
+            {
+                var failure = await tracker.SaveBeforeLeave!().ConfigureAwait(true);
+                if (failure is null) continue;
+                lock (gate) { pending = leave; LeaveError = failure; }
+                Changed?.Invoke();
+                return;
+            }
+        }
+        lock (gate) LeaveError = null;
         IsDiscarding = true;
         try
         {
@@ -107,7 +125,10 @@ public sealed class UnsavedChanges
 
 // Adding: every form that would be discarded creates a new object (the dialog wording differs from editing).
 // Subject: what the forms that would be discarded work on (for example "task – Popescu SRL"); it completes the title of the question.
-public sealed record PendingLeave(Func<Task> Continue, EditTracker? Only, bool Adding, string Subject = "");
+public sealed record PendingLeave(Func<Task> Continue, EditTracker? Only, bool Adding, string Subject = "", LeaveNotice? Notice = null);
+
+// A flow with steps (the invoice pickup) that asks before ANY way out: what the question says about it. Without a notice the generic "editing not finished" question is shown.
+public sealed record LeaveNotice(string Title, string Subject, int Step, int StepCount, string StepTitle, string StepDescription, IReadOnlyList<string> Lost, IReadOnlyList<string>? Prepared = null);
 
 // One open editor: a snapshot of its values taken when it opened (kept as a hash, so typed values such as passwords are
 // not kept twice), a way to read its current values and a way to close it without saving.
@@ -129,6 +150,12 @@ public sealed class EditTracker : IDisposable
 
     // What the form works on, shown in the title of the "editing not finished" question.
     public string Subject { get; set; } = "";
+
+    // For a flow with steps: the question that names the step and what would be lost (read when the question opens).
+    public Func<LeaveNotice?>? Notice { get; set; }
+
+    // For a flow that can keep part of its work when the user leaves (the invoice pickup creates the prepared products): returns null when done, else the words of what failed.
+    public Func<Task<string?>>? SaveBeforeLeave { get; set; }
 
     // Modified = the current values differ from the values the editor opened with (or from the last save).
     public bool IsModified

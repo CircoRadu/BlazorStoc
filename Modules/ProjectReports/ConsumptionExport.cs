@@ -46,14 +46,14 @@ public sealed class MariaConsumptionReader(IConfiguration configuration, IAccess
         if (accessControl is not null) await accessControl.EnsureModuleAsync("export-consum", cancellationToken).ConfigureAwait(false);
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = new MySqlCommand("""
-            SELECT p.name,b.name,pr.name,SUM(e.quantity),
+            SELECT p.name,b.name,CONCAT(pr.name,COALESCE((SELECT CONCAT(' — ',o.name) FROM beneficiary_objectives o WHERE o.id=pr.objective_id AND o.is_default=0),(SELECT CONCAT(' — ',ow.name) FROM beneficiary_work_points ow WHERE ow.id=pr.work_point_id),'')),SUM(e.quantity),
                    SUM((SELECT COALESCE(SUM(r.quantity),0) FROM stock_movements r WHERE r.return_of_movement_id=e.id AND r.voided_utc IS NULL))
             FROM stock_movements e INNER JOIN products p ON p.id=e.product_id
             LEFT JOIN beneficiaries b ON b.id=e.beneficiary_id LEFT JOIN projects pr ON pr.id=e.project_id
             WHERE e.kind=0 AND e.voided_utc IS NULL AND e.destination=@destination
               AND (@beneficiary IS NULL OR e.beneficiary_id=@beneficiary) AND (@project IS NULL OR e.project_id=@project)
               AND (@from IS NULL OR e.movement_date>=@from) AND (@to IS NULL OR e.movement_date<=@to)
-            GROUP BY e.product_id,p.name,e.beneficiary_id,b.name,e.project_id,pr.name
+            GROUP BY e.product_id,p.name,e.beneficiary_id,b.name,e.project_id,pr.name,pr.objective_id,pr.work_point_id
             ORDER BY b.name,pr.name,p.name,e.product_id
             """, connection);
         command.Parameters.AddWithValue("@destination", (int)ExitDestination.Beneficiary);

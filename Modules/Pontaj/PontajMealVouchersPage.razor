@@ -1,0 +1,117 @@
+@page "/pontaj/bonuri-masa"
+@namespace BlazorStoc.Components.Pages
+@attribute [Authorize(Policy = "perm:pontaj.view")]
+@attribute [BlazorStoc.Modules.Module(BlazorStoc.Modules.Pontaj.PontajModule.ModuleId)]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using BlazorStoc.Modules.Pontaj
+@using BlazorStoc.Services
+@using BlazorStoc.Components.Shared
+@inherits PontajPageBase
+@implements IAsyncDisposable
+@inject Microsoft.JSInterop.IJSRuntime JS
+@inject ICompanySettings Company
+<PageBoundary>
+
+<PageTitle>Situație bonuri de masă · BlazorStoc</PageTitle>
+@* PROP-0079: the meal vouchers of the whole firm, month by month: the table of the year and, in a popup, the positions of a month with their vouchers (print, Excel, PDF). *@
+<div class="page-heading">
+    <div><p class="eyebrow">PONTAJ</p><h1>Situație bonuri de masă</h1><p class="muted">Pentru fiecare lună a anului: angajații cu funcții care generează bon de masă și numărul de bonuri (o zi pontată ca lucrată = un bon). Situația unei luni se vede, se imprimă și se exportă din fereastră.</p></div>
+    <div class="heading-actions">
+        <button class="refresh act-nav pontaj-month-arrow" id="pontaj-meal-year-prev" disabled="@Busy" @onclick="() => MoveYearAsync(-1)" aria-label="Anul anterior" title="Anul anterior"><span class="arrow-glyph">‹</span></button>
+        <strong>@year</strong>
+        <button class="refresh act-nav pontaj-month-arrow" id="pontaj-meal-year-next" disabled="@Busy" @onclick="() => MoveYearAsync(1)" aria-label="Anul următor" title="Anul următor"><span class="arrow-glyph">›</span></button>
+    </div>
+</div>
+@if (Problem is not null) { <div class="error-banner" role="alert">@Problem</div> }
+@if (Notice is not null) { <div class="success-banner" role="status">@Notice</div> }
+
+@if (viewed is { } shown)
+{
+    <AppDialog TitleId="pontaj-meal-company-title" HelpTopic="pontaj-bonuri-masa-firma-luna" HelpAbout="Situația bonurilor de masă a firmei pe o lună" PanelClass="template-popup pontaj-meal-dialog" Size="AppDialogSize.L" OnClose="CloseView">
+        <TitleContent><span id="pontaj-meal-company-title">Situație bonuri de masă · @PontajRules.MonthName(shown.Month) @shown.Year</span></TitleContent>
+        <ChildContent>
+            @if (companyName.Length > 0) { <p class="muted">@companyName</p> }
+            <div class="pontaj-meal-stats pontaj-meal-stats-3">
+                <div class="stat"><small>Angajați cu bon de masă</small><strong id="pontaj-meal-company-employees">@shown.EmployeeCount</strong></div>
+                <div class="stat"><small>Zile lucrătoare în lună</small><strong id="pontaj-meal-company-working">@shown.WorkingDays</strong></div>
+                <div class="stat highlight"><small>Total bonuri de masă</small><strong id="pontaj-meal-company-vouchers">@shown.Vouchers</strong></div>
+            </div>
+            @if (shown.Rows.Count == 0) { <p class="muted">Nu există angajați cu bon de masă în această lună.</p> }
+            else
+            {
+                <Paged Items="shown.Rows" Id="pontaj-meal-company-size" Context="rows">
+                    <div class="table-scroll"><table id="pontaj-meal-company-table"><thead><tr><th class="num-col">NR.</th><th>ANGAJAT</th><th class="number">ZILE LUCRATE</th><th class="number">BONURI DE MASĂ</th></tr></thead><tbody>
+                    @foreach (var row in rows) { <tr @key="row.Employee.Id"><td class="num-col">@(shown.Rows.ToList().IndexOf(row) + 1)</td><td><strong>@row.Employee.FullName</strong>@if (row.Employee.JobTitle.Length > 0) { <small class="muted"> · @row.Employee.JobTitle</small> }</td><td class="number">@row.WorkedDays</td><td class="number"><strong>@row.Vouchers</strong></td></tr> }
+                    <tr class="total"><td></td><td><strong>Total</strong></td><td class="number">@shown.WorkedDays</td><td class="number"><strong>@shown.Vouchers</strong></td></tr>
+                    </tbody></table></div>
+                </Paged>
+            }
+            <p class="muted">Apar angajații activi în lună, câte un rând pe funcție care generează bon de masă, în ordinea din tabelul de pontaj. Fișierele exportate se salvează cu numele <code>@FileStem(shown)</code>.</p>
+        </ChildContent>
+        <Footer><div class="editor-actions">
+            @if (CanExport)
+            {
+                <button type="button" class="primary" id="pontaj-meal-company-print" @onclick="() => PrintAsync(shown)">Imprimă</button>
+                <a class="refresh act-export" id="pontaj-meal-company-excel" href="@Url("xlsx", shown.Month, null)" download="@(FileStem(shown) + ".xlsx")">Export Excel</a>
+                <a class="refresh act-export" id="pontaj-meal-company-pdf" href="@Url("pdf", shown.Month, "descarca")" download="@(FileStem(shown) + ".pdf")">Export PDF</a>
+            }
+            <button type="button" class="refresh act-close" id="pontaj-meal-company-close" @onclick="CloseView">Închide</button>
+        </div></Footer>
+    </AppDialog>
+}
+
+<section class="catalog" id="pontaj-meal-company-months">
+    <div class="catalog-heading"><h2>Situație bonuri de masă @year <span class="count-badge">12</span></h2></div>
+    @if (!Loaded) { <div class="empty-state" role="status"><div class="spinner"></div><h3>Se încarcă situația</h3></div> }
+    else
+    {
+        <div class="table-scroll"><table id="pontaj-meal-company-year"><thead><tr><th class="num-col">NR.</th><th>LUNA</th><th class="number">ANGAJAȚI CU BON DE MASĂ</th><th class="number">BONURI DE MASĂ</th><th><span class="sr-only">Acțiuni</span></th></tr></thead><tbody>
+        @foreach (var item in months)
+        {
+            <tr @key="item.Month">
+                <td class="num-col">@item.Month</td><td><strong>@PontajRules.MonthName(item.Month) @year</strong></td>
+                <td class="number">@item.EmployeeCount</td><td class="number"><strong>@item.Vouchers</strong></td>
+                <td class="row-actions"><button type="button" class="row-icon view" id="pontaj-meal-company-view-@item.Month" aria-label="Vizualizează situația bonurilor de masă @PontajRules.MonthName(item.Month) @year" title="Vizualizează situația bonurilor de masă @PontajRules.MonthName(item.Month) @year" @onclick="() => viewed = item"></button></td>
+            </tr>
+        }
+        <tr class="total"><td></td><td><strong>Total @year</strong></td><td class="number"></td><td class="number"><strong id="pontaj-meal-company-total">@months.Sum(item => item.Vouchers)</strong></td><td></td></tr>
+        </tbody></table></div>
+    }
+</section>
+</PageBoundary>
+
+@code {
+    private IReadOnlyList<PontajMealVoucherCompanyMonth> months = [];
+    private PontajMealVoucherCompanyMonth? viewed;
+    private int year = DateTime.Today.Year;
+    private string companyName = "";
+    private Microsoft.JSInterop.IJSObjectReference? printModule;
+
+    private string FileStem(PontajMealVoucherCompanyMonth month) => PontajMealVouchersCompany.FileStem(companyName, month.Year, month.Month);
+    private string Url(string kind, int month, string? action) => $"/api/pontaj/bonuri-masa-firma.{kind}?an={year}&luna={month}{(action is null ? "" : "&actiune=" + action)}";
+
+    protected override async Task LoadAsync()
+    {
+        companyName = (await Company.GetNameAsync()) ?? "";
+        months = await PontajMealVouchersCompany.LoadYearAsync(Repository, year);
+    }
+
+    private Task MoveYearAsync(int delta)
+    {
+        year += delta; viewed = null;
+        return RunAsync(LoadAsync);
+    }
+
+    private void CloseView() => viewed = null;
+
+    private Task PrintAsync(PontajMealVoucherCompanyMonth month) => RunAsync(async () =>
+    {
+        printModule ??= await JS.InvokeAsync<Microsoft.JSInterop.IJSObjectReference>("import", "/pontaj-sheets.js");
+        await printModule.InvokeVoidAsync("printPdf", Url("pdf", month.Month, "tipareste"));
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        if (printModule is not null) { try { await printModule.DisposeAsync(); } catch (Microsoft.JSInterop.JSDisconnectedException) { } }
+    }
+}

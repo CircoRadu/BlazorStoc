@@ -1,0 +1,16 @@
+# Pontaj lunar în PDF
+Cautare: pontaj luna pdf vizualizare imprimare descarcare
+
+Fereastra în care vezi pontajul unei luni (doar citire) și de unde îl imprimi sau îl descarci în PDF.
+
+## Elemente
+### Fereastra
+- Pontajul lunii | tabel | Tabelul angajaților pe zilele lunii, colorat după tipul zilei, cu orele lucrate; nu se poate modifica (pentru modificări folosești iconița de editare).
+- Imprimă | buton | Trimite pontajul lunii la imprimantă, în PDF; se jurnalizează.
+- Descarcă PDF | buton | Salvează PDF-ul (cu dreptul de export); se jurnalizează.
+- Închide | buton | Închide fereastra.
+
+## Flux: Cum verific pontajul unei luni
+1. Apasă iconița de vizualizare de pe rândul lunii.
+2. Verifică tabelul de pontaj.
+3. Imprimă sau descarcă PDF-ul.

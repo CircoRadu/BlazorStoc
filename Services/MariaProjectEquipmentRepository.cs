@@ -40,7 +40,7 @@ public sealed class MariaProjectEquipmentRepository(IConfiguration configuration
         await EnsureAsync(cancellationToken).ConfigureAwait(false);
         await using var connection = await MariaDb.OpenAsync(configuration, cancellationToken).ConfigureAwait(false);
         await using var command = Command(connection, null, """
-            SELECT b.id,b.name,p.id,p.name,x.net
+            SELECT b.id,b.name,p.id,CONCAT(p.name,COALESCE((SELECT CONCAT(' — ',ob.name) FROM beneficiary_objectives ob WHERE ob.id=p.objective_id AND ob.is_default=0),(SELECT CONCAT(' — ',obw.name) FROM beneficiary_work_points obw WHERE obw.id=p.work_point_id),'')),x.net
             FROM (SELECT t.project_id,SUM(t.q) AS net FROM (
                     SELECT project_id,quantity AS q FROM stock_movements
                       WHERE kind=0 AND destination=@beneficiary AND voided_utc IS NULL AND product_id=@product AND project_id IS NOT NULL
